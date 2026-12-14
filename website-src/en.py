@@ -106,6 +106,8 @@ T = {
     "priv2_p": "Nothing. There are no cookies, no tracking, no analytics and no third-party content. Fonts and graphics are served from the same server.",
     "priv3_h": "Server logs",
     "priv3_p": "The hosting provider (Metanet AG, Switzerland) stores technically necessary data such as IP address, time and requested page in log files to ensure operation and security. They are not analysed and are deleted after the provider's retention period.",
+    "priv6_h": "Test tracking",
+    "priv6_p": "If you use the Android test app with tracking switched on, it sends your location, flight status and events to this server. The data is stored at Metanet in Switzerland, can only be viewed with an access token and is used solely to test the detection. It is deleted once a device has sent nothing for 30 days, or earlier on request. The tracking map loads the Leaflet map library from unpkg.com and map tiles from OpenStreetMap; your IP address is transmitted to these services.",
     "priv4_h": "Email",
     "priv4_p": "If you write an email, your details are used only to reply and for collaboration in the project, and are not passed on.",
     "priv5_h": "Your rights",

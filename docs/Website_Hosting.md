@@ -57,3 +57,24 @@ Erledigt: `git@github.com:rodifra/AcciDetect.git`, privat. Lokal wird über HTTP
 - **Datenschutz:** Schriften liegen selbst gehostet in `website/fonts/` (SIL Open Font License), die Seite lädt nichts von Dritten. Die Datenschutzerklärung steht auf der Website im Abschnitt «Datenschutz».
 - **Kontakt:** `accidetect@zagboom.ch` steht auf der Website (Mitmachen, Datenschutz, Fusszeile). Die Adresse muss bei Metanet als Postfach oder Weiterleitung existieren.
 - **Robots:** Soll die Seite noch nicht in Suchmaschinen erscheinen, `website/robots.txt` mit `User-agent: *` / `Disallow: /` ergänzen.
+
+## Test-Tracking auf dem Hosting (PHP)
+
+Die Karten-Webapp läuft unter **https://accidetect.zagboom.ch/tracking/**. Der Server dazu ist eine
+PHP-Version des Java-Trackers mit derselben Schnittstelle, damit kein eigener Server nötig ist.
+
+| Teil | Ort im Repo | öffentlich? |
+|---|---|---|
+| Karten-Webapp | `website/tracking/` (wird von `build.py` aus `tools-tracker/.../web/` kopiert) | ja |
+| Einstieg | `website/tracking/api.php`, `.htaccess` (leitet `api/v1/...` um) | ja |
+| Logik | `tracking-server/tracker.php` | nein, ausserhalb des Web-Verzeichnisses |
+| Token-Hash | `tracking-server/config.php` (nur SHA-256, nicht der Token) | nein |
+| Daten | `tracking-daten/` auf dem Server, wird beim ersten Upload angelegt | nein, nicht im Repo |
+
+- **App:** Server-Adresse `https://accidetect.zagboom.ch/tracking` und den Token eintragen.
+- **Token:** liegt lokal in `tracking-token.txt` (nicht im Repo). Neuer Token: Hash mit
+  `printf %s NEUERTOKEN | sha256sum` erzeugen, in `config.php` eintragen, committen und pushen.
+- **Aufbewahrung:** Logs und Archive werden gelöscht, wenn ein Gerät 30 Tage nichts gesendet hat.
+- **Grenzen:** Für einige Testpiloten gedacht. Die Karte fragt alle 3 s nach; bei vielen Geräten
+  gleichzeitig wird ein Webhosting knapp.
+- Der Java-Tracker (`tools-tracker/`) bleibt für lokale Tests bestehen.

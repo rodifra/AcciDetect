@@ -31,7 +31,7 @@ async function api(path) {
 }
 
 async function loadDevices() {
-  const list = JSON.parse(await api('/api/v1/geraete'));
+  const list = JSON.parse(await api('api/v1/geraete'));
   const sel = $('device');
   const current = device || localStorage.getItem('accidetect-device');
   sel.innerHTML = '';
@@ -67,7 +67,7 @@ function refresh(fit = false) {
 async function doRefresh(fit) {
   if (!device || !token) return;
   const name = device;
-  const text = await api(`/api/v1/log?geraet=${encodeURIComponent(device)}&ab=${lineCount}`);
+  const text = await api(`api/v1/log?geraet=${encodeURIComponent(device)}&ab=${lineCount}`);
   if (name !== device) return;
   const lines = text.split('\n').filter((l) => l.trim());
   lineCount += lines.length;

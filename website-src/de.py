@@ -106,6 +106,8 @@ T = {
     "priv2_p": "Nichts. Es gibt keine Cookies, kein Tracking, keine Analyse-Werkzeuge und keine Inhalte von Dritten. Schriften und Grafiken liegen auf demselben Server.",
     "priv3_h": "Server-Protokolle",
     "priv3_p": "Der Hoster (Metanet AG, Schweiz) speichert beim Aufruf technisch nötige Angaben wie IP-Adresse, Zeitpunkt und aufgerufene Seite in Protokolldateien, um den Betrieb und die Sicherheit zu gewährleisten. Diese werden nicht ausgewertet und nach der Aufbewahrungsfrist des Hosters gelöscht.",
+    "priv6_h": "Test-Tracking",
+    "priv6_p": "Wer die Android-Test-App mit eingeschaltetem Tracking nutzt, sendet Standort, Flugstatus und Ereignisse an diesen Server. Die Daten liegen bei Metanet in der Schweiz, sind nur mit einem Zugangstoken einsehbar und dienen allein dem Testen der Erkennung. Sie werden gelöscht, sobald ein Gerät 30 Tage lang nichts mehr gesendet hat, oder früher auf Anfrage. Die Kartenansicht des Trackings lädt die Kartenbibliothek Leaflet von unpkg.com und Kartenkacheln von OpenStreetMap; dabei wird Ihre IP-Adresse an diese Dienste übermittelt.",
     "priv4_h": "E-Mail",
     "priv4_p": "Wer eine E-Mail schreibt, dessen Angaben werden nur zur Beantwortung und für die Zusammenarbeit im Projekt verwendet und nicht weitergegeben.",
     "priv5_h": "Ihre Rechte",

@@ -54,6 +54,11 @@ def main():
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(html, encoding="utf-8", newline="\n")
         print(f"[{code}] {target.relative_to(OUT.parent)}")
+    # Karten-Webapp des Test-Trackings: eine Quelle (tools-tracker), auf der Website unter /tracking/
+    web = OUT.parent / "tools-tracker" / "src" / "main" / "resources" / "web"
+    for name in ("index.html", "app.js", "style.css"):
+        (OUT / "tracking" / name).write_bytes((web / name).read_bytes())
+    print("[tracking] website/tracking/ aktualisiert")
     sys.exit(0 if ok else 1)
 
 
