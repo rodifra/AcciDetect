@@ -5,10 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AcciDetect</title>
 <meta name="claude:search" content="Projektseite von AcciDetect, einem offenen Kern zur Unfallerkennung für Gleitschirm-Apps. Eine gezeichnete Alpenlandschaft zeigt einen Testflug mit Aufprall und die folgenden Alarmstufen; dazu ein Handy mit der Rückfrage der Test-App, eine Übersicht, was das System mit welchen Sensoren kann, seine Grenzen und wie man mittestet. Illustrierte technische Projektseite.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600&family=Sofia+Sans+Condensed:wght@700;800&display=swap" rel="stylesheet">
+<link rel="preload" href="fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+/* Schriften lokal (SIL Open Font License 1.1, siehe fonts/OFL-*.txt) */
+@font-face{font-family:"Instrument Sans";font-style:normal;font-weight:400 700;font-display:swap;src:url(fonts/instrument-sans-latin.woff2) format("woff2")}
+@font-face{font-family:"Sofia Sans Condensed";font-style:normal;font-weight:700 800;font-display:swap;src:url(fonts/sofia-sans-condensed-latin.woff2) format("woff2")}
 :root{color-scheme:light dark;
 --bg:light-dark(#ffffff,#0f1216);--ink:light-dark(#121417,#eef0f2);--soft:light-dark(#596069,#a7afb8);
 --red:light-dark(#d9573b,#ec7a5c);--redsoft:light-dark(#fbece6,#2a1915);--reddeep:light-dark(#a8432c,#ec7a5c);--line:light-dark(#e2e5e8,#2a3038);--card:light-dark(#f3f5f7,#181d23);
@@ -129,7 +130,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 32px;justify-content:space-bet
 <header><div class="wrap">
   <b><svg width="26" height="18" viewBox="0 0 26 18" aria-hidden="true"><path d="M1 9 Q13 -4 25 9 Q13 3 1 9Z" fill="var(--red)"/><path d="M4 8 L12 17 M22 8 L14 17" stroke="currentColor" stroke-width="1.3" fill="none"/></svg>Acci<span>Detect</span></b>
   <nav class="scroll">
-    <a href="#ablauf">Ablauf</a><a href="#sensoren">Sensoren</a><a href="#grenzen">Grenzen</a><a href="#testen">Testen</a><a href="#mitmachen">Mitmachen</a><a href="#hinweise">Hinweise</a>
+    <a href="#ablauf">Ablauf</a><a href="#sensoren">Sensoren</a><a href="#grenzen">Grenzen</a><a href="#testen">Testen</a><a href="#mitmachen">Mitmachen</a><a href="#hinweise">Hinweise</a><a href="#datenschutz">Datenschutz</a>
   </nav>
 </div></header>
 
@@ -317,14 +318,27 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 32px;justify-content:space-bet
       <div><h3>Kein Ersatz für den Notruf</h3><p>Wer kann, alarmiert selbst: Rega <b>1414</b>, Notruf <b>112</b>. AcciDetect ersetzt weder Rettungsschirm, Notfallsender, Live-Tracking, Funk noch Begleitung. Es ist kein zertifiziertes Notruf-, Schutz- oder Medizinprodukt. Bitte nicht wegen AcciDetect mehr riskieren.</p></div>
       <div><h3>Test-App</h3><p>Ein Werkzeug zum Sammeln von Daten, nicht für den Ernstfall. SMS gehen nur, wenn sie eingeschaltet sind, sind als TEST markiert und können Kosten verursachen. Die Sirene ist sehr laut.</p></div>
       <div><h3>Daten und Privatsphäre</h3><p>Der Kern rechnet nur auf dem Handy. Die Test-App sendet nur an einen Tracking-Server, den man selbst einträgt. Geteilte Flugdaten werden nur für die Entwicklung genutzt, vor Veröffentlichung anonymisiert, und Unfalldaten mit Respekt gegenüber Betroffenen behandelt.</p></div>
-      <div><h3>Mitarbeit willkommen</h3><p>Fehlerberichte, Flugdaten, Erfahrungen aus Rettungseinsätzen, Hinweise zu Schwellwerten und Code sind ausdrücklich willkommen.</p></div>
+      <div><h3>Mitarbeit willkommen</h3><p>Fehlerberichte, Flugdaten, Erfahrungen aus Rettungseinsätzen, Hinweise zu Schwellwerten und Code sind ausdrücklich willkommen: <a href="mailto:accidetect@zagboom.ch">accidetect@zagboom.ch</a>.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="datenschutz">
+  <div class="wrap">
+    <h2>Datenschutz</h2>
+    <div class="disc">
+      <div><h3>Verantwortlich</h3><p>Roman di Francesco, Schweiz<br><a href="mailto:accidetect@zagboom.ch">accidetect@zagboom.ch</a></p></div>
+      <div><h3>Was diese Website erhebt</h3><p>Nichts. Es gibt keine Cookies, kein Tracking, keine Analyse-Werkzeuge und keine Inhalte von Dritten. Schriften und Grafiken liegen auf demselben Server.</p></div>
+      <div><h3>Server-Protokolle</h3><p>Der Hoster (Metanet AG, Schweiz) speichert beim Aufruf technisch nötige Angaben wie IP-Adresse, Zeitpunkt und aufgerufene Seite in Protokolldateien, um den Betrieb und die Sicherheit zu gewährleisten. Diese werden nicht ausgewertet und nach der Aufbewahrungsfrist des Hosters gelöscht.</p></div>
+      <div><h3>E-Mail</h3><p>Wer eine E-Mail schreibt, dessen Angaben werden nur zur Beantwortung und für die Zusammenarbeit im Projekt verwendet und nicht weitergegeben.</p></div>
+      <div><h3>Ihre Rechte</h3><p>Nach dem Schweizer Datenschutzgesetz (DSG) können Sie Auskunft, Berichtigung und Löschung Ihrer Daten verlangen. Eine E-Mail an die obige Adresse genügt.</p></div>
     </div>
   </div>
 </section>
 
 <footer class="band"><div class="wrap">
   <span>AcciDetect · nicht-kommerziell · Lizenz MPL-2.0 · Entwurf, nicht für den Ernstfall</span>
-  <span><a href="#hinweise">Hinweise und Haftungsausschluss</a></span>
+  <span><a href="#hinweise">Hinweise und Haftungsausschluss</a> · <a href="#datenschutz">Datenschutz</a> · <a href="mailto:accidetect@zagboom.ch">Kontakt</a></span>
 </div></footer>
 
 <script>

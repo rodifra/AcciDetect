@@ -44,6 +44,6 @@ Erledigt: `git@github.com:rodifra/AcciDetect.git`, privat. Lokal wird über HTTP
 
 ## Hinweise
 
-- **Datenschutz:** Die Seite lädt Schriften von Google Fonts. Dabei geht die IP-Adresse der Besucher an Google. Für das Schweizer Datenschutzgesetz ist das meist vertretbar, sauberer sind aber selbst gehostete Schriften (zwei `.woff2`-Dateien in `website/`). Das lässt sich auf Wunsch umstellen.
-- **Impressum:** Für eine nicht-kommerzielle Seite in der Schweiz besteht keine Impressumspflicht wie in Deutschland. Eine Kontaktmöglichkeit, z. B. eine E-Mail-Adresse, ist trotzdem sinnvoll für «Mitarbeit willkommen».
+- **Datenschutz:** Schriften liegen selbst gehostet in `website/fonts/` (SIL Open Font License), die Seite lädt nichts von Dritten. Die Datenschutzerklärung steht auf der Website im Abschnitt «Datenschutz».
+- **Kontakt:** `accidetect@zagboom.ch` steht auf der Website (Mitmachen, Datenschutz, Fusszeile). Die Adresse muss bei Metanet als Postfach oder Weiterleitung existieren.
 - **Robots:** Soll die Seite noch nicht in Suchmaschinen erscheinen, `website/robots.txt` mit `User-agent: *` / `Disallow: /` ergänzen.

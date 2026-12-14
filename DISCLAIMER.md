@@ -44,4 +44,4 @@ AcciDetect kann Alarm auslösen, obwohl nichts passiert ist. Das Konzept nimmt d
 
 ## Zusammenarbeit ist willkommen
 
-Fehlerberichte, Flugdaten, Erfahrungen aus Rettungseinsätzen, Hinweise zu Schwellwerten und Beiträge zum Code sind ausdrücklich willkommen. Wie das geht, steht in [CONTRIBUTING.md](CONTRIBUTING.md).
+Fehlerberichte, Flugdaten, Erfahrungen aus Rettungseinsätzen, Hinweise zu Schwellwerten und Beiträge zum Code sind ausdrücklich willkommen. Kontakt: accidetect@zagboom.ch. Wie das geht, steht in [CONTRIBUTING.md](CONTRIBUTING.md).
