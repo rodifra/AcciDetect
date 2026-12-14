@@ -29,7 +29,7 @@ class Settings(context: Context) {
 
     var trackerUrl: String
         get() = prefs.getString("trackerUrl", "") ?: ""
-        set(v) = prefs.edit().putString("trackerUrl", v.trim()).apply()
+        set(v) = prefs.edit().putString("trackerUrl", normalizeUrl(v)).apply()
 
     var trackerToken: String
         get() = prefs.getString("trackerToken", "") ?: ""
@@ -53,6 +53,13 @@ class Settings(context: Context) {
         set(v) = prefs.edit().putString("parameter", v).apply()
 
     fun parameterSet(): ParameterSet = runCatching { ParameterSet.parse(paramsText) }.getOrElse { ParameterSet() }
+
+    /** Adds https:// if the scheme is missing and drops a pasted index.html or trailing slash. */
+    private fun normalizeUrl(v: String): String {
+        var u = v.trim().removeSuffix("/index.html").trimEnd('/')
+        if (u.isNotEmpty() && !u.contains("://")) u = "https://$u"
+        return u
+    }
 
     private fun defaultDeviceName(): String =
         ("test-" + Build.MODEL).replace(Regex("[^A-Za-z0-9._-]"), "-").take(64)

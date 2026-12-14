@@ -157,6 +157,7 @@ class MainActivity : Activity() {
         tokenEdit = edit("Token", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD)
         deviceEdit = edit("Device name")
         root += urlEdit; root += tokenEdit; root += deviceEdit
+        root += button("Test tracking connection") { testTracking() }
         rawCheck = CheckBox(this).apply { text = "Record raw data (CSV for tools-replay)" }
         root += rawCheck
 
@@ -218,6 +219,17 @@ class MainActivity : Activity() {
             }
             MonitorService.send(this, MonitorService.ACTION_START)
         }
+    }
+
+    private fun testTracking() {
+        saveSettings()
+        urlEdit.setText(settings.trackerUrl)
+        val uploader = TrackingUploader(settings.trackerUrl, settings.trackerToken, settings.deviceName, null)
+        toast("Testing connection…")
+        Thread {
+            val result = uploader.testConnection()
+            runOnUiThread { AlertDialog.Builder(this).setTitle("Test tracking").setMessage(result).setPositiveButton("OK", null).show() }
+        }.start()
     }
 
     private fun startSim(action: String) {

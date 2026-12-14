@@ -212,7 +212,7 @@ function init() {
 
   if (!token) askToken(); else loadDevices().catch(() => {});
   setInterval(() => refresh().catch(() => {}), 3000);
-  setInterval(() => loadDevices().catch(() => {}), 30000);
+  setInterval(() => loadDevices().catch(() => {}), 10000);
 }
 
 init();

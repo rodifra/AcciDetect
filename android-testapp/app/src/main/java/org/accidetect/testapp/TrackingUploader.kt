@@ -10,6 +10,7 @@ import java.net.URL
 import java.net.URLEncoder
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import org.accidetect.core.report.TrackingJson
 
 /**
  * Collects JSON lines and sends them to the tracker every few seconds. Without network (mountains!)
@@ -29,7 +30,7 @@ class TrackingUploader(
     private val executor = Executors.newSingleThreadScheduledExecutor()
     private var seq = 0L
 
-    @Volatile var lastResult: String = "noch nichts gesendet"
+    @Volatile var lastResult: String = "nothing sent yet"
         private set
 
     val enabled: Boolean get() = baseUrl.isNotBlank()
@@ -99,6 +100,37 @@ class TrackingUploader(
         if (!enabled) return false
         val batch = synchronized(this) { queue.take(BATCH).toList() }
         if (batch.isEmpty()) return false
+        try {
+            val code = post(batch)
+            if (code == 200) {
+                synchronized(this) { queue.subList(0, minOf(batch.size, queue.size)).clear() }
+                lastResult = "${batch.size} lines sent"
+                return true
+            }
+            lastResult = "${explain(code)} (${queueSize()} waiting)"
+        } catch (e: Exception) {
+            lastResult = "${explain(e)} (${queueSize()} waiting)"
+            Log.w("AcciDetect", "Tracking", e)
+        }
+        return false
+    }
+
+    /**
+     * Sends one note line and reports in plain words what happened. Makes the device appear on the
+     * map without starting monitoring. Blocks, so do not call it on the UI thread.
+     */
+    fun testConnection(): String {
+        if (!enabled) return "No tracker address entered"
+        return try {
+            val code = post(listOf(TrackingJson.note(device, 0, System.currentTimeMillis(), "Connection test")))
+            if (code == 200) "Connection OK – device \"$device\" is now on the map" else explain(code)
+        } catch (e: Exception) {
+            Log.w("AcciDetect", "Tracking test", e)
+            explain(e)
+        }
+    }
+
+    private fun post(lines: List<String>): Int {
         val url = URL(baseUrl.trimEnd('/') + "/api/v1/upload?geraet=" + URLEncoder.encode(device, "UTF-8"))
         val conn = url.openConnection() as HttpURLConnection
         try {
@@ -106,23 +138,29 @@ class TrackingUploader(
             conn.connectTimeout = 8000
             conn.readTimeout = 8000
             conn.doOutput = true
+            conn.instanceFollowRedirects = false
             conn.setRequestProperty("Authorization", "Bearer $token")
             conn.setRequestProperty("Content-Type", "application/x-ndjson; charset=utf-8")
-            conn.outputStream.use { it.write(batch.joinToString("\n", postfix = "\n").toByteArray()) }
-            val code = conn.responseCode
-            if (code == 200) {
-                synchronized(this) { queue.subList(0, minOf(batch.size, queue.size)).clear() }
-                lastResult = "${batch.size} lines sent"
-                return true
-            }
-            lastResult = "Error $code"
-        } catch (e: Exception) {
-            lastResult = "no network (${queueSize()} waiting)"
-            Log.w("AcciDetect", "Tracking", e)
+            conn.outputStream.use { it.write(lines.joinToString("\n", postfix = "\n").toByteArray()) }
+            return conn.responseCode
         } finally {
             conn.disconnect()
         }
-        return false
+    }
+
+    private fun explain(code: Int) = when (code) {
+        401 -> "Error 401: token wrong or missing"
+        404 -> "Error 404: tracker address wrong (expected e.g. https://accidetect.zagboom.ch/tracking)"
+        301, 302, 307, 308 -> "Error $code: redirected – use https:// in the tracker address"
+        else -> "Error $code from the tracker"
+    }
+
+    private fun explain(e: Exception) = when (e) {
+        is java.net.MalformedURLException -> "Tracker address invalid: ${e.message}"
+        is java.net.UnknownHostException -> "Tracker not found (no network or address wrong)"
+        is java.net.SocketTimeoutException -> "Tracker does not answer (timeout)"
+        is javax.net.ssl.SSLException -> "HTTPS error: ${e.message}"
+        else -> "no network (${e.javaClass.simpleName}: ${e.message})"
     }
 
     @Synchronized

@@ -60,13 +60,15 @@ Without SMS the app still works; alarms then only appear in the tracking.
 | Really send alarm SMS | Off by default. When off, alarms are only shown in the app and the tracking. SMS are marked as TEST. |
 | Discipline | Selects the discipline profile of the core (e.g. `GLEITSCHIRM` = paraglider) |
 | Tracker address | `https://accidetect.zagboom.ch/tracking` for the project's test tracking, or the address of your own tracker (see section 8) |
-| Token | Access token of the tracker. Ask the project for the token of the hosted tracker. |
+| Token | Access token of the tracker. Ask the project for the token of the hosted tracker (the project keeps it in the file `tracking-token.txt`, which is not in the repository). |
 | Device name | Name under which the phone appears on the map (default `test-<model>`) |
 | Record raw data | Writes all sensor values as CSV for `tools-replay` |
 
 "Edit parameters" lists every parameter of the core with description, unit and default value. Empty fields keep the default. Changes apply from the next start of monitoring.
 
-Tap "Save settings" before you start.
+Tap "Save settings", then **"Test tracking connection"**. The app sends one test line and says what happened. On success the device appears in the device list of the map within about ten seconds. Fix any error shown before you go on (see section 11).
+
+Note: apart from this test, the app only sends data while monitoring or a simulation is running.
 
 ## 6. Test on the ground first
 
@@ -131,3 +133,17 @@ The core and the tools also run without a phone:
 ```
 
 `--help` lists all options of the replay tool.
+
+## 11. Troubleshooting: the device does not appear on the map
+
+First tap "Test tracking connection" in the app. While monitoring runs, the line "Tracking: …" under the status shows the same information.
+
+| Message | Cause and fix |
+|---|---|
+| Error 401: token wrong or missing | The token in the app does not match the tracker. Enter it again (no spaces). On the map, the "Token" button sets the token for the browser. |
+| Error 404: tracker address wrong | The address must end in `/tracking`, e.g. `https://accidetect.zagboom.ch/tracking` (not the address of a single file). |
+| Error 301/302: redirected | The address starts with `http://`; use `https://`. |
+| Tracker not found / no network | No mobile data or Wi-Fi, or a typo in the host name. Data recorded meanwhile is sent later. |
+| Connection OK, but nothing on the map | Reload the map page and check the token in the browser. Then select the device name in the "Device" list. |
+
+If the app shows no tracking line at all during monitoring, the tracker address field is empty. Save the settings again.
