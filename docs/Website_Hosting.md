@@ -8,10 +8,13 @@ GitHub (privat)  --push-->  Webhook  -->  Plesk holt das Repo  -->  /accidetect.
 
 Die übrigen Ordner (Kern, App, Doku) liegen auf dem Server ausserhalb des Document Root und sind nicht über das Web erreichbar.
 
-## 1. GitHub: privates Repo anlegen
+## 1. GitHub-Repo
 
-1. Auf github.com: **New repository**, Name z. B. `accidetect`, **Private**. Ohne README, .gitignore oder Lizenz, denn das Repo muss leer sein.
-2. Die SSH-Adresse kopieren, z. B. `git@github.com:IHR-NAME/accidetect.git`, und Claude geben. Claude verbindet das lokale Repo und pusht.
+Erledigt: `git@github.com:rodifra/AcciDetect.git`, privat. Lokal wird über HTTPS gepusht (`https://github.com/rodifra/AcciDetect.git`), die Anmeldung läuft über den Git Credential Manager.
+
+**Achtung, SHA-256:** Das Repo wurde auf GitHub im neuen Hash-Format SHA-256 angelegt. Ältere git-Versionen können solche Repos nicht klonen. Falls Plesk beim Abrufen einen Fehler wie «unsupported repository format» oder «hash algorithm» meldet, ist die git-Version des Servers zu alt. Dann gibt es zwei Wege:
+- das Repo auf GitHub im Format SHA-1 neu anlegen und die Historie übertragen, z. B. mit `git fast-export | git fast-import`;
+- Metanet fragen, ob eine neuere git-Version verfügbar ist.
 
 ## 2. Plesk: Subdomain anlegen
 
@@ -21,7 +24,7 @@ Die übrigen Ordner (Kern, App, Doku) liegen auf dem Server ausserhalb des Docum
 
 ## 3. Plesk: Git-Anbindung
 
-1. In der Subdomain **Git** öffnen, «Remote-Git-Hosting» wählen, die SSH-Adresse aus Schritt 1 eintragen.
+1. In der Subdomain **Git** öffnen, «Remote-Git-Hosting» wählen und `git@github.com:rodifra/AcciDetect.git` eintragen.
 2. Plesk zeigt einen **öffentlichen SSH-Schlüssel**. Diesen auf GitHub im Repo unter **Settings → Deploy keys → Add deploy key** eintragen. Nur Lesen, «Allow write access» nicht anhaken.
 3. In Plesk einstellen:
    - **Bereitstellungsmodus:** Automatisch
