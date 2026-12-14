@@ -96,6 +96,10 @@ object Params {
         "Highest step frequency")
     val CADENCE_RUN = p("gehen.frequenz.rennen", 2.5, "Hz",
         "From this step frequency the movement counts as running")
+    val IRREGULAR_WINDOW = p("gehen.unregelmaessig.fenster", 30.0, "s",
+        "Window for irregular steps after the end of flight (gathering the wing, taking off the harness)")
+    val IRREGULAR_PAIRS = p("gehen.unregelmaessig.paare", 10.0, "",
+        "Pairs of consecutive steps with a step-like interval (cadence between min and max) needed in that window")
     val STEP_IRREGULARITY = p("gehen.unregelmaessigkeit.max", 0.35, "",
         "Largest allowed spread of step intervals (coefficient of variation)")
 

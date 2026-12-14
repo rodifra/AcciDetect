@@ -33,6 +33,9 @@ internal class MotionAnalyzer(private val p: ParameterSet) {
 
     data class Locomotion(val firstStepMs: Long, val steps: Int, val cadenceHz: Double, val running: Boolean)
 
+    /** Irregular steps: [pairs] consecutive steps with a step-like interval within [windowS]. */
+    data class IrregularSteps(val firstStepMs: Long, val steps: Int, val pairs: Int, val windowS: Double)
+
     private var gravity = STANDARD_GRAVITY
     private var lastTMs: Long? = null
     private var aboveStepPeak = false
@@ -65,8 +68,8 @@ internal class MotionAnalyzer(private val p: ParameterSet) {
         detectImpact(s.tMs, magnitude / STANDARD_GRAVITY)
         detectStep(s.tMs, magnitude - gravity)
 
-        val window = p.ms(Params.STEP_WINDOW)
-        while (steps.isNotEmpty() && s.tMs - steps.first() > window) steps.removeFirst()
+        val keep = maxOf(p.ms(Params.STEP_WINDOW), p.ms(Params.IRREGULAR_WINDOW))
+        while (steps.isNotEmpty() && s.tMs - steps.first() > keep) steps.removeFirst()
         while (impacts.isNotEmpty() && s.tMs - impacts.first().tMs > IMPACT_MEMORY_MS) impacts.removeFirst()
         while (rotations.isNotEmpty() && s.tMs - (rotations.first().endMs ?: s.tMs) > ROTATION_MEMORY_MS) rotations.removeFirst()
     }
@@ -142,6 +145,23 @@ internal class MotionAnalyzer(private val p: ParameterSet) {
         if (cadence < p[Params.CADENCE_MIN] || cadence > p[Params.CADENCE_MAX]) return null
         if (deviation / mean > p[Params.STEP_IRREGULARITY]) return null
         return Locomotion(recent.first(), recent.size, cadence, cadence >= p[Params.CADENCE_RUN])
+    }
+
+    /**
+     * Irregular steps, e.g. gathering the wing and taking off the harness after landing: enough pairs of
+     * consecutive steps whose interval matches a step frequency between CADENCE_MIN and CADENCE_MAX,
+     * without requiring a regular rhythm. Swinging in a tree (below about 1 Hz) produces longer
+     * intervals and does not count.
+     */
+    fun irregularSteps(nowMs: Long, notBeforeMs: Long): IrregularSteps? {
+        val window = p.ms(Params.IRREGULAR_WINDOW)
+        val recent = steps.filter { it >= notBeforeMs && nowMs - it <= window }
+        if (recent.size < 2) return null
+        val shortest = 1000.0 / p[Params.CADENCE_MAX]
+        val longest = 1000.0 / p[Params.CADENCE_MIN]
+        val pairs = recent.zipWithNext { a, b -> (b - a).toDouble() }.count { it in shortest..longest }
+        if (pairs < p[Params.IRREGULAR_PAIRS].toInt()) return null
+        return IrregularSteps(recent.first(), recent.size, pairs, window / 1000.0)
     }
 
     /** Highest impact peak in the period [fromMs, toMs]. */

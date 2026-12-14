@@ -271,6 +271,23 @@ class AcciDetectTest {
         ModuleCatalog.all.forEach { assertTrue(matrix.contains("| ${it.id} "), it.id) }
     }
 
+    // --- Irregular steps after landing ---------------------------------------------------------
+
+    @Test
+    fun gatheringWingWithIrregularSteps_clears() {
+        val events = replay(SyntheticFlight().still(5.0).fly(120.0).still(20.0).gatherWing(40.0).still(600.0).samples())
+        val clear = events.ofType<AllClear>().single()
+        assertEquals(ClearReason.GEHEN_ODER_RENNEN, clear.reason)
+        assertTrue(events.ofType<AskPilot>().isEmpty(), "Unnecessary check-back")
+    }
+
+    @Test
+    fun swingingInTreeAtOneHertz_isNotWalking() {
+        val events = replay(SyntheticFlight().still(5.0).fly(120.0).swing(400.0, frequencyHz = 1.0).samples())
+        assertTrue(events.ofType<AllClear>().isEmpty(), "Swinging counted as steps")
+        assertTrue(events.ofType<AskPilot>().isNotEmpty())
+    }
+
     // --- F1 Spiral -------------------------------------------------------------------------
 
     @Test

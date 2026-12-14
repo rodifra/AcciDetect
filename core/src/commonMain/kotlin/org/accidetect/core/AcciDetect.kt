@@ -221,7 +221,13 @@ class AcciDetect(
             FlightPhase.NACH_DEM_FLUG -> {
                 if (!escalation.isMonitoring) return
                 val flightEnd = tracker.flightEndMs ?: return
-                motion.locomotion(now, flightEnd)?.let { escalation.locomotion(now, describe(it)) }
+                motion.locomotion(now, flightEnd)?.let {
+                    escalation.locomotion(now, describe(it))
+                    return
+                }
+                motion.irregularSteps(now, flightEnd)?.let {
+                    escalation.locomotion(now, "Irregular steps (e.g. gathering the wing): ${it.pairs} step pairs in ${fmt(it.windowS)} s")
+                }
             }
             FlightPhase.BEREIT -> Unit
         }

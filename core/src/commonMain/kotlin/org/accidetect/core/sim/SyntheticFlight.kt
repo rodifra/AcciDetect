@@ -84,6 +84,25 @@ class SyntheticFlight(
         segment(seconds, speedMs, verticalMs, turnRateDegS * PI / 180.0) { loadG * G + 0.3 * sin(2 * PI * 0.5 * it) }
     }
 
+    /**
+     * Irregular steps with pauses, like gathering the wing and taking off the harness: short step
+     * bursts with varying intervals.
+     */
+    fun gatherWing(seconds: Double) = apply {
+        val pattern = doubleArrayOf(0.45, 0.7, 0.55, 1.6, 0.4, 0.8, 0.5, 2.5, 0.65, 0.45, 0.75, 1.2, 0.6, 3.0)
+        val times = mutableListOf<Double>()
+        var t = 0.3
+        var i = 0
+        while (t < seconds) {
+            times += t
+            t += pattern[i++ % pattern.size]
+        }
+        segment(seconds, 0.4, 0.0) { rel ->
+            val pulse = times.any { rel >= it && rel < it + 0.1 }
+            G + if (pulse) 4.0 else 0.05 * sin(rel * 7.0)
+        }
+    }
+
     /** Slow swinging, e.g. hanging in a tree. */
     fun swing(seconds: Double, frequencyHz: Double = 0.4) = apply {
         segment(seconds, 0.3, 0.0) { G + 3.0 * sin(2 * PI * frequencyHz * it) }
