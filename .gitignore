@@ -12,3 +12,4 @@ android-build-log.txt
 # Unfall-IGC-Dateien: Daten Dritter, nur lokal (Liste daten/unfall-igc/README.md wird versioniert)
 daten/unfall-igc/**/*.igc
 daten/unfall-igc/**/*.IGC
+__pycache__/
