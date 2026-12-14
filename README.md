@@ -73,8 +73,8 @@ If the project folder lives in OneDrive or similar, locked files can disturb the
 
 ### Test with a phone and tracking
 
-1. Use the project's hosted test tracking at `https://accidetect.zagboom.ch/tracking/` (token from the project), or start your own tracker: `accidetect-tracker --port 8080 --token <secret>`.
-2. Install the APK on the phone and enter the tracker address, token and device name.
+1. The app sends to the project's hosted test tracking `https://accidetect.zagboom.ch/tracking` by default. You can also start your own tracker: `accidetect-tracker --port 8080`.
+2. Install the APK on the phone. It creates a random device ID; "Open tracking map" shows the map of this phone. No token is needed.
 3. First check the whole chain on the ground with "Simulation: impact" and "Simulation: walking" (flight 10× faster, then real time).
 4. In flight: raw data is stored under `Android/data/org.accidetect.testapp/files/logs/` and can be replayed with `tools-replay`.
 

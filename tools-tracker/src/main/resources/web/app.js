@@ -1,5 +1,6 @@
 /* AcciDetect test tracking – web app. Reads the tracker's JSON lines and displays them.
- * The JSON keys and enum values are German identifiers of the tracking format. */
+ * The JSON keys and enum values are German identifiers of the tracking format.
+ * Access works with the device ID alone: tracking/?geraet=<ID> opens the map of that device. */
 'use strict';
 
 const STAGES = [
@@ -16,7 +17,7 @@ const EVENT_COLOR = {
 };
 
 const $ = (id) => document.getElementById(id);
-let token = localStorage.getItem('accidetect-token') || '';
+const DEVICE_ID = /^[A-Za-z0-9_-]{16,64}$/;
 let device = null;
 let records = new Map();   // seq -> record
 let lineCount = 0;
@@ -25,32 +26,29 @@ let map, trackLine, posMarker, accuracyCircle, eventLayer;
 // --- Data -------------------------------------------------------------------------------------
 
 async function api(path) {
-  const res = await fetch(path, { headers: { Authorization: 'Bearer ' + token } });
-  if (res.status === 401) { askToken(); throw new Error('Token'); }
+  const res = await fetch(path);
   if (!res.ok) throw new Error(res.status + ' ' + await res.text());
   return res.text();
 }
 
-async function loadDevices() {
-  const list = JSON.parse(await api('api/v1/geraete'));
+// Devices opened in this browser, newest first. The server does not list devices.
+function knownDevices() {
+  try { return JSON.parse(localStorage.getItem('accidetect-devices') || '[]').filter((d) => DEVICE_ID.test(d)); } catch (e) { return []; }
+}
+
+function showDevices() {
   const sel = $('device');
-  const current = device || localStorage.getItem('accidetect-device');
-  sel.innerHTML = '';
-  for (const d of list) {
-    const o = document.createElement('option');
-    o.value = d.geraet;
-    o.textContent = `${d.geraet} (${new Date(d.geaendert).toLocaleString()})`;
-    sel.appendChild(o);
-  }
-  if (!list.length) { $('timeline').innerHTML = '<li class="empty">No data received yet.</li>'; return; }
-  const pick = list.some((d) => d.geraet === current) ? current : list[0].geraet;
-  sel.value = pick;
-  if (pick !== device) selectDevice(pick);
+  sel.innerHTML = knownDevices().map((d) => `<option value="${esc(d)}">${esc(d)}</option>`).join('');
+  if (device) sel.value = device;
 }
 
 function selectDevice(name) {
+  if (!DEVICE_ID.test(name)) { askDevice('This is not a valid device ID.'); return; }
   device = name;
-  localStorage.setItem('accidetect-device', name);
+  localStorage.setItem('accidetect-devices', JSON.stringify([name, ...knownDevices().filter((d) => d !== name)].slice(0, 10)));
+  history.replaceState(null, '', '?geraet=' + encodeURIComponent(name));
+  showDevices();
+  $('timeline').innerHTML = '<li class="empty">No data received yet. Start monitoring or a simulation in the app.</li>';
   records = new Map();
   lineCount = 0;
   eventLayer.clearLayers();
@@ -66,7 +64,7 @@ function refresh(fit = false) {
 }
 
 async function doRefresh(fit) {
-  if (!device || !token) return;
+  if (!device) return;
   const name = device;
   const text = await api(`api/v1/log?geraet=${encodeURIComponent(device)}&ab=${lineCount}`);
   if (name !== device) return;
@@ -182,9 +180,10 @@ function ago(t) {
 
 // --- Controls --------------------------------------------------------------------------------
 
-function askToken() {
-  $('tokenInput').value = token;
-  if (!$('tokenDialog').open) $('tokenDialog').showModal();
+function askDevice(message) {
+  $('deviceMsg').textContent = message || '';
+  $('deviceInput').value = '';
+  if (!$('deviceDialog').open) $('deviceDialog').showModal();
 }
 
 function init() {
@@ -199,20 +198,20 @@ function init() {
 
   $('device').addEventListener('change', (e) => selectDevice(e.target.value));
   $('showStatus').addEventListener('change', () => render(false));
-  $('tokenBtn').addEventListener('click', askToken);
-  $('tokenDialog').addEventListener('close', () => {
-    token = $('tokenInput').value.trim();
-    localStorage.setItem('accidetect-token', token);
-    loadDevices().catch(() => {});
+  $('addDevice').addEventListener('click', () => askDevice(''));
+  $('deviceDialog').addEventListener('close', () => {
+    const id = $('deviceInput').value.trim();
+    if ($('deviceDialog').returnValue === 'ok' && id) selectDevice(id);
   });
   $('timeline').addEventListener('click', (e) => {
     const li = e.target.closest('li[data-lat]');
     if (li) { $('follow').checked = false; map.setView([+li.dataset.lat, +li.dataset.lon], Math.max(map.getZoom(), 15)); }
   });
 
-  if (!token) askToken(); else loadDevices().catch(() => {});
+  const fromUrl = new URLSearchParams(location.search).get('geraet');
+  const start = fromUrl || knownDevices()[0];
+  if (start) selectDevice(start); else { showDevices(); askDevice(''); }
   setInterval(() => refresh().catch(() => {}), 3000);
-  setInterval(() => loadDevices().catch(() => {}), 10000);
 }
 
 init();

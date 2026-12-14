@@ -38,7 +38,7 @@ AcciDetect can raise an alarm even though nothing has happened. The concept acce
 ## Data and privacy
 
 - The core computes exclusively on the phone and sends nothing itself.
-- The test app stores raw data and events locally on the phone. It only sends to a tracking server if an address is entered. For tests, the project runs a test tracking server at accidetect.zagboom.ch/tracking; its data is only visible with an access token and is deleted after 30 days without new data. Anyone can also run their own server.
+- The test app stores raw data and events locally on the phone. It only sends to a tracking server if an address is entered. For tests, the project runs a test tracking server at accidetect.zagboom.ch/tracking; the data of a device is only visible to people who know its random device ID (the link from the app) and is deleted after 30 days without new data. Anyone can also run their own server.
 - Anyone who shares flight data with the project decides about it themselves. Shared data is only used for development and anonymised before any publication.
 - Data from accident flights is handled with particular care and respect for those affected and their relatives.
 

@@ -50,8 +50,7 @@ class MainActivity : Activity() {
     private lateinit var contactEdits: List<EditText>
     private lateinit var smsCheck: CheckBox
     private lateinit var urlEdit: EditText
-    private lateinit var tokenEdit: EditText
-    private lateinit var deviceEdit: EditText
+    private lateinit var deviceView: TextView
     private lateinit var disciplineSpinner: Spinner
     private lateinit var rawCheck: CheckBox
 
@@ -80,11 +79,10 @@ class MainActivity : Activity() {
         if (files.isEmpty()) return
         sendingPending = true
         val url = settings.trackerUrl
-        val token = settings.trackerToken
         Thread {
             val msgs = files.map { f ->
                 val device = java.net.URLDecoder.decode(f.name.removeSuffix(".ndjson"), "UTF-8")
-                TrackingUploader(url, token, device, null, dir).sendPending()
+                TrackingUploader(url, device, null, dir).sendPending()
             }.filter { it.isNotEmpty() }
             runOnUiThread {
                 sendingPending = false
@@ -153,10 +151,22 @@ class MainActivity : Activity() {
         root += disciplineSpinner
 
         root += header("Test tracking")
-        urlEdit = edit("Tracker address, e.g. https://accidetect.zagboom.ch/tracking", InputType.TYPE_TEXT_VARIATION_URI)
-        tokenEdit = edit("Token", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD)
-        deviceEdit = edit("Device name")
-        root += urlEdit; root += tokenEdit; root += deviceEdit
+        root += text("Tracker address (empty = project test tracking)", 12f, Color.DKGRAY)
+        urlEdit = edit(Settings.DEFAULT_TRACKER, InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI)
+        root += urlEdit
+        deviceView = text("", 13f, Color.BLACK).apply { setTextIsSelectable(true); typeface = Typeface.MONOSPACE }
+        root += deviceView
+        root += text("Anyone who knows this ID can see the position of this phone on the map. Only share the link with people who should see it.", 12f, Color.DKGRAY)
+        val trackRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        trackRow += button("Open tracking map") { saveSettings(); startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(settings.mapUrl()))) }
+        trackRow += button("Share map link") {
+            saveSettings()
+            startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_TEXT, "AcciDetect test tracking: " + settings.mapUrl())
+            }, "Share map link"))
+        }
+        root += trackRow
         root += button("Test tracking connection") { testTracking() }
         rawCheck = CheckBox(this).apply { text = "Record raw data (CSV for tools-replay)" }
         root += rawCheck
@@ -164,7 +174,7 @@ class MainActivity : Activity() {
         root += button("Edit parameters") { saveSettings(); startActivity(Intent(this, ParamsActivity::class.java)) }
         root += button("Save settings") { saveSettings(); toast("Saved – applies from the next start") }
 
-        return ScrollView(this).apply { addView(root) }
+        return scrollingScreen(root)
     }
 
     private fun refresh() {
@@ -224,7 +234,7 @@ class MainActivity : Activity() {
     private fun testTracking() {
         saveSettings()
         urlEdit.setText(settings.trackerUrl)
-        val uploader = TrackingUploader(settings.trackerUrl, settings.trackerToken, settings.deviceName, null)
+        val uploader = TrackingUploader(settings.trackerUrl, settings.deviceName, null)
         toast("Testing connection…")
         Thread {
             val result = uploader.testConnection()
@@ -245,8 +255,7 @@ class MainActivity : Activity() {
         settings.contacts.forEachIndexed { i, c -> contactEdits[i].setText(c) }
         smsCheck.isChecked = settings.smsEnabled
         urlEdit.setText(settings.trackerUrl)
-        tokenEdit.setText(settings.trackerToken)
-        deviceEdit.setText(settings.deviceName)
+        deviceView.text = "Device ID: ${settings.deviceName}"
         disciplineSpinner.setSelection(settings.discipline.ordinal)
         rawCheck.isChecked = settings.recordRaw
     }
@@ -256,8 +265,6 @@ class MainActivity : Activity() {
         settings.contacts = contactEdits.map { it.text.toString() }
         settings.smsEnabled = smsCheck.isChecked
         settings.trackerUrl = urlEdit.text.toString()
-        settings.trackerToken = tokenEdit.text.toString()
-        settings.deviceName = deviceEdit.text.toString().ifBlank { settings.deviceName }
         settings.discipline = Discipline.entries[disciplineSpinner.selectedItemPosition]
         settings.recordRaw = rawCheck.isChecked
         if (settings.smsEnabled) ensureSmsPermission()

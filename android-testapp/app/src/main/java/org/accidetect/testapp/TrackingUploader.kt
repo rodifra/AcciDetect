@@ -21,7 +21,6 @@ import org.accidetect.core.report.TrackingJson
  */
 class TrackingUploader(
     private val baseUrl: String,
-    private val token: String,
     private val device: String,
     private val archive: File?,
     private val pendingDir: File? = null,
@@ -123,7 +122,7 @@ class TrackingUploader(
         if (!enabled) return "No tracker address entered"
         return try {
             val code = post(listOf(TrackingJson.note(device, 0, System.currentTimeMillis(), "Connection test")))
-            if (code == 200) "Connection OK – device \"$device\" is now on the map" else explain(code)
+            if (code == 200) "Connection OK. Tap \"Open tracking map\" to see the device." else explain(code)
         } catch (e: Exception) {
             Log.w("AcciDetect", "Tracking test", e)
             explain(e)
@@ -139,7 +138,6 @@ class TrackingUploader(
             conn.readTimeout = 8000
             conn.doOutput = true
             conn.instanceFollowRedirects = false
-            conn.setRequestProperty("Authorization", "Bearer $token")
             conn.setRequestProperty("Content-Type", "application/x-ndjson; charset=utf-8")
             conn.outputStream.use { it.write(lines.joinToString("\n", postfix = "\n").toByteArray()) }
             return conn.responseCode
@@ -149,7 +147,9 @@ class TrackingUploader(
     }
 
     private fun explain(code: Int) = when (code) {
-        401 -> "Error 401: token wrong or missing"
+        400 -> "Error 400: the tracker rejected the device ID"
+        401 -> "Error 401: this tracker still requires a token (older tracker version)"
+        507 -> "Error 507: tracker storage full"
         404 -> "Error 404: tracker address wrong (expected e.g. https://accidetect.zagboom.ch/tracking)"
         301, 302, 307, 308 -> "Error $code: redirected – use https:// in the tracker address"
         else -> "Error $code from the tracker"

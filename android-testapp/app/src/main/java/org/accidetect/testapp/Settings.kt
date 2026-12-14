@@ -4,7 +4,6 @@
 package org.accidetect.testapp
 
 import android.content.Context
-import android.os.Build
 import org.accidetect.core.model.Discipline
 import org.accidetect.core.params.ParameterSet
 
@@ -27,17 +26,19 @@ class Settings(context: Context) {
         get() = prefs.getBoolean("sms", false)
         set(v) = prefs.edit().putBoolean("sms", v).apply()
 
+    /** Tracker address; empty means the project's hosted test tracking. */
     var trackerUrl: String
-        get() = prefs.getString("trackerUrl", "") ?: ""
+        get() = prefs.getString("trackerUrl", "")?.takeIf { it.isNotBlank() } ?: DEFAULT_TRACKER
         set(v) = prefs.edit().putString("trackerUrl", normalizeUrl(v)).apply()
 
-    var trackerToken: String
-        get() = prefs.getString("trackerToken", "") ?: ""
-        set(v) = prefs.edit().putString("trackerToken", v.trim()).apply()
+    /**
+     * Random device ID, created once per installation. It identifies the phone on the tracker and
+     * is at the same time the key to its data: whoever knows it can view the map of this device.
+     */
+    val deviceName: String
+        get() = prefs.getString("geraetId", null) ?: newDeviceId().also { prefs.edit().putString("geraetId", it).apply() }
 
-    var deviceName: String
-        get() = prefs.getString("geraet", null) ?: defaultDeviceName()
-        set(v) = prefs.edit().putString("geraet", v.trim().replace(Regex("[^A-Za-z0-9._-]"), "-").take(64)).apply()
+    fun mapUrl(): String = "$trackerUrl/?geraet=$deviceName"
 
     var discipline: Discipline
         get() = runCatching { Discipline.valueOf(prefs.getString("disziplin", "") ?: "") }.getOrDefault(Discipline.GLEITSCHIRM)
@@ -61,6 +62,10 @@ class Settings(context: Context) {
         return u
     }
 
-    private fun defaultDeviceName(): String =
-        ("test-" + Build.MODEL).replace(Regex("[^A-Za-z0-9._-]"), "-").take(64)
+    private fun newDeviceId(): String =
+        ByteArray(16).also { java.security.SecureRandom().nextBytes(it) }.joinToString("") { "%02x".format(it) }
+
+    companion object {
+        const val DEFAULT_TRACKER = "https://accidetect.zagboom.ch/tracking"
+    }
 }

@@ -59,14 +59,15 @@ Without SMS the app still works; alarms then only appear in the tracking.
 | Phone number contact 1–3 | Test contacts, alerted one after another. Only use people who know about the test. |
 | Really send alarm SMS | Off by default. When off, alarms are only shown in the app and the tracking. SMS are marked as TEST. |
 | Discipline | Selects the discipline profile of the core (e.g. `GLEITSCHIRM` = paraglider) |
-| Tracker address | `https://accidetect.zagboom.ch/tracking` for the project's test tracking, or the address of your own tracker (see section 8) |
-| Token | Access token of the tracker. Ask the project for the token of the hosted tracker (the project keeps it in the file `tracking-token.txt`, which is not in the repository). |
-| Device name | Name under which the phone appears on the map (default `test-<model>`) |
+| Tracker address | Pre-filled with the project's test tracking `https://accidetect.zagboom.ch/tracking`. Change it only for your own tracker (see section 9). |
+| Device ID | Created by the app on installation, shown read-only. It identifies the phone on the tracker. No token is needed. |
 | Record raw data | Writes all sensor values as CSV for `tools-replay` |
 
 "Edit parameters" lists every parameter of the core with description, unit and default value. Empty fields keep the default. Changes apply from the next start of monitoring.
 
-Tap "Save settings", then **"Test tracking connection"**. The app sends one test line and says what happened. On success the device appears in the device list of the map within about ten seconds. Fix any error shown before you go on (see section 11).
+Tap "Save settings", then **"Test tracking connection"**. The app sends one test line and says what happened. Fix any error shown before you go on (see section 11).
+
+**"Open tracking map"** opens the map of this phone in the browser. **"Share map link"** sends the same link, e.g. to a person who follows the test. The device ID in the link is the only key to the data: anyone with the link sees the position of this phone, so only share it with people who should see it. Reinstalling the app creates a new ID.
 
 Note: apart from this test, the app only sends data while monitoring or a simulation is running.
 
@@ -74,7 +75,7 @@ Note: apart from this test, the app only sends data while monitoring or a simula
 
 Do the first tests at home, with tracking on and SMS off.
 
-1. Open the tracking page in a browser (for the hosted tracker: `https://accidetect.zagboom.ch/tracking/`), enter the token and select your device.
+1. Tap "Open tracking map" in the app (or open the shared link on a computer).
 2. In the app tap **"Simulation: impact"**. The app plays a synthetic flight through the whole chain: the flight runs at ten times speed, from the end of flight on in real time. Expected order:
    - end of flight with impact detected, waiting time,
    - check-back "Are you OK?" with countdown,
@@ -119,7 +120,7 @@ Instead of the hosted tracker you can run the tracker on your computer, a Raspbe
 ./gradlew :tools-tracker:run --args="--port 8080 --token <secret>"
 ```
 
-The web view is at `http://<address>:8080`. In the app enter `http://<address>:8080` as tracker address and the same token. For tests outside your home network the tracker must be reachable from the mobile network (public address, preferably with HTTPS). How the hosted PHP version is set up is described in [Website_Hosting.md](Website_Hosting.md).
+The web view is at `http://<address>:8080`. In the app enter `http://<address>:8080` as tracker address. The token printed at start-up is only needed for the device list (`api/v1/geraete`) and for short device names such as those of `tools-replay`. For tests outside your home network the tracker must be reachable from the mobile network (public address, preferably with HTTPS). How the hosted PHP version is set up is described in [Website_Hosting.md](Website_Hosting.md).
 
 ## 10. Testing without a phone
 
@@ -129,7 +130,7 @@ The core and the tools also run without a phone:
 ./gradlew :core:jvmTest                                     # unit tests of the core
 ./gradlew :tools-replay:run --args="--demo"                 # synthetic flight with impact
 ./gradlew :tools-replay:run --args="--demo-walk --with-baro"
-./gradlew :tools-replay:run --args="--demo --tracking http://localhost:8080 --token <secret>"   # feed a local tracker
+./gradlew :tools-replay:run --args="--demo --tracking http://localhost:8080 --token <secret> --device demo"   # feed a local tracker
 ```
 
 `--help` lists all options of the replay tool.
@@ -140,10 +141,11 @@ First tap "Test tracking connection" in the app. While monitoring runs, the line
 
 | Message | Cause and fix |
 |---|---|
-| Error 401: token wrong or missing | The token in the app does not match the tracker. Enter it again (no spaces). On the map, the "Token" button sets the token for the browser. |
+| Error 400: the tracker rejected the device ID | The tracker runs an older version or the address points to something else. Check the address. |
+| Error 401: this tracker still requires a token | The tracker runs an older version. Update it. |
 | Error 404: tracker address wrong | The address must end in `/tracking`, e.g. `https://accidetect.zagboom.ch/tracking` (not the address of a single file). |
 | Error 301/302: redirected | The address starts with `http://`; use `https://`. |
 | Tracker not found / no network | No mobile data or Wi-Fi, or a typo in the host name. Data recorded meanwhile is sent later. |
-| Connection OK, but nothing on the map | Reload the map page and check the token in the browser. Then select the device name in the "Device" list. |
+| Connection OK, but nothing on the map | Open the map with "Open tracking map" from the app, so that the device ID is in the link. Compare the ID on the map with the one shown in the app. |
 
 If the app shows no tracking line at all during monitoring, the tracker address field is empty. Save the settings again.

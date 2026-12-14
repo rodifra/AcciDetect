@@ -62,7 +62,7 @@ class ParamsActivity : Activity() {
             text = "Reset all to default"
             setOnClickListener { edits.values.forEach { it.setText("") } }
         })
-        setContentView(ScrollView(this).apply { addView(root) })
+        setContentView(scrollingScreen(root))
     }
 
     private fun save() {

@@ -40,7 +40,8 @@
         <activity
             android:name=".ParamsActivity"
             android:exported="false"
-            android:label="Parameters" />
+            android:label="Parameters"
+            android:windowSoftInputMode="adjustResize" />
 
         <service
             android:name=".MonitorService"

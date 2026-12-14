@@ -67,11 +67,12 @@ The map web app runs at **https://accidetect.zagboom.ch/tracking/**. Its server 
 | Map web app | `website/tracking/` (copied by `build.py` from `tools-tracker/.../web/`) | yes |
 | Entry point | `website/tracking/api.php`, `.htaccess` (rewrites `api/v1/...`) | yes |
 | Logic | `tracking-server/tracker.php` | no, outside the web folder |
-| Token hash | `tracking-server/config.php` (only SHA-256, not the token) | no |
+| Admin token hash | `tracking-server/config.php` (only SHA-256, not the token) | no |
 | Data | `tracking-data/` on the server, created on the first upload | no, not in the repo |
 
-- **App:** enter the server address `https://accidetect.zagboom.ch/tracking` and the token.
-- **Token:** stored locally in `tracking-token.txt` (not in the repo). New token: create the hash with
+- **App:** the address `https://accidetect.zagboom.ch/tracking` is pre-filled. Each installation creates a random device ID of 32 characters; the ID is the key to the data of that device, so app and map need no token. The map opens a device with `tracking/?geraet=<ID>`.
+- **Limits:** without a token only IDs of 16–64 characters are accepted; at most 500 devices and 20 MB per device log. Logs are deleted after 30 days without new data.
+- **Admin token:** only needed for the device list (`api/v1/geraete`) and for short device names (e.g. `tools-replay --device demo`). Stored locally in `tracking-token.txt` (not in the repo). New token: create the hash with
   `printf %s NEWTOKEN | sha256sum`, put it into `config.php`, commit and push.
 - **Retention:** logs and archives are deleted once a device has sent nothing for 30 days.
 - **Limits:** meant for a few test pilots. The map polls every 3 s; with many devices at the same time a web hosting plan gets tight.

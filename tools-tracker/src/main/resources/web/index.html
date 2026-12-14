@@ -15,7 +15,7 @@
   <div class="controls">
     <label>Device <select id="device"></select></label>
     <label class="check"><input type="checkbox" id="follow" checked> Follow live</label>
-    <button id="tokenBtn" type="button">Token</button>
+    <button id="addDevice" type="button">Other device…</button>
   </div>
 </header>
 
@@ -54,11 +54,12 @@
   </aside>
 </main>
 
-<dialog id="tokenDialog">
+<dialog id="deviceDialog">
   <form method="dialog">
-    <p>Access token of the tracker (local: shown at start-up; hosting: tracking-token.txt):</p>
-    <input id="tokenInput" type="password" autocomplete="off" size="32">
-    <menu><button value="ok">Save</button></menu>
+    <p>Device ID, as shown in the test app under "Test tracking". The app's button "Open tracking map" opens this page with the ID already filled in.</p>
+    <p id="deviceMsg" style="color:#b8322a"></p>
+    <input id="deviceInput" type="text" autocomplete="off" spellcheck="false" size="32">
+    <menu><button value="cancel" formnovalidate>Cancel</button> <button value="ok">Open</button></menu>
   </form>
 </dialog>
 

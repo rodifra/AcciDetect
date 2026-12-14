@@ -21,6 +21,10 @@ import java.util.concurrent.Executors
  * Storage: one file per device (<data>/<device>.ndjson), one JSON line per record, exactly as the
  * app sends them. The server only checks size and form; the web app does the evaluation.
  * The API parameters (geraet = device, ab = from line) are German identifiers of the format.
+ *
+ * Access: the device ID is the key. The test app creates a random ID of at least 16 characters;
+ * whoever knows it can send and read the data of this one device. The token is only needed for
+ * the device list and for short device names (e.g. from tools-replay).
  */
 private const val USAGE = """
 AcciDetect Tracker – test tracking for the Android test app.
@@ -28,11 +32,12 @@ AcciDetect Tracker – test tracking for the Android test app.
 Usage:
   accidetect-tracker [--port 8080] [--data ./tracking-data] [--token secret]
 
-Without --token a random token is generated and shown. App and web app need it.
+Without --token a random admin token is generated and shown. It is only needed for the\ndevice list and for short device names; the app and the map work with the device ID alone.
 (--daten and --hilfe still work as aliases of --data and --help.)
 """
 
 private val DEVICE_NAME = Regex("^[A-Za-z0-9._-]{1,64}$")
+private val DEVICE_ID = Regex("^[A-Za-z0-9_-]{16,64}$")
 private const val MAX_UPLOAD_BYTES = 4 * 1024 * 1024
 
 fun main(args: Array<String>) {
@@ -61,7 +66,7 @@ fun main(args: Array<String>) {
     server.start()
     println("AcciDetect Tracker running at http://localhost:$port")
     println("Data: ${dataDir.absolutePath}")
-    println("Token: $secret")
+    println("Admin token: $secret")
 }
 
 private fun handle(ex: HttpExchange, block: () -> Unit) {
@@ -81,19 +86,17 @@ private fun route(ex: HttpExchange, store: Store, secret: String) {
         ex.requestMethod == "GET" && (path == "/" || path == "/index.html") -> sendResource(ex, "web/index.html", "text/html")
         ex.requestMethod == "GET" && path == "/app.js" -> sendResource(ex, "web/app.js", "text/javascript")
         ex.requestMethod == "GET" && path == "/style.css" -> sendResource(ex, "web/style.css", "text/css")
-        path.startsWith("/api/") -> {
-            if (!authorized(ex, secret)) return send(ex, 401, "text/plain", "Token missing or wrong")
-            api(ex, path, query, store)
-        }
+        path.startsWith("/api/") -> api(ex, path, query, store, authorized(ex, secret))
         else -> send(ex, 404, "text/plain", "Not found")
     }
 }
 
-private fun api(ex: HttpExchange, path: String, query: Map<String, String>, store: Store) {
+private fun api(ex: HttpExchange, path: String, query: Map<String, String>, store: Store, admin: Boolean) {
+    val pattern = if (admin) DEVICE_NAME else DEVICE_ID
     when {
         ex.requestMethod == "POST" && path == "/api/v1/upload" -> {
-            val device = query["geraet"]?.takeIf { DEVICE_NAME.matches(it) }
-                ?: return send(ex, 400, "text/plain", "Parameter geraet (device) missing or invalid")
+            val device = query["geraet"]?.takeIf { pattern.matches(it) }
+                ?: return send(ex, 400, "text/plain", "Parameter geraet (device ID) missing or invalid")
             val bytes = ex.requestBody.readNBytes(MAX_UPLOAD_BYTES + 1)
             if (bytes.size > MAX_UPLOAD_BYTES) return send(ex, 413, "text/plain", "Too large")
             val lines = bytes.toString(Charsets.UTF_8).lines().map { it.trim() }.filter { it.isNotEmpty() }
@@ -102,16 +105,18 @@ private fun api(ex: HttpExchange, path: String, query: Map<String, String>, stor
             store.append(device, lines)
             send(ex, 200, "application/json", """{"angenommen":${lines.size}}""")
         }
-        ex.requestMethod == "GET" && path == "/api/v1/geraete" -> send(ex, 200, "application/json", store.devicesJson())
+        ex.requestMethod == "GET" && path == "/api/v1/geraete" ->
+            if (admin) send(ex, 200, "application/json", store.devicesJson())
+            else send(ex, 401, "text/plain", "Admin token missing or wrong")
         ex.requestMethod == "GET" && path == "/api/v1/log" -> {
-            val device = query["geraet"]?.takeIf { DEVICE_NAME.matches(it) }
-                ?: return send(ex, 400, "text/plain", "Parameter geraet (device) missing or invalid")
+            val device = query["geraet"]?.takeIf { pattern.matches(it) }
+                ?: return send(ex, 400, "text/plain", "Parameter geraet (device ID) missing or invalid")
             val from = query["ab"]?.toIntOrNull() ?: 0
             send(ex, 200, "application/x-ndjson", store.read(device, from))
         }
         ex.requestMethod == "DELETE" && path == "/api/v1/log" -> {
-            val device = query["geraet"]?.takeIf { DEVICE_NAME.matches(it) }
-                ?: return send(ex, 400, "text/plain", "Parameter geraet (device) missing or invalid")
+            val device = query["geraet"]?.takeIf { pattern.matches(it) }
+                ?: return send(ex, 400, "text/plain", "Parameter geraet (device ID) missing or invalid")
             store.archive(device)
             send(ex, 200, "application/json", """{"archiviert":true}""")
         }

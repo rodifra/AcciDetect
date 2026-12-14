@@ -176,8 +176,8 @@ class MonitorService : Service() {
         val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.ROOT).format(Date())
         val dir = getExternalFilesDir("logs") ?: filesDir
         val prefix = if (simulation) "sim-$stamp" else stamp
-        uploader = TrackingUploader(settings.trackerUrl, settings.trackerToken,
-            settings.deviceName + if (simulation) "-sim" else "", File(dir, "$prefix-tracking.ndjson"),
+        uploader = TrackingUploader(settings.trackerUrl,
+            settings.deviceName, File(dir, "$prefix-tracking.ndjson"),
             File(filesDir, TrackingUploader.PENDING_DIR)).also { it.start() }
         if (settings.recordRaw && !simulation) {
             val file = File(dir, "$prefix-raw.csv")
