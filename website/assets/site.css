@@ -112,3 +112,5 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 32px;justify-content:space-bet
 .reasons .tool{border-top:4px solid var(--red)}
 .reasons .tool p{font-size:16px}
 .closing{margin-top:26px;font-size:18px;max-width:72ch}
+/* Datenschutz nur zeigen, wenn per Link (#datenschutz) aufgerufen */
+#datenschutz{display:none}#datenschutz:target{display:block}
