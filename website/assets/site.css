@@ -80,7 +80,10 @@ table{border-collapse:collapse;width:100%;font-size:15px}
 th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:center}
 th:first-child,td:first-child{text-align:left}
 th{font-weight:600;color:var(--soft);font-size:14px}
-td.on{font-weight:700;color:var(--red)}td.no{color:var(--soft);opacity:.5}
+td.on{font-weight:700;color:var(--red)}
+.dot{display:inline-block;width:.8em;height:.8em;border-radius:50%;border:2px solid var(--red);box-sizing:border-box;vertical-align:-.05em}
+.dot.on{background:var(--red)}.dot.half{background:linear-gradient(90deg,var(--red) 50%,transparent 50%)}
+td.no{color:var(--soft);opacity:.5}
 tr.plan td:first-child{color:var(--soft)}
 tr.sep td{border-bottom:2px solid var(--ink)}
 .kind{color:var(--soft);font-size:13px;display:block}

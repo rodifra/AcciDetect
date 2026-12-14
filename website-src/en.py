@@ -65,7 +65,7 @@ T = {
 
     "sens_h2": "Runs on the minimum, gets better with every sensor",
     "sens_p": "The core detects by itself which sensors deliver data and reports which modules can run with them. If a sensor fails, it shows up immediately in the app and in the tracking.",
-    "sens_legend": "● full &nbsp; ◐ limited &nbsp; – not possible. Below the line: planned, not yet implemented. Each tier includes the previous one.",
+    "sens_legend": "<span class=\"dot on\" aria-hidden=\"true\"></span> full &nbsp; <span class=\"dot half\" aria-hidden=\"true\"></span> limited &nbsp; – not possible. Below the line: planned, not yet implemented. Each tier includes the previous one.",
 
 
     "test_h2": "How we test",
