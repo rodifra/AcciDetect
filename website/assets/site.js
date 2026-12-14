@@ -62,7 +62,7 @@
     M1: [0, 2, 2, 2], E5: [2, 2, 2, 2], F1: [1, 1, 2, 2], F2: [1, 1, 2, 2], F3: [1, 2, 2, 2], F4: [0, 0, 0, 2],
     H2: [1, 2, 2, 2], E2: [0, 0, 2, 2], E3: [0, 0, 2, 2], E4: [0, 0, 2, 2], M2: [0, 0, 2, 2], H1: [2, 2, 2, 2],
   };
-  const done = new Set(['P1', 'P2', 'C1', 'C2', 'E1', 'N1', 'M1']);
+  const done = new Set(['P1', 'P2', 'C1', 'C2', 'E1', 'N1', 'M1', 'E5', 'F1']);
   const sym = ['–', '<span class="dot half"></span>', '<span class="dot on"></span>'], cls = ['no', 'half', 'on'];
   const rows = T.rows;
   document.getElementById('matrix').innerHTML =
