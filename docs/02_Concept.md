@@ -241,7 +241,7 @@ Decided with the project owner on 14.12.2026:
 - **Ground spirals** (deliberate spirals close to the terrain, a dangerous manoeuvre flown by few pilots) can cause false alarms. The reason text says so; the pilot then answers the check-back with "OK".
 - **Detection:** turn rate from the gyroscope (magnitude, independent of how the phone lies) of at least `f1.drehrate` (90 °/s) for at least `f1.dauer.min` (3 s). With a mean load factor of at least `f1.lastvielfaches` (2 g) the episode is called a spiral, below that an uncontrolled rotation (autorotation, twist).
 - **Without gyroscope** F1 is not evaluated; the reasons contain a note.
-- **Open:** the thresholds are assumptions and must be checked with real recordings, in particular wingovers and acro manoeuvres. A pre-alarm during the rotation (level 1) is not implemented yet.
+- **Thresholds:** 90 °/s for 3 s is realistic according to the project owner (14.12.2026). They must still be checked with real recordings, in particular wingovers and acro manoeuvres. A pre-alarm during the rotation (level 1) is not implemented yet.
 
 ### 4.7 E5 – Launch accident (implemented in a first version)
 
@@ -250,7 +250,7 @@ Decided with the project owner on 14.12.2026: the app may well already be runnin
 - **Before a detected launch:** running steps (take-off run, at least `e5.anlauf.schritte` steps at running cadence), then within `e5.fenster` (20 s) an impact peak of at least `e5.aufprall.schwelle` (4 g). The impact is treated as the end of flight with suspicion HIGH.
 - **After a short flight:** a flight of at most `e5.flugdauer.max` (60 s) that ends with an impact of at least 4 g.
 - In both cases the normal sequence follows: walking, running or flying gives the all-clear, otherwise the check-back starts after the short waiting time.
-- **Open:** whether 4 g separates a fall on launch from hard steps and from the phone being dropped must be checked with data.
+- **Threshold:** according to the project owner (14.12.2026) a hard take-off run with the wing on the back hardly exceeds 4 g in the cockpit, so 4 g stays. Whether a dropped phone exceeds it must be checked with data.
 
 ### 4.8 F3 – Descent under the reserve: data first
 
