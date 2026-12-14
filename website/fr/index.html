@@ -18,7 +18,7 @@
 <header><div class="wrap">
   <b><svg class="logo" width="40" height="40" viewBox="196 195 632 632" aria-hidden="true"><path d="M214 398 C300 176 720 176 806 398 C720 300 300 300 214 398Z" fill="#e2674a" stroke="#e2674a" stroke-width="12" stroke-linejoin="round"/><path d="M226 410 L432 632 M798 410 L594 632" stroke="var(--ink)" stroke-width="3.5" stroke-linecap="round"/><rect x="432" y="518" width="160" height="272" rx="28" fill="#22355a" stroke="var(--ink)" stroke-width="9"/><path d="M474 523 H550 V530 Q550 540 540 540 H484 Q474 540 474 530Z" fill="var(--ink)"/><circle cx="512" cy="656" r="28" pathLength="360" fill="none" stroke="#34d5e6" stroke-width="5.5" stroke-linecap="round" stroke-dasharray="58 32" stroke-dashoffset="29"/><circle cx="512" cy="656" r="46" pathLength="360" fill="none" stroke="#34d5e6" stroke-width="5.5" stroke-linecap="round" stroke-dasharray="58 32" stroke-dashoffset="29"/><circle cx="512" cy="656" r="64" pathLength="360" fill="none" stroke="#34d5e6" stroke-width="5.5" stroke-linecap="round" stroke-dasharray="58 32" stroke-dashoffset="29"/><circle cx="512" cy="656" r="13" fill="#f2501f"/></svg>Acci<span>Detect</span></b>
   <nav class="scroll" aria-label="Sommaire">
-    <a href="#warum">Pourquoi</a><a href="#ablauf">Fonctionnement</a><a href="#sensoren">Capteurs</a><a href="#testen">Tests</a><a href="#mitmachen">Participer</a><a href="#hinweise">Avertissement</a><a href="#datenschutz">Confidentialité</a>
+    <a href="#warum">Pourquoi</a><a href="#ablauf">Fonctionnement</a><a href="#sensoren">Capteurs</a><a href="#testen">Tester</a><a href="#tracking">Suivi en direct</a><a href="#mitmachen">Participer</a><a href="#hinweise">Avertissement</a><a href="#datenschutz">Confidentialité</a>
   </nav>
   <nav class="lang" aria-label="Langue"><a href="/" hreflang="de" lang="de" title="Deutsch">DE</a><a href="/en/" hreflang="en" lang="en" title="English">EN</a><a href="/fr/" hreflang="fr" lang="fr" title="Français" aria-current="page">FR</a></nav>
 </div></header>
@@ -168,6 +168,21 @@
   </div>
 </section>
 
+<section class="band" id="tracking">
+  <div class="wrap cols">
+    <div>
+      <h2>Suivi en direct des vols de test</h2>
+      <p>Avec l'application de test, chacun peut montrer son vol en direct sur une carte : position, trace, niveau d'alerte actuel et chaque événement avec sa justification. L'application ouvre la carte avec « Open tracking map » ou partage le lien avec « Share map link ». Le lien contient l'identifiant aléatoire de l'appareil ; sans lui, rien n'est visible.</p>
+    </div>
+    <form class="trackform" action="../tracking/" method="get">
+      <label for="geraet">Identifiant de l'appareil (affiché dans l'application sous « Test tracking »)</label>
+      <input id="geraet" name="geraet" required pattern="[A-Za-z0-9_\-]{16,64}" autocomplete="off" spellcheck="false" placeholder="3f9c2a…">
+      <button type="submit">Ouvrir la carte</button>
+      <p class="note">Avant la carte, vous confirmez d'un clic que vous êtes une personne. La vérification se fait dans votre navigateur, sans tiers. Uniquement pour des tests – pas un service d'alerte.</p>
+    </form>
+  </div>
+</section>
+
 <section class="band dark" id="mitmachen">
   <svg class="glider" viewBox="0 0 340 260" aria-hidden="true">
     <path d="M20 70 Q170 -10 320 70 Q170 30 20 70Z" fill="#d9573b"/>
@@ -211,7 +226,7 @@
       <div><h3>Responsable</h3><p>Roman di Francesco, Suisse<br><a href="mailto:accidetect@zagboom.ch">accidetect@zagboom.ch</a></p></div>
       <div><h3>Ce que ce site collecte</h3><p>Rien. Pas de cookies, pas de suivi, pas d'outils d'analyse et aucun contenu de tiers. Polices et graphiques sont servis depuis le même serveur.</p></div>
       <div><h3>Journaux du serveur</h3><p>L'hébergeur (Metanet AG, Suisse) enregistre lors de chaque accès des données techniquement nécessaires comme l'adresse IP, l'heure et la page consultée dans des fichiers journaux, afin d'assurer le fonctionnement et la sécurité. Elles ne sont pas analysées et sont supprimées après la durée de conservation de l'hébergeur.</p></div>
-      <div><h3>Suivi de test</h3><p>Si vous utilisez l'application de test Android avec le suivi activé, elle envoie votre position, l'état du vol et les événements à ce serveur. Les données sont stockées chez Metanet en Suisse, ne sont consultables que par le lien contenant l'identifiant aléatoire de l'appareil créé par l'application, et servent uniquement à tester la détection. Elles sont supprimées dès qu'un appareil n'a plus rien envoyé pendant 30 jours, ou plus tôt sur demande. La carte du suivi charge la bibliothèque Leaflet depuis unpkg.com et les tuiles de carte d'OpenStreetMap ; votre adresse IP est alors transmise à ces services.</p></div>
+      <div><h3>Suivi de test</h3><p>Si vous utilisez l'application de test Android avec le suivi activé, elle envoie votre position, l'état du vol et les événements à ce serveur. Les données sont stockées chez Metanet en Suisse, ne sont consultables que par le lien contenant l'identifiant aléatoire de l'appareil créé par l'application, et servent uniquement à tester la détection. Avant l'affichage de la carte, le navigateur confirme par un petit calcul qu'une personne y accède ; le serveur pose ensuite un cookie techniquement nécessaire (acci_human, valable 12 heures, sans données personnelles). Aucun tiers n'intervient dans cette vérification. Elles sont supprimées dès qu'un appareil n'a plus rien envoyé pendant 30 jours, ou plus tôt sur demande. La carte du suivi charge la bibliothèque Leaflet depuis unpkg.com et les tuiles de carte d'OpenStreetMap ; votre adresse IP est alors transmise à ces services.</p></div>
       <div><h3>E-mail</h3><p>Si vous écrivez un e-mail, vos données ne sont utilisées que pour répondre et pour la collaboration au projet, et ne sont pas transmises.</p></div>
       <div><h3>Vos droits</h3><p>Selon la loi fédérale sur la protection des données (LPD), vous pouvez demander l'accès à vos données, leur rectification et leur effacement. Un e-mail à l'adresse ci-dessus suffit.</p></div>
     </div>

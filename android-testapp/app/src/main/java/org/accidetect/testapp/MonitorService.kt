@@ -4,6 +4,7 @@
 package org.accidetect.testapp
 
 import android.Manifest
+import android.provider.Telephony
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.Notification
@@ -78,6 +79,7 @@ class MonitorService : Service() {
         const val ACTION_HELP = "hilfe"
         const val ACTION_END_FLIGHT = "flug_beenden"
         const val ACTION_ACK = "kontakt_bestaetigt"
+        private val ACK_WORDS = setOf("OK", "OKAY", "JA", "YES", "OUI", "SI", "SÌ", "1")
         private const val ACTION_SMS_SENT = "org.accidetect.testapp.SMS_SENT"
 
         private const val CH_MONITOR = "monitor"
@@ -135,6 +137,10 @@ class MonitorService : Service() {
         val filter = IntentFilter(ACTION_SMS_SENT)
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(smsReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
         else @Suppress("UnspecifiedRegisterReceiverFlag") registerReceiver(smsReceiver, filter)
+        // Incoming SMS come from the system; only senders with BROADCAST_SMS may deliver them.
+        val incoming = IntentFilter(Telephony.Sms.Intents.SMS_RECEIVED_ACTION)
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(replyReceiver, incoming, Manifest.permission.BROADCAST_SMS, null, Context.RECEIVER_EXPORTED)
+        else registerReceiver(replyReceiver, incoming, Manifest.permission.BROADCAST_SMS, null)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -156,6 +162,7 @@ class MonitorService : Service() {
     override fun onDestroy() {
         stopMonitoring()
         unregisterReceiver(smsReceiver)
+        unregisterReceiver(replyReceiver)
         coreThread.quitSafely()
         super.onDestroy()
     }
@@ -435,7 +442,9 @@ class MonitorService : Service() {
             pos.lat, pos.lon, pos.lat, pos.lon, pos.accuracyM) else "Position unknown"
         val name = settings.pilotName.ifBlank { "Pilot" }
         val reasons = e.reasons.filter { it.effect != Effect.HINWEIS }.joinToString("; ") { "[${it.scenarioId}] ${it.text}" }
-        val text = "AcciDetect TEST: possible accident of $name. $where. Reasons: $reasons"
+        val map = if (settings.trackerUrl.isNotBlank()) " Live map: ${settings.mapUrl()}" else ""
+        val text = "AcciDetect TEST: possible accident of $name. $where.$map Reasons: $reasons. " +
+            "Reply OK if you will try to reach $name and send help if you cannot reach them."
         if (!settings.smsEnabled) {
             note("SMS off – alarm to contact ${idx + 1} in tracking only")
             return
@@ -468,6 +477,53 @@ class MonitorService : Service() {
             runCatching { sms.sendTextMessage(it, null, "AcciDetect TEST: all-clear, $name is OK.", null, null) }
         }
         note("All-clear SMS to ${alarmedContacts.size} contact(s)")
+    }
+
+    /**
+     * Reply of an alerted contact. "OK" (also JA, YES, OUI, SI, 1) from the number of a contact who
+     * received an alarm confirms that this person tries to reach the pilot and sends help if that
+     * fails. The core then stops alerting further contacts.
+     */
+    private val replyReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (!running) return
+            val messages = Telephony.Sms.Intents.getMessagesFromIntent(intent) ?: return
+            messages.groupBy { it.originatingAddress.orEmpty() }.forEach { (from, parts) ->
+                val body = parts.joinToString("") { it.messageBody.orEmpty() }
+                val idx = alarmedContacts.firstOrNull { samePhone(contacts.getOrNull(it), from) } ?: return@forEach
+                val word = body.trim().split(Regex("\\s+")).firstOrNull().orEmpty().trimEnd('.', '!', ',').uppercase()
+                if (word !in ACK_WORDS) {
+                    note("SMS from contact ${idx + 1} without OK: \"${body.take(80)}\"")
+                    return@forEach
+                }
+                coreHandler.post {
+                    rawLine("RESULT,CONTACT_ACK,$idx")
+                    core?.onActionResult(ActionResult.ContactAcknowledged(idx))
+                }
+                note("Contact ${idx + 1} replied OK by SMS: tries to reach the pilot and sends help otherwise")
+                val name = settings.pilotName.ifBlank { "the pilot" }
+                sendSms(contacts[idx], "AcciDetect TEST: Thank you, your confirmation has been received. " +
+                    "No further contacts will be alerted. Please try to reach $name now. If you cannot reach them, " +
+                    "call the rescue service (Switzerland: Rega 1414, Europe: 112) and give the position from the first SMS.")
+                mainHandler.post {
+                    showAlert("Contact ${idx + 1} has confirmed", "$name: help is on the way. The contact is trying to reach you.", emptyList(), silent = true)
+                }
+            }
+        }
+    }
+
+    private fun sendSms(number: String, text: String) {
+        if (!settings.smsEnabled || checkSelfPermission(Manifest.permission.SEND_SMS) != PackageManager.PERMISSION_GRANTED) return
+        val sms = if (Build.VERSION.SDK_INT >= 31) getSystemService(SmsManager::class.java) else @Suppress("DEPRECATION") SmsManager.getDefault()
+        runCatching { sms.sendMultipartTextMessage(number, null, sms.divideMessage(text), null, null) }
+            .onFailure { note("SMS failed: ${it.message}") }
+    }
+
+    /** Compares phone numbers by their last nine digits, so that +41 79 … and 079 … match. */
+    private fun samePhone(a: String?, b: String?): Boolean {
+        val da = a.orEmpty().filter { it.isDigit() }.takeLast(9)
+        val db = b.orEmpty().filter { it.isDigit() }.takeLast(9)
+        return da.length >= 6 && da == db
     }
 
     /** Feedback from sending the SMS: the last part has gone out → the alarm counts as delivered. */

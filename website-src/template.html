@@ -18,7 +18,7 @@
 <header><div class="wrap">
   <b><svg class="logo" width="40" height="40" viewBox="196 195 632 632" aria-hidden="true"><path d="M214 398 C300 176 720 176 806 398 C720 300 300 300 214 398Z" fill="#e2674a" stroke="#e2674a" stroke-width="12" stroke-linejoin="round"/><path d="M226 410 L432 632 M798 410 L594 632" stroke="var(--ink)" stroke-width="3.5" stroke-linecap="round"/><rect x="432" y="518" width="160" height="272" rx="28" fill="#22355a" stroke="var(--ink)" stroke-width="9"/><path d="M474 523 H550 V530 Q550 540 540 540 H484 Q474 540 474 530Z" fill="var(--ink)"/><circle cx="512" cy="656" r="28" pathLength="360" fill="none" stroke="#34d5e6" stroke-width="5.5" stroke-linecap="round" stroke-dasharray="58 32" stroke-dashoffset="29"/><circle cx="512" cy="656" r="46" pathLength="360" fill="none" stroke="#34d5e6" stroke-width="5.5" stroke-linecap="round" stroke-dasharray="58 32" stroke-dashoffset="29"/><circle cx="512" cy="656" r="64" pathLength="360" fill="none" stroke="#34d5e6" stroke-width="5.5" stroke-linecap="round" stroke-dasharray="58 32" stroke-dashoffset="29"/><circle cx="512" cy="656" r="13" fill="#f2501f"/></svg>Acci<span>Detect</span></b>
   <nav class="scroll" aria-label="{{nav_label}}">
-    <a href="#warum">{{nav_why}}</a><a href="#ablauf">{{nav_flow}}</a><a href="#sensoren">{{nav_sensors}}</a><a href="#testen">{{nav_test}}</a><a href="#mitmachen">{{nav_join}}</a><a href="#hinweise">{{nav_disclaimer}}</a><a href="#datenschutz">{{nav_privacy}}</a>
+    <a href="#warum">{{nav_why}}</a><a href="#ablauf">{{nav_flow}}</a><a href="#sensoren">{{nav_sensors}}</a><a href="#testen">{{nav_test}}</a><a href="#tracking">{{nav_track}}</a><a href="#mitmachen">{{nav_join}}</a><a href="#hinweise">{{nav_disclaimer}}</a><a href="#datenschutz">{{nav_privacy}}</a>
   </nav>
   <nav class="lang" aria-label="{{lang_label}}">{{lang_links}}</nav>
 </div></header>
@@ -153,6 +153,21 @@
       <button type="button" id="copy">{{copy}}</button>
       <pre class="log" id="cmds">{{cmds}}</pre>
     </div>
+  </div>
+</section>
+
+<section class="band" id="tracking">
+  <div class="wrap cols">
+    <div>
+      <h2>{{track_h2}}</h2>
+      <p>{{track_p}}</p>
+    </div>
+    <form class="trackform" action="{{root}}tracking/" method="get">
+      <label for="geraet">{{track_label}}</label>
+      <input id="geraet" name="geraet" required pattern="[A-Za-z0-9_\-]{16,64}" autocomplete="off" spellcheck="false" placeholder="3f9c2a…">
+      <button type="submit">{{track_btn}}</button>
+      <p class="note">{{track_note}}</p>
+    </form>
   </div>
 </section>
 

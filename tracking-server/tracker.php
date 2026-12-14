@@ -11,6 +11,13 @@
  *   GET    api/v1/log?geraet=ID&ab=N   lines from number N
  *   DELETE api/v1/log?geraet=ID        archive the log
  *   GET    api/v1/geraete              list of devices (admin token only)
+ *   GET    api/v1/challenge            proof-of-work task for the human check
+ *   POST   api/v1/verify               solved task → cookie, valid for HUMAN_HOURS
+ *
+ * Human check: reading a log (the map) requires the cookie from a solved check. The check is a
+ * proof-of-work task in the style of ALTCHA: the browser has to find a number by trying, which
+ * takes a person a moment but makes mass queries by bots expensive. It runs on this server; no
+ * third-party service and no tracking cookie is involved. Uploads from the app need no check.
  *
  * Access: the device ID is the key. The test app creates a random ID of at least 16 characters,
  * and whoever knows it can send and read the data of this one device. The admin token (hash in
@@ -29,6 +36,10 @@ const DEVICE_ID = '/^[A-Za-z0-9_-]{16,64}$/';
 const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
 const MAX_FILE_BYTES = 20 * 1024 * 1024;
 const MAX_DEVICES = 500;
+const HUMAN_HOURS = 12;
+const CHALLENGE_MAX_NUMBER = 60000;
+const CHALLENGE_SECONDS = 600;
+const HUMAN_COOKIE = 'acci_human';
 const RETENTION_DAYS = 30;
 
 function tracker_main(): void
@@ -41,13 +52,13 @@ function tracker_main(): void
         if (!is_dir($dir) && !mkdir($dir, 0700, true) && !is_dir($dir)) {
             reply(500, 'text/plain', 'Cannot create the data folder');
         }
-        route($dir, authorized($config['token_sha256']));
+        route($dir, authorized($config['token_sha256']), secret($dir));
     } catch (Throwable $e) {
         reply(500, 'text/plain', 'Error: ' . $e->getMessage());
     }
 }
 
-function route(string $dir, bool $admin): void
+function route(string $dir, bool $admin, string $secret): void
 {
     $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
     $route = trim((string)($_GET['r'] ?? ''), '/');
@@ -89,6 +100,28 @@ function route(string $dir, bool $admin): void
         ], $files);
         reply(200, 'application/json', json_encode($list));
     }
+    if ($method === 'GET' && $route === 'v1/challenge') {
+        if ($admin || is_human($secret)) reply(200, 'application/json', '{"required":true,"valid":true}');
+        $salt = bin2hex(random_bytes(12)) . '?expires=' . (time() + CHALLENGE_SECONDS);
+        $challenge = hash('sha256', $salt . random_int(0, CHALLENGE_MAX_NUMBER));
+        reply(200, 'application/json', json_encode([
+            'required' => true, 'valid' => false, 'algorithm' => 'SHA-256', 'salt' => $salt,
+            'challenge' => $challenge, 'maxnumber' => CHALLENGE_MAX_NUMBER,
+            'signature' => hash_hmac('sha256', $challenge, $secret),
+        ]));
+    }
+    if ($method === 'POST' && $route === 'v1/verify') {
+        $in = json_decode((string)file_get_contents('php://input', false, null, 0, 4096), true);
+        if (!is_array($in) || !verify_solution($dir, $secret, $in)) reply(403, 'text/plain', 'Check failed, please try again');
+        $expires = time() + HUMAN_HOURS * 3600;
+        setcookie(HUMAN_COOKIE, $expires . '.' . hash_hmac('sha256', "human:$expires", $secret), [
+            'expires' => $expires, 'path' => '/tracking/', 'secure' => true, 'httponly' => true, 'samesite' => 'Strict',
+        ]);
+        reply(200, 'application/json', '{"ok":true}');
+    }
+    if (($method === 'GET' || $method === 'DELETE') && $route === 'v1/log' && !$admin && !is_human($secret)) {
+        reply(403, 'text/plain', 'Human check required');
+    }
     if ($method === 'GET' && $route === 'v1/log') {
         if (!$validDevice) reply(400, 'text/plain', 'Parameter geraet (device ID) missing or invalid');
         $from = max(0, (int)($_GET['ab'] ?? 0));
@@ -115,6 +148,54 @@ function route(string $dir, bool $admin): void
         reply(200, 'application/json', '{"archiviert":true}');
     }
     reply(404, 'text/plain', 'Not found');
+}
+
+/** Server secret for signatures, created on first use next to the data (never in the repository). */
+function secret(string $dir): string
+{
+    $file = "$dir/.secret";
+    if (!is_file($file)) {
+        file_put_contents($file, bin2hex(random_bytes(32)), LOCK_EX);
+        @chmod($file, 0600);
+    }
+    return trim((string)file_get_contents($file));
+}
+
+function is_human(string $secret): bool
+{
+    $parts = explode('.', (string)($_COOKIE[HUMAN_COOKIE] ?? ''), 2);
+    if (count($parts) !== 2 || !ctype_digit($parts[0]) || (int)$parts[0] < time()) return false;
+    return hash_equals(hash_hmac('sha256', "human:{$parts[0]}", $secret), $parts[1]);
+}
+
+/** Checks a solved task: own signature, not expired, correct number, not used before. */
+function verify_solution(string $dir, string $secret, array $in): bool
+{
+    $salt = (string)($in['salt'] ?? '');
+    $challenge = (string)($in['challenge'] ?? '');
+    $number = $in['number'] ?? null;
+    if (!is_int($number) || $number < 0 || $number > CHALLENGE_MAX_NUMBER) return false;
+    if (!hash_equals(hash_hmac('sha256', $challenge, $secret), (string)($in['signature'] ?? ''))) return false;
+    if (!preg_match('/\?expires=(\d+)$/', $salt, $m) || (int)$m[1] < time()) return false;
+    if (!hash_equals($challenge, hash('sha256', $salt . $number))) return false;
+    // Each task only once: remember used tasks until they expire.
+    $file = "$dir/.used-challenges";
+    $fh = fopen($file, 'c+');
+    flock($fh, LOCK_EX);
+    $keep = [];
+    $seen = false;
+    while (($line = fgets($fh)) !== false) {
+        [$exp, $c] = array_pad(explode(' ', trim($line), 2), 2, '');
+        if ((int)$exp >= time()) $keep[] = "$exp $c";
+        if ($c === $challenge) $seen = true;
+    }
+    if (!$seen) $keep[] = $m[1] . ' ' . $challenge;
+    ftruncate($fh, 0);
+    rewind($fh);
+    fwrite($fh, implode("\n", $keep) . "\n");
+    flock($fh, LOCK_UN);
+    fclose($fh);
+    return !$seen;
 }
 
 /** Deletes logs and archives that have not been changed for longer than RETENTION_DAYS. */

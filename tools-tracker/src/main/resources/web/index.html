@@ -19,6 +19,8 @@
   </div>
 </header>
 
+<div id="alertBar" class="bar none" role="status" aria-live="polite">No data yet.</div>
+
 <main>
   <section id="mapWrap"><div id="map"></div></section>
 
@@ -53,6 +55,15 @@
     </div>
   </aside>
 </main>
+
+<div id="gate" hidden>
+  <div class="gateBox">
+    <h1>AcciDetect test tracking</h1>
+    <p>Please confirm that you are a person. The check runs in your browser and takes a few seconds; no data is passed to third parties.</p>
+    <button id="gateBtn" type="button"><span class="box" aria-hidden="true"></span> <span id="gateText">I am human</span></button>
+    <p id="gateMsg" class="muted small"></p>
+  </div>
+</div>
 
 <dialog id="deviceDialog">
   <form method="dialog">

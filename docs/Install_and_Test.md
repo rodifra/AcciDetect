@@ -39,13 +39,13 @@ On the first start the app asks for:
 |---|---|---|
 | Location (precise) | GNSS position, speed and altitude | yes |
 | Notifications (Android 13+) | check-back, alarm and the running monitoring | strongly recommended |
-| SMS | alarm SMS to the test contacts | only if you switch SMS on |
+| SMS (send and receive) | alarm SMS to the test contacts and their replies "OK" | only if you switch SMS on |
 
 **SMS on Android 13 and newer.** Android blocks the SMS permission for apps that were not installed from the Play Store, often without showing a dialog. The app then explains the steps:
 
 1. Tap "Open app info".
 2. Top right ⋮ → "Allow restricted settings" (on Samsung possibly under "Permissions"). If the entry is missing, tap "Permissions → SMS" once; then it appears.
-3. Then "Permissions → SMS → Allow".
+3. Then "Permissions → SMS → Allow". This covers sending and receiving SMS.
 
 Without SMS the app still works; alarms then only appear in the tracking.
 
@@ -75,7 +75,7 @@ Note: apart from this test, the app only sends data while monitoring or a simula
 
 Do the first tests at home, with tracking on and SMS off.
 
-1. Tap "Open tracking map" in the app (or open the shared link on a computer).
+1. Tap "Open tracking map" in the app (or open the shared link on a computer). Before the map appears, confirm with one click that you are a person; the check runs in the browser and is remembered for 12 hours. The coloured bar above the map shows at a glance whether there is an event: grey = nothing, orange = suspicion or check-back, flashing red = alarm, green = all-clear. During a check-back or alarm the browser tab title and a pulsing ring at the position also show it.
 2. In the app tap **"Simulation: impact"**. The app plays a synthetic flight through the whole chain: the flight runs at ten times speed, from the end of flight on in real time. Expected order:
    - end of flight with impact detected, waiting time,
    - check-back "Are you OK?" with countdown,
@@ -83,7 +83,8 @@ Do the first tests at home, with tracking on and SMS off.
    - alarm to contact 1, then the next contacts.
    Tap "I'm OK" at any stage to give the all-clear. "Contact confirmed (test)" simulates a contact who has answered.
 3. Tap **"Simulation: walking"**. After a normal landing the simulated pilot walks away; there must be no check-back.
-4. Then switch "Really send alarm SMS" on, enter your own number as contact 1 and repeat the impact simulation to check the SMS text and the link to the position.
+4. Then switch "Really send alarm SMS" on, enter the number of a second phone as contact 1 and repeat the impact simulation. Check the SMS text, the link to the position and the link to the live map.
+5. Reply **OK** to the alarm SMS from the second phone. The contact thereby confirms that they will try to reach the pilot and send help if that fails. The app shows "Contact 1 has confirmed", no further contacts are alerted, the contact receives a short confirmation with what to do next, and the map shows "ALARM – contact 1 confirmed". JA, YES, OUI and SI work as well; other replies are only logged.
 
 The siren uses the alarm volume. Warn the people around you before you test it.
 

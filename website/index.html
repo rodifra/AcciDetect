@@ -18,7 +18,7 @@
 <header><div class="wrap">
   <b><svg class="logo" width="40" height="40" viewBox="196 195 632 632" aria-hidden="true"><path d="M214 398 C300 176 720 176 806 398 C720 300 300 300 214 398Z" fill="#e2674a" stroke="#e2674a" stroke-width="12" stroke-linejoin="round"/><path d="M226 410 L432 632 M798 410 L594 632" stroke="var(--ink)" stroke-width="3.5" stroke-linecap="round"/><rect x="432" y="518" width="160" height="272" rx="28" fill="#22355a" stroke="var(--ink)" stroke-width="9"/><path d="M474 523 H550 V530 Q550 540 540 540 H484 Q474 540 474 530Z" fill="var(--ink)"/><circle cx="512" cy="656" r="28" pathLength="360" fill="none" stroke="#34d5e6" stroke-width="5.5" stroke-linecap="round" stroke-dasharray="58 32" stroke-dashoffset="29"/><circle cx="512" cy="656" r="46" pathLength="360" fill="none" stroke="#34d5e6" stroke-width="5.5" stroke-linecap="round" stroke-dasharray="58 32" stroke-dashoffset="29"/><circle cx="512" cy="656" r="64" pathLength="360" fill="none" stroke="#34d5e6" stroke-width="5.5" stroke-linecap="round" stroke-dasharray="58 32" stroke-dashoffset="29"/><circle cx="512" cy="656" r="13" fill="#f2501f"/></svg>Acci<span>Detect</span></b>
   <nav class="scroll" aria-label="Inhalt">
-    <a href="#warum">Warum</a><a href="#ablauf">Ablauf</a><a href="#sensoren">Sensoren</a><a href="#testen">Testen</a><a href="#mitmachen">Mitmachen</a><a href="#hinweise">Hinweise</a><a href="#datenschutz">Datenschutz</a>
+    <a href="#warum">Warum</a><a href="#ablauf">Ablauf</a><a href="#sensoren">Sensoren</a><a href="#testen">Testen</a><a href="#tracking">Live-Tracking</a><a href="#mitmachen">Mitmachen</a><a href="#hinweise">Hinweise</a><a href="#datenschutz">Datenschutz</a>
   </nav>
   <nav class="lang" aria-label="Sprache"><a href="/" hreflang="de" lang="de" title="Deutsch" aria-current="page">DE</a><a href="/en/" hreflang="en" lang="en" title="English">EN</a><a href="/fr/" hreflang="fr" lang="fr" title="Français">FR</a></nav>
 </div></header>
@@ -168,6 +168,21 @@
   </div>
 </section>
 
+<section class="band" id="tracking">
+  <div class="wrap cols">
+    <div>
+      <h2>Live-Tracking der Testflüge</h2>
+      <p>Wer die Test-App nutzt, kann seinen Flug live auf einer Karte zeigen: Position, Spur, aktuelle Alarmstufe und jedes Ereignis mit Begründung. Den Link zur Karte öffnet die App mit «Open tracking map» oder teilt ihn mit «Share map link». Er enthält die zufällige Geräte-ID; ohne sie ist nichts zu sehen.</p>
+    </div>
+    <form class="trackform" action="tracking/" method="get">
+      <label for="geraet">Geräte-ID (steht in der App unter «Test tracking»)</label>
+      <input id="geraet" name="geraet" required pattern="[A-Za-z0-9_\-]{16,64}" autocomplete="off" spellcheck="false" placeholder="3f9c2a…">
+      <button type="submit">Karte öffnen</button>
+      <p class="note">Vor der Karte bestätigen Sie mit einem Klick, dass Sie ein Mensch sind. Die Prüfung läuft im Browser, ohne Drittanbieter. Nur für Tests – kein Alarmierungsdienst.</p>
+    </form>
+  </div>
+</section>
+
 <section class="band dark" id="mitmachen">
   <svg class="glider" viewBox="0 0 340 260" aria-hidden="true">
     <path d="M20 70 Q170 -10 320 70 Q170 30 20 70Z" fill="#d9573b"/>
@@ -211,7 +226,7 @@
       <div><h3>Verantwortlich</h3><p>Roman di Francesco, Schweiz<br><a href="mailto:accidetect@zagboom.ch">accidetect@zagboom.ch</a></p></div>
       <div><h3>Was diese Website erhebt</h3><p>Nichts. Es gibt keine Cookies, kein Tracking, keine Analyse-Werkzeuge und keine Inhalte von Dritten. Schriften und Grafiken liegen auf demselben Server.</p></div>
       <div><h3>Server-Protokolle</h3><p>Der Hoster (Metanet AG, Schweiz) speichert beim Aufruf technisch nötige Angaben wie IP-Adresse, Zeitpunkt und aufgerufene Seite in Protokolldateien, um den Betrieb und die Sicherheit zu gewährleisten. Diese werden nicht ausgewertet und nach der Aufbewahrungsfrist des Hosters gelöscht.</p></div>
-      <div><h3>Test-Tracking</h3><p>Wer die Android-Test-App mit eingeschaltetem Tracking nutzt, sendet Standort, Flugstatus und Ereignisse an diesen Server. Die Daten liegen bei Metanet in der Schweiz, sind nur über den Link mit der zufälligen Geräte-ID einsehbar, die die App erzeugt, und dienen allein dem Testen der Erkennung. Sie werden gelöscht, sobald ein Gerät 30 Tage lang nichts mehr gesendet hat, oder früher auf Anfrage. Die Kartenansicht des Trackings lädt die Kartenbibliothek Leaflet von unpkg.com und Kartenkacheln von OpenStreetMap; dabei wird Ihre IP-Adresse an diese Dienste übermittelt.</p></div>
+      <div><h3>Test-Tracking</h3><p>Wer die Android-Test-App mit eingeschaltetem Tracking nutzt, sendet Standort, Flugstatus und Ereignisse an diesen Server. Die Daten liegen bei Metanet in der Schweiz, sind nur über den Link mit der zufälligen Geräte-ID einsehbar, die die App erzeugt, und dienen allein dem Testen der Erkennung. Vor dem Anzeigen der Karte bestätigt der Browser mit einer kleinen Rechenaufgabe, dass ein Mensch zugreift; danach setzt der Server ein technisch notwendiges Cookie (acci_human, 12 Stunden gültig, ohne Personenbezug). Es gibt keinen Drittanbieter für diese Prüfung. Sie werden gelöscht, sobald ein Gerät 30 Tage lang nichts mehr gesendet hat, oder früher auf Anfrage. Die Kartenansicht des Trackings lädt die Kartenbibliothek Leaflet von unpkg.com und Kartenkacheln von OpenStreetMap; dabei wird Ihre IP-Adresse an diese Dienste übermittelt.</p></div>
       <div><h3>E-Mail</h3><p>Wer eine E-Mail schreibt, dessen Angaben werden nur zur Beantwortung und für die Zusammenarbeit im Projekt verwendet und nicht weitergegeben.</p></div>
       <div><h3>Ihre Rechte</h3><p>Nach dem Schweizer Datenschutzgesetz (DSG) können Sie Auskunft, Berichtigung und Löschung Ihrer Daten verlangen. Eine E-Mail an die obige Adresse genügt.</p></div>
     </div>

@@ -105,6 +105,8 @@ private fun api(ex: HttpExchange, path: String, query: Map<String, String>, stor
             store.append(device, lines)
             send(ex, 200, "application/json", """{"angenommen":${lines.size}}""")
         }
+        // The human check of the hosted PHP version is not needed for a local tracker.
+        ex.requestMethod == "GET" && path == "/api/v1/challenge" -> send(ex, 200, "application/json", """{"required":false}""")
         ex.requestMethod == "GET" && path == "/api/v1/geraete" ->
             if (admin) send(ex, 200, "application/json", store.devicesJson())
             else send(ex, 401, "text/plain", "Admin token missing or wrong")

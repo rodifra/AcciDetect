@@ -110,6 +110,11 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 32px;justify-content:space-bet
 .lang a:hover{background:var(--card)}
 @media(max-width:700px){header .wrap{flex-wrap:wrap;row-gap:0}header b{margin-right:auto}.lang{order:2;margin-left:0}nav.scroll{order:3;width:100%}}
 .reasons .tool{border-top:4px solid var(--red)}
+.trackform{display:grid;gap:10px;align-content:start;border:1px solid var(--line);border-radius:12px;padding:18px}
+.trackform label{font-weight:600}
+.trackform input{font:16px ui-monospace,Consolas,monospace;padding:12px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);min-width:0}
+.trackform button{min-height:48px;font:600 16px "Instrument Sans",sans-serif;border:0;border-radius:6px;background:var(--red);color:#fff;cursor:pointer}
+.trackform .note{margin:0;font-size:15px;color:var(--muted)}
 .reasons .tool p{font-size:16px}
 .closing{margin-top:26px;font-size:18px;max-width:72ch}
 /* Only show the privacy section when opened via its link (#datenschutz) */

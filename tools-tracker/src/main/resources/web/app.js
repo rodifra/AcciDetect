@@ -21,14 +21,59 @@ const DEVICE_ID = /^[A-Za-z0-9_-]{16,64}$/;
 let device = null;
 let records = new Map();   // seq -> record
 let lineCount = 0;
-let map, trackLine, posMarker, accuracyCircle, eventLayer;
+let map, trackLine, posMarker, accuracyCircle, eventLayer, alertRing;
+const baseTitle = document.title;
 
 // --- Data -------------------------------------------------------------------------------------
 
 async function api(path) {
   const res = await fetch(path);
+  if (res.status === 403) { humanOk = null; ensureHuman(); throw new Error('Human check required'); }
   if (!res.ok) throw new Error(res.status + ' ' + await res.text());
   return res.text();
+}
+
+// --- Human check (hosted version): proof of work, solved in the browser ------------------------
+
+let humanOk = null;
+function ensureHuman() {
+  if (!humanOk) humanOk = checkHuman().catch((e) => { humanOk = null; throw e; });
+  return humanOk;
+}
+
+async function checkHuman() {
+  const res = await fetch('api/v1/challenge');
+  if (!res.ok) return;                                   // older or local tracker: no check
+  const c = await res.json();
+  if (!c.required || c.valid) return;
+  $('gate').hidden = false;
+  await new Promise((resolve) => $('gateBtn').addEventListener('click', resolve, { once: true }));
+  $('gateBtn').className = 'busy';
+  $('gateText').textContent = 'Checking…';
+  const number = await solve(c);
+  const v = await fetch('api/v1/verify', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ salt: c.salt, challenge: c.challenge, signature: c.signature, number }),
+  });
+  if (!v.ok) {
+    $('gateBtn').className = '';
+    $('gateText').textContent = 'I am human';
+    $('gateMsg').textContent = 'The check did not work. Please try again.';
+    return checkHuman();
+  }
+  $('gateBtn').className = 'done';
+  $('gateText').textContent = 'Confirmed';
+  $('gate').hidden = true;
+}
+
+async function solve(c) {
+  const enc = new TextEncoder();
+  for (let n = 0; n <= c.maxnumber; n++) {
+    const buf = await crypto.subtle.digest('SHA-256', enc.encode(c.salt + n));
+    const hex = [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+    if (hex === c.challenge) return n;
+  }
+  return -1;
 }
 
 // Devices opened in this browser, newest first. The server does not list devices.
@@ -65,6 +110,7 @@ function refresh(fit = false) {
 
 async function doRefresh(fit) {
   if (!device) return;
+  await ensureHuman();
   const name = device;
   const text = await api(`api/v1/log?geraet=${encodeURIComponent(device)}&ab=${lineCount}`);
   if (name !== device) return;
@@ -117,6 +163,7 @@ function render(fit) {
   }
 
   // State
+  updateBanner(all, last, lastPos);
   const state = last ? last.eskalation : 'INAKTIV';
   const idx = STAGES.findIndex(([k]) => k === state);
   $('stages').innerHTML = STAGES.map(([k, label], i) =>
@@ -154,6 +201,44 @@ function render(fit) {
   }
   $('count').textContent = `${events.length} events, ${statuses.length} status messages`;
   $('timeline').innerHTML = items.reverse().map(item).join('') || '<li class="empty">No entries.</li>';
+}
+
+// Banner above the map: what is going on, visible at a glance.
+function updateBanner(all, last, lastPos) {
+  const events = all.filter((r) => r.typ === 'ereignis');
+  const lastOf = (...arts) => { for (let i = events.length - 1; i >= 0; i--) if (arts.includes(events[i].art)) return events[i]; return null; };
+  const at = (t) => (t ? fmtTime(t) : '?');
+  const contact = (r) => (r && r.kontakt != null ? `contact ${r.kontakt + 1}` : 'the broadcast channels');
+  let cls = 'none';
+  let text = all.length ? 'No event – monitoring, no suspicion.' : 'No data received yet.';
+  const state = last ? last.eskalation : null;
+  if (state === 'BESTAETIGT') {
+    const c = lastOf('ContactAcknowledged');
+    cls = 'bad'; text = `ALARM – ${contact(c)} confirmed at ${at(c && c.t)} and is trying to reach the pilot`;
+  } else if (state === 'ALLE_KONTAKTE') {
+    cls = 'bad'; text = `ALARM – all contacts alerted, nobody has confirmed (since ${at((lastOf('AllContactsTried') || {}).t)})`;
+  } else if (state === 'ALARM') {
+    const a = lastOf('Alarm');
+    cls = 'bad'; text = `ALARM since ${at(a && a.t)} – ${contact(a)} alerted, not yet confirmed`;
+  } else if (state === 'SIRENE') {
+    cls = 'warn2'; text = `Siren on the phone – alarm at ${at(last.frist)} unless the pilot answers`;
+  } else if (state === 'RUECKFRAGE') {
+    cls = 'warn2'; text = `Check-back "Are you OK?" – alarm at ${at(last.frist)} unless the pilot answers`;
+  } else if (state === 'WARTEN') {
+    const f = lastOf('FlightEnded');
+    cls = 'warn'; text = `Suspicion after the end of flight at ${at(f && (f.flugende || f.t))} – check-back at ${at(last.rueckfrage)}`;
+  } else {
+    const p = lastOf('AllClear', 'AllContactsTried', 'ContactAcknowledged', 'Alarm', 'AskPilot', 'FlightEnded');
+    if (p && p.art === 'AllClear') { cls = p.widerruf ? 'past' : 'ok'; text = `All-clear at ${at(p.t)}: ${esc(p.text)}`; }
+    else if (p) { cls = 'past'; text = `Last event at ${at(p.t)}: ${esc(p.text)}`; }
+  }
+  const stale = last && Date.now() - last.t > 120000 ? `<small>last message ${ago(last.t)} ago</small>` : '';
+  const n = events.filter((r) => EVENT_COLOR[r.art] && r.art !== 'PhaseChanged').length;
+  $('alertBar').className = 'bar ' + cls;
+  $('alertBar').innerHTML = text + stale + (n ? `<small>${n} events in the history</small>` : '');
+  document.title = (cls === 'bad' ? '🔴 ALARM – ' : cls === 'warn' || cls === 'warn2' ? '🟠 ' : '') + baseTitle;
+  if ((cls === 'bad' || cls === 'warn2') && lastPos) alertRing.setLatLng([lastPos.lat, lastPos.lon]).addTo(map);
+  else alertRing.remove();
 }
 
 function item(r) {
@@ -195,6 +280,7 @@ function init() {
   posMarker = L.circleMarker([0, 0], { radius: 8, color: '#1d232a', weight: 3, fillColor: '#fff', fillOpacity: 1 });
   accuracyCircle = L.circle([0, 0], { radius: 0, color: '#1d232a', weight: 1, fillOpacity: 0.08 });
   eventLayer = L.layerGroup().addTo(map);
+  alertRing = L.circleMarker([0, 0], { radius: 16, color: '#b8322a', weight: 4, fill: false, className: 'pulse', interactive: false });
 
   $('device').addEventListener('change', (e) => selectDevice(e.target.value));
   $('showStatus').addEventListener('change', () => render(false));
@@ -208,6 +294,7 @@ function init() {
     if (li) { $('follow').checked = false; map.setView([+li.dataset.lat, +li.dataset.lon], Math.max(map.getZoom(), 15)); }
   });
 
+  ensureHuman().catch(() => {});
   const fromUrl = new URLSearchParams(location.search).get('geraet');
   const start = fromUrl || knownDevices()[0];
   if (start) selectDevice(start); else { showDevices(); askDevice(''); }

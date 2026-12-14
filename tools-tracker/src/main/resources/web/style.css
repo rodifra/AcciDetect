@@ -1,3 +1,23 @@
+#alertBar { padding: .55rem 1rem; font-size: 1.05rem; font-weight: 600; border-bottom: 1px solid var(--line); }
+#alertBar.none { background: #eceae4; color: var(--muted); font-weight: 500; }
+#alertBar.ok { background: #e3f1e8; color: var(--ok); }
+#alertBar.past { background: #fbf0dc; color: #7a4c08; }
+#alertBar.warn { background: var(--warn); color: #fff; }
+#alertBar.warn2 { background: #d9661f; color: #fff; }
+#alertBar.bad { background: var(--bad); color: #fff; animation: blink 1.2s ease-in-out infinite; }
+#alertBar small { font-weight: 400; opacity: .9; margin-left: .5rem; }
+@keyframes blink { 50% { background: #8e1f19; } }
+.pulse { animation: pulse 1.4s ease-out infinite; transform-origin: center; transform-box: fill-box; }
+@keyframes pulse { 0% { transform: scale(.6); opacity: 1; } 100% { transform: scale(2.2); opacity: 0; } }
+#gate { position: fixed; inset: 0; z-index: 2000; background: rgba(244, 243, 239, .97); display: flex; align-items: center; justify-content: center; padding: 1rem; }
+#gate[hidden] { display: none; }
+.gateBox { max-width: 420px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 1.4rem; }
+.gateBox h1 { font-size: 1.2rem; margin: 0 0 .6rem; }
+#gateBtn { display: inline-flex; align-items: center; gap: .6rem; padding: .7rem 1rem; font-size: 1rem; border-radius: 6px; }
+#gateBtn .box { width: 22px; height: 22px; border: 2px solid var(--ink); border-radius: 4px; display: inline-block; }
+#gateBtn.busy .box { border-color: var(--info); border-top-color: transparent; border-radius: 50%; animation: spin .8s linear infinite; }
+#gateBtn.done .box { background: var(--ok); border-color: var(--ok); }
+@keyframes spin { to { transform: rotate(360deg); } }
 :root {
   --bg: #f4f3ef; --panel: #ffffff; --ink: #1d232a; --muted: #6b7280; --line: #dedbd2;
   --ok: #2f7d4f; --info: #3b6ea8; --warn: #c27a12; --bad: #b8322a; --accent: #1d232a;
