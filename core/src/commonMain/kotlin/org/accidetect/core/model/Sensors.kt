@@ -4,14 +4,14 @@
 package org.accidetect.core.model
 
 /**
- * Datenquellen, die der Kern nutzen kann. Welche davon vorhanden sind, erkennt der Kern laufend
- * aus den eintreffenden Messwerten (Karten werden von der App gemeldet).
+ * Data sources the core can use. The core continuously detects which of them are present from the
+ * incoming samples (maps are reported by the app).
  */
 enum class SensorKind(val label: String) {
     GNSS("GNSS (GPS)"),
-    BESCHLEUNIGUNG("Beschleunigungssensor"),
-    GYROSKOP("Gyroskop"),
-    BAROMETER("Barometer"),
-    VERKEHR("Verkehrsdaten (FLARM, FANET, OGN, ADS-L)"),
-    KARTEN("Geländemodell und Landbarkeitskarte"),
+    BESCHLEUNIGUNG("accelerometer"),
+    GYROSKOP("gyroscope"),
+    BAROMETER("barometer"),
+    VERKEHR("traffic data (FLARM, FANET, OGN, ADS-L)"),
+    KARTEN("terrain model and landability map"),
 }

@@ -19,8 +19,8 @@ import org.accidetect.core.params.Params
 import java.util.Locale
 
 /**
- * Alle Parameter des Kerns mit Beschreibung, Einheit und Standardwert. Leere Felder = Standardwert.
- * Die Liste kommt direkt aus dem Kern ([Params.all]); neue Parameter erscheinen automatisch.
+ * All parameters of the core with description, unit and default value. Empty fields = default.
+ * The list comes directly from the core ([Params.all]); new parameters appear automatically.
  */
 class ParamsActivity : Activity() {
 
@@ -35,7 +35,7 @@ class ParamsActivity : Activity() {
 
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(12), dp(16), dp(24)) }
         root.addView(TextView(this).apply {
-            text = "Änderungen gelten ab dem nächsten Start der Überwachung. Leeres Feld = Standardwert."
+            text = "Changes apply from the next start of monitoring. Empty field = default value."
             setTextColor(Color.DKGRAY)
         })
         for (p in Params.all) {
@@ -45,7 +45,7 @@ class ParamsActivity : Activity() {
                 setPadding(0, dp(14), 0, 0)
             })
             root.addView(TextView(this).apply {
-                text = "${p.description} (Standard ${fmt(p.default)})"
+                text = "${p.description} (default ${fmt(p.default)})"
                 textSize = 12f
                 setTextColor(Color.DKGRAY)
             })
@@ -57,9 +57,9 @@ class ParamsActivity : Activity() {
             edits[p.key] = edit
             root.addView(edit)
         }
-        root.addView(Button(this).apply { text = "Speichern"; setOnClickListener { save() } })
+        root.addView(Button(this).apply { text = "Save"; setOnClickListener { save() } })
         root.addView(Button(this).apply {
-            text = "Alle auf Standard zurücksetzen"
+            text = "Reset all to default"
             setOnClickListener { edits.values.forEach { it.setText("") } }
         })
         setContentView(ScrollView(this).apply { addView(root) })
@@ -72,7 +72,7 @@ class ParamsActivity : Activity() {
         try {
             ParameterSet.parse(text)
             settings.paramsText = text
-            Toast.makeText(this, "Gespeichert", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Saved", Toast.LENGTH_SHORT).show()
             finish()
         } catch (e: IllegalArgumentException) {
             Toast.makeText(this, e.message, Toast.LENGTH_LONG).show()

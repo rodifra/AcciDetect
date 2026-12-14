@@ -10,31 +10,33 @@ import org.accidetect.core.model.Position
 import org.accidetect.core.model.Reason
 
 /**
- * Kurzbeschreibung eines Ereignisses auf Deutsch, für Anzeige, Protokolle und Tracking.
- * Zeiten werden relativ zum Ereignis angegeben.
+ * Short description of an event in English, for display, logs and tracking.
+ * Times are given relative to the event.
  */
 fun DetectionEvent.describe(): String = when (this) {
-    is DetectionEvent.SensorsChanged -> "Datenquellen: " + report.summary()
+    is DetectionEvent.SensorsChanged -> "Data sources: " + report.summary()
     is DetectionEvent.PhaseChanged -> "Phase: $phase"
     is DetectionEvent.FlightEnded -> buildString {
-        append("Flugende erkannt, Verdacht ").append(suspicion)
-        if (baseSuspicion != suspicion) append(" (Grundstufe ").append(baseSuspicion).append(")")
-        append(", Rückfrage in ").append((askAtMs - tMs) / 1000).append(" s")
+        append("End of flight detected, suspicion ").append(suspicion)
+        if (baseSuspicion != suspicion) append(" (base level ").append(baseSuspicion).append(")")
+        append(", check-back in ").append((askAtMs - tMs) / 1000).append(" s")
     }
-    is DetectionEvent.AskPilot -> "Rückfrage „Alles OK?“, Frist ${(deadlineMs - tMs) / 1000} s"
-    is DetectionEvent.Siren -> "Sirene mit voller Lautstärke, noch ${(deadlineMs - tMs) / 1000} s"
-    is DetectionEvent.Alarm -> "Alarm an " + (contactIndex?.let { "Kontakt ${it + 1}" } ?: "Rundruf-Kanäle (keine Kontakte)")
-    is DetectionEvent.AlarmDelivered -> "Alarm zugestellt – Sirene aus, Person beruhigen"
-    is DetectionEvent.ContactAcknowledged -> "Kontakt ${contactIndex + 1} hat bestätigt"
-    is DetectionEvent.AllContactsTried -> "Alle Kontakte angegangen, keine Bestätigung"
-    is DetectionEvent.AllClear -> "Entwarnung: $reason – $detail" + if (revokeAlarm) " (Alarm widerrufen)" else ""
+    is DetectionEvent.AskPilot -> "Check-back \"Are you OK?\", deadline ${(deadlineMs - tMs) / 1000} s"
+    is DetectionEvent.Siren -> "Siren at full volume, ${(deadlineMs - tMs) / 1000} s left"
+    is DetectionEvent.Alarm -> "Alarm to " + (contactIndex?.let { "contact ${it + 1}" } ?: "broadcast channels (no contacts)")
+    is DetectionEvent.AlarmDelivered -> "Alarm delivered – siren off, reassure the person"
+    is DetectionEvent.ContactAcknowledged -> "Contact ${contactIndex + 1} has confirmed"
+    is DetectionEvent.AllContactsTried -> "All contacts tried, no confirmation"
+    is DetectionEvent.AllClear -> "All-clear: $reason – $detail" + if (revokeAlarm) " (alarm revoked)" else ""
 }
 
 /**
- * JSON-Zeilen für das Test-Tracking (tools-tracker). Eine Zeile pro Datensatz; [seq] ist pro Gerät
- * fortlaufend, damit doppelt gesendete Zeilen erkannt werden.
+ * JSON lines for the test tracking (tools-tracker). One line per record; [seq] is consecutive per
+ * device so that lines sent twice can be recognised.
  *
- * Bewusst ohne JSON-Bibliothek, damit der Kern keine Abhängigkeiten hat.
+ * The keys are German identifiers and part of the tracking format (e.g. geraet = device,
+ * ereignis = event, gruende = reasons). Deliberately without a JSON library so the core has no
+ * dependencies.
  */
 object TrackingJson {
 
@@ -84,13 +86,13 @@ object TrackingJson {
         s.deadlineMs?.let { num("frist", it) }
     }
 
-    /** Freier Protokolleintrag der App, z. B. „Testalarm per SMS gesendet“. */
+    /** Free log entry from the app, e.g. "test alarm sent by SMS". */
     fun note(device: String, seq: Long, tMs: Long, text: String): String = obj {
         common(device, seq, "notiz", tMs)
         str("text", text)
     }
 
-    // --- minimaler JSON-Schreiber -------------------------------------------------------------
+    // --- minimal JSON writer -------------------------------------------------------------------
 
     private class Obj {
         val parts = mutableListOf<String>()

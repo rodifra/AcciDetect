@@ -1,82 +1,88 @@
 # AcciDetect
 
-Offener, plattformunabhängiger Kern zur **Erkennung von Gleitschirmunfällen** – auch solchen ohne harten Aufprall, etwa einer Baumlandung. Apps für Android und iOS binden den Kern ein und alarmieren im Ernstfall die hinterlegten Notfallkontakte.
+Open, platform-independent core for **detecting paragliding accidents** – including those without a hard impact, such as a tree landing. Android and iOS apps embed the core and alert the stored emergency contacts when it matters.
 
-> **Status: Entwurf (v0.1).** Die Standardwerte sind erste Annahmen und noch nicht mit Flugdaten validiert. Nicht für den Einsatz im Flug geeignet. Bitte den [Haftungsausschluss](DISCLAIMER.md) lesen.
+> **Status: draft (v0.1).** The default values are first assumptions and have not yet been validated with flight data. Not suitable for use in flight. Please read the [disclaimer](DISCLAIMER.md).
 
-## Grundsätze
+## Principles
 
-- **Das Smartphone allein genügt.** Barometer, Vario und Verkehrsdaten verbessern die Erkennung, sind aber keine Voraussetzung.
-- **Lieber eine Rückfrage zu viel als ein verpasster Unfall.** Gehen, Rennen oder Fliegen beendet jeden Verdacht.
-- **Jede Entscheidung ist erklärbar.** Jedes Ereignis enthält eine Begründung mit Messwert und Schwelle.
-- **Alles ist parametrisierbar.** Parameter stehen in einfachen, lesbaren Textdateien.
-- **Der Kern entscheidet, die App führt aus.** Der Kern greift auf keine Sensoren, kein Netz und keine Uhr zu. Der Trägerschaft entstehen keine Betriebskosten.
+- **The smartphone alone is enough.** Barometer, vario and traffic data improve detection but are not required.
+- **Better one check-back too many than a missed accident.** Walking, running or flying ends every suspicion.
+- **Every decision can be explained.** Every event contains a reason with the measured value and the threshold.
+- **Everything is configurable.** Parameters live in simple, readable text files.
+- **The core decides, the app acts.** The core accesses no sensors, no network and no clock. The project has no running costs.
 
-Hintergrund und Konzept: [docs/01_Recherche_und_Ideen.md](docs/01_Recherche_und_Ideen.md) · [docs/02_Konzept.md](docs/02_Konzept.md)
+Background and concept: [docs/01_Research_and_Ideas.md](docs/01_Research_and_Ideas.md) · [docs/02_Concept.md](docs/02_Concept.md)
 
-## Umsetzungsstand
+**Installing and testing the Android test app:** [docs/Install_and_Test.md](docs/Install_and_Test.md)
 
-| Szenario | Stand |
+## Implementation status
+
+| Scenario | Status |
 |---|---|
-| E1 Harter Aufprall, danach keine Fortbewegung | umgesetzt (erste Fassung) |
-| N1 Lange keine Fortbewegung nach dem Flug (Auffangnetz) | umgesetzt (erste Fassung) |
-| Entwarnung durch Gehen, Rennen, Fliegen, „OK“, „Flug beenden“ | umgesetzt (erste Fassung) |
-| Eskalation: Wartezeit → Rückfrage → Sirene → Kontakte nacheinander → zugestellt/bestätigt | umgesetzt |
-| Sensorerkennung und Fähigkeitsübersicht (Minimum GNSS + Bewegungssensor, Konzept 2.1) | umgesetzt |
-| M1 Aufsetzverhalten (Barometer): verstärkt bzw. schwächt ab | umgesetzt (erste Fassung) |
-| F1–F4, E2–E5, M2, N2, H1, H2 | geplant – siehe Konzept, Abschnitte 2.1 und 4 |
+| E1 Hard impact, no movement afterwards | implemented (first version) |
+| N1 No movement for a long time after the flight (safety net) | implemented (first version) |
+| All-clear through walking, running, flying, "OK", "End flight" | implemented (first version) |
+| Escalation: waiting time → check-back → siren → contacts one after another → delivered/confirmed | implemented |
+| Sensor detection and capability overview (minimum GNSS + motion sensor, concept 2.1) | implemented |
+| M1 Touchdown behaviour (barometer): amplifies or attenuates | implemented (first version) |
+| F1–F4, E2–E5, M2, N2, H1, H2 | planned – see concept, sections 2.1 and 4 |
 
-## Aufbau
+## Structure
 
 ```
-core/            Kotlin-Multiplatform-Kern (JVM für Android, Framework für iOS)
-  model/         Messwerte, Profil, Ereignisse, Eingaben
-  params/        Parameter mit Standardwerten und Textformat
-  motion/        Aufprall- und Schritterkennung
-  flight/        Flugphase (Start, Flugende), Vario
-  capabilities/  Bausteinkatalog, Sensorerkennung, Fähigkeitsübersicht
-  scenarios/     Bausteine beim Flugende (E1, M1) und ihre Verrechnung
-  escalation/    Zustandsautomat der Eskalationsstufen
-  report/        Klartext und JSON-Zeilen für Anzeige und Tracking
-  sim/           Synthetische Flüge für Tests und Demos (Sensoren wählbar)
-tools-replay/    Kommandozeilen-Werkzeug: Logs abspielen, Ereignisse mit Begründung anzeigen
-tools-tracker/   Test-Tracking: Server mit Web-Ansicht (Karte, Stufe, Verlauf mit Gründen)
-android-testapp/ Android-Test-App (eigener Gradle-Build, braucht das Android-SDK)
-parameter/       Beispiel-Parameterdateien
-docs/            Recherche und Konzept
-website/         Projekt-Website
+core/            Kotlin Multiplatform core (JVM for Android, framework for iOS)
+  model/         Samples, profile, events, inputs
+  params/        Parameters with default values and text format
+  motion/        Impact and step detection
+  flight/        Flight phase (take-off, end of flight), vario
+  capabilities/  Module catalogue, sensor detection, capability overview
+  scenarios/     Modules at the end of flight (E1, M1) and how they are combined
+  escalation/    State machine of the escalation levels
+  report/        Plain text and JSON lines for display and tracking
+  sim/           Synthetic flights for tests and demos (selectable sensors)
+tools-replay/    Command-line tool: replay logs, show events with reasons
+tools-tracker/   Test tracking: server with web view (map, level, history with reasons)
+tracking-server/ PHP version of the test tracking for ordinary web hosting
+android-testapp/ Android test app (separate Gradle build, needs the Android SDK)
+params/          Example parameter files
+data/            Notes on flight data (accident recordings are never committed)
+docs/            Research, concept, installation and hosting
+website/         Project website (generated from website-src/)
 ```
 
-## Bauen und testen
+Code, comments and documentation are in English. Some enum values and keys of the data formats are German (e.g. `RUECKFRAGE`, `GLEITSCHIRM`, `geraet`); they are part of the interface and stay unchanged so that existing logs, apps and servers remain compatible.
 
-Voraussetzungen: JDK 17 oder neuer (getestet mit Temurin 21). Gradle selbst lädt der mitgelieferte Wrapper. Für die iOS-Ziele braucht es macOS mit Xcode.
+## Build and test
+
+Requirements: JDK 17 or newer (tested with Temurin 21). The included wrapper downloads Gradle itself. The iOS targets need macOS with Xcode.
 
 ```bash
-./gradlew :core:jvmTest                  # Tests (unter Windows: .\gradlew.bat)
+./gradlew :core:jvmTest                  # tests (on Windows: .\gradlew.bat)
 ./gradlew :tools-replay:run --args="--demo"
-./gradlew :tools-replay:run --args="--demo-gehen --mit-baro"
-./gradlew :tools-replay:run --args="--szenarien"
-./gradlew :tools-replay:run --args="--sensoren"
-./gradlew :tools-replay:run --args="--parameter"
-./gradlew :tools-tracker:run --args="--port 8080 --token geheim"
+./gradlew :tools-replay:run --args="--demo-walk --with-baro"
+./gradlew :tools-replay:run --args="--scenarios"
+./gradlew :tools-replay:run --args="--sensors"
+./gradlew :tools-replay:run --args="--params-list"
+./gradlew :tools-tracker:run --args="--port 8080 --token secret"
 ./gradlew -p android-testapp :app:assembleDebug   # APK in android-testapp/app/build/outputs/apk/debug
-./gradlew :core:linkReleaseFrameworkIosArm64   # nur macOS
+./gradlew :core:linkReleaseFrameworkIosArm64   # macOS only
 ```
 
-Liegt der Projektordner in OneDrive o. Ä., können gesperrte Dateien den Build stören. Dann die Build-Ausgabe auslagern: `./gradlew "-Paccidetect.buildRoot=C:/accidetect-build" …`
+If the project folder lives in OneDrive or similar, locked files can disturb the build. Move the build output elsewhere: `./gradlew "-Paccidetect.buildRoot=C:/accidetect-build" …`
 
-### Test mit Handy und Tracking
+### Test with a phone and tracking
 
-1. Tracker starten (PC, Raspberry Pi oder kleiner Server): `accidetect-tracker --port 8080 --token <geheim>`. Web-Ansicht unter `http://<adresse>:8080`, Token eingeben.
-2. APK aufs Handy (`adb install` oder Datei kopieren), Tracker-Adresse, Token und Gerätename eintragen.
-3. Zuerst am Boden mit „Simulation: Aufprall“ bzw. „Simulation: Gehen“ die ganze Kette prüfen (10-fach beschleunigt).
-4. Im Flug: Rohdaten liegen unter `Android/data/org.accidetect.testapp/files/logs/` und lassen sich mit `tools-replay` erneut abspielen.
+1. Use the project's hosted test tracking at `https://accidetect.zagboom.ch/tracking/` (token from the project), or start your own tracker: `accidetect-tracker --port 8080 --token <secret>`.
+2. Install the APK on the phone and enter the tracker address, token and device name.
+3. First check the whole chain on the ground with "Simulation: impact" and "Simulation: walking" (flight 10× faster, then real time).
+4. In flight: raw data is stored under `Android/data/org.accidetect.testapp/files/logs/` and can be replayed with `tools-replay`.
 
-Für Tests im Gelände muss der Tracker aus dem Mobilnetz erreichbar sein (öffentliche Adresse, am besten mit HTTPS). Ohne Netz puffert die App und sendet später. Alarm-SMS gehen nur raus, wenn „Alarm-SMS wirklich senden“ eingeschaltet ist, und sind als TEST gekennzeichnet.
+Without network the app buffers and sends later. Alarm SMS are only sent when "Really send alarm SMS" is switched on, and they are marked as TEST. Step-by-step instructions: [docs/Install_and_Test.md](docs/Install_and_Test.md).
 
-## Einbindung
+## Integration
 
-**Android (Kotlin)** – der JVM-Teil des Kerns ist reines Kotlin und läuft direkt in Android-Apps:
+**Android (Kotlin)** – the JVM part of the core is pure Kotlin and runs directly in Android apps:
 
 ```kotlin
 val detector = AcciDetect(
@@ -93,27 +99,27 @@ val detector = AcciDetect(
     }
 }
 
-// Messwerte aus Sensoren, GNSS und angeschlossenen Geräten weiterreichen:
+// Pass on samples from sensors, GNSS and connected devices:
 detector.onSample(ImuSample(tMs, ax, ay, az, gx, gy, gz))
 detector.onSample(GnssSample(tMs, lat, lon, alt, speed, verticalSpeed, accuracy))
-// Eingaben und Ergebnisse zurückmelden:
+// Report inputs and results back:
 detector.onUserAction(UserAction.ImOk)
 detector.onActionResult(ActionResult.AlarmDelivered(0))
 ```
 
-**iOS (Swift)** – über das Framework `AcciDetectCore`; die Kotlin-Klassen erscheinen mit Swift-Namen (z. B. `DetectionEventAskPilot`).
+**iOS (Swift)** – through the framework `AcciDetectCore`; the Kotlin classes appear with Swift names (e.g. `DetectionEventAskPilot`).
 
-Wichtige Hinweise für Apps:
-- Der Kern ist nicht thread-sicher; alle Aufrufe aus demselben Thread.
-- Auf iOS braucht die volle Lautstärke das Entitlement *Critical Alerts* (bei Apple zu beantragen).
-- Hintergrundbetrieb und die Zustellung der Alarme liegen bei der App.
+Important notes for apps:
+- The core is not thread-safe; make all calls from the same thread.
+- On iOS, full volume requires the *Critical Alerts* entitlement (to be requested from Apple).
+- Background operation and delivery of the alarms are the app's responsibility.
 
-## Mitmachen
+## Get involved
 
-Siehe [CONTRIBUTING.md](CONTRIBUTING.md). Besonders gefragt: Flugaufzeichnungen mit hoher Abtastrate (auch Retter-Würfe aus Sicherheitstrainings), Erfahrung mit Sensorfusion und Rückmeldungen von Piloten zu den Szenarien.
+See [CONTRIBUTING.md](CONTRIBUTING.md). Especially welcome: flight recordings with a high sample rate (including reserve throws from safety training), experience with sensor fusion and feedback from pilots on the scenarios.
 
-## Lizenz und Haftung
+## Licence and liability
 
-[MPL-2.0](LICENSE). Änderungen am Kern müssen offengelegt werden; Apps, die ihn einbinden, dürfen geschlossen bleiben.
+[MPL-2.0](LICENSE). Changes to the core must be disclosed; apps that embed it may stay closed source.
 
-AcciDetect ist ein nicht-kommerzielles Projekt, ein ergänzendes Hilfsmittel und kein Ersatz für Notruf oder Notfallgeräte. Nutzung auf eigene Verantwortung, ohne Garantie, dass Unfälle erkannt oder Fehlalarme vermieden werden. Details: [DISCLAIMER.md](DISCLAIMER.md).
+AcciDetect is a non-commercial project, a supplementary aid and no substitute for emergency calls or emergency devices. Use at your own risk, without any guarantee that accidents are detected or false alarms avoided. Details: [DISCLAIMER.md](DISCLAIMER.md).

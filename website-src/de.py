@@ -1,4 +1,4 @@
-"""Deutsche Texte der Website (Schweizer Schreibweise: ss statt ß). Werte sind HTML."""
+"""German texts of the website (Swiss spelling: ss instead of ß). Values are HTML."""
 
 T = {
     "title": "AcciDetect – Unfallerkennung für Gleitschirm-Apps",
@@ -72,8 +72,8 @@ T = {
     "tool3_p": "Spielt aufgezeichnete Flüge mit anderen Parametern erneut ab. Gleiche Daten, gleiches Ergebnis, weil der Kern nur die Zeitstempel der Messwerte nutzt.",
     "copy": "Kopieren",
     "cmds": """./gradlew :core:jvmTest                                  # Tests des Kerns
-./gradlew :tools-replay:run --args="--demo --mit-baro"   # Demo im Terminal
-./gradlew :tools-replay:run --args="--sensoren"          # Übersicht Sensorstufen
+./gradlew :tools-replay:run --args="--demo --with-baro"  # Demo im Terminal
+./gradlew :tools-replay:run --args="--sensors"           # Übersicht Sensorstufen
 ./gradlew :tools-tracker:run --args="--port 8080"        # Tracking mit Web-Ansicht
 ./gradlew -p android-testapp :app:assembleDebug          # Test-App (Android-SDK nötig)""",
 

@@ -1,8 +1,8 @@
-/* Gemeinsames Skript aller Sprachfassungen. Die Texte stehen in jeder Seite in window.ACCI. */
+/* Shared script of all language versions. The texts are in window.ACCI on each page. */
 (() => {
   const T = window.ACCI;
 
-  // Tabellen auf schmalen Bildschirmen: Spaltenkopf als Beschriftung jeder Zelle.
+  // Tables on narrow screens: column header as the label of each cell.
   const labelCells = () => {
     for (const c of document.querySelectorAll('.stack td:not([data-l])')) {
       let i = 0, p = c;
@@ -11,7 +11,7 @@
     }
   };
 
-  // Wald im Bild
+  // Forest in the picture
   let f = '';
   for (let i = 0; i < 26; i++) {
     const x = 470 + i * 16 + (i % 3) * 3, base = 430 + Math.sin(i * 1.7) * 8 + i * 1.2, h = 34 + (i * 7) % 16;
@@ -23,7 +23,7 @@
   }
   document.getElementById('forest').setAttribute('d', f);
 
-  // Meldungen neben dem Landepunkt
+  // Messages next to the landing point
   const x0 = 870, y0 = 268;
   let g = `<path d="M836 444 L${x0 - 6} ${y0 + 4 * 38 + 18}" stroke="var(--ink)" stroke-width="1.5" opacity=".5"/>`;
   T.tags.forEach(([t, l, hot], i) => {
@@ -36,7 +36,7 @@
   g += `<text x="340" y="232" font-size="16" font-weight="700" fill="var(--bg)">${T.start}</text>`;
   document.getElementById('tags').innerHTML = g;
 
-  // Eskalationsstufen
+  // Escalation levels
   const ic = {
     w: '<circle cx="11" cy="11" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M11 5v6l4 3" fill="none" stroke="currentColor" stroke-width="2"/>',
     q: '<path d="M3 4h16v11H9l-4 4v-4H3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
@@ -46,7 +46,7 @@
   document.getElementById('steps').innerHTML = T.steps.map(([k, a, b, s, l]) =>
     `<div class="step"><div class="lab"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">${ic[k]}</svg><span>${a}<small class="soft">${b}</small></span></div><div><div class="b" style="width:${Math.max(14, s / 180 * 100)}%">${l}</div></div></div>`).join('');
 
-  // Sensorstufen
+  // Sensor levels
   const pic = [
     '<rect x="14" y="4" width="16" height="36" rx="4" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M6 14q-3 8 0 16M38 14q3 8 0 16" fill="none" stroke="var(--red)" stroke-width="2.5" stroke-linecap="round"/><circle cx="22" cy="12" r="3" fill="var(--red)"/>',
     '<circle cx="22" cy="24" r="17" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M22 24l9-8" stroke="var(--red)" stroke-width="3" stroke-linecap="round"/><path d="M10 30h24" stroke="currentColor" stroke-width="2" opacity=".5"/>',
@@ -56,7 +56,7 @@
   document.getElementById('tiers').innerHTML = T.tiers.map(([a, b], i) =>
     `<div><svg viewBox="0 0 44 44" aria-hidden="true">${pic[i]}</svg><b>${a}</b><span>${b}</span></div>`).join('');
 
-  // Bausteine je Sensorstufe: 0 = nicht möglich, 1 = eingeschränkt, 2 = voll
+  // Modules per sensor level: 0 = not possible, 1 = limited, 2 = full
   const levels = {
     P1: [1, 1, 2, 2], P2: [1, 2, 2, 2], C1: [2, 2, 2, 2], C2: [2, 2, 2, 2], E1: [2, 2, 2, 2], N1: [2, 2, 2, 2],
     M1: [0, 2, 2, 2], E5: [2, 2, 2, 2], F1: [1, 1, 2, 2], F2: [1, 1, 2, 2], F3: [1, 2, 2, 2], F4: [0, 0, 0, 2],
@@ -74,7 +74,7 @@
     }).join('') + '</tbody>';
   labelCells();
 
-  // Befehle kopieren
+  // Copy commands
   const [copy, copied, failed] = T.copy;
   document.getElementById('copy').addEventListener('click', async (e) => {
     try { await navigator.clipboard.writeText(document.getElementById('cmds').textContent); e.target.textContent = copied; }

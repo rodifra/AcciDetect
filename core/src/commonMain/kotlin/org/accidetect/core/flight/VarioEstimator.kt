@@ -7,20 +7,20 @@ import org.accidetect.core.model.BaroSample
 import org.accidetect.core.model.GnssSample
 import kotlin.math.pow
 
-/** Herkunft der Vertikalgeschwindigkeit, von präzise nach grob. */
+/** Source of the vertical speed, from precise to rough (German identifiers: GNSS altitude, none). */
 enum class VarioSource { GNSS_DOPPLER, BAROMETER, GNSS_HOEHE, KEINE }
 
 internal data class VerticalSpeed(val value: Double, val source: VarioSource) {
-    /** Grobe Quellen brauchen grössere Toleranzen. */
+    /** Rough sources need larger tolerances. */
     val coarse: Boolean get() = source == VarioSource.GNSS_HOEHE || source == VarioSource.KEINE
 }
 
 /**
- * Vertikalgeschwindigkeit mit Rückfallkette: GNSS-Doppler → Barometer → Ableitung der GNSS-Höhe.
- * Android liefert keinen GNSS-Doppler für die Vertikale; ohne Barometer bleibt dort nur die grobe
- * Ableitung der GNSS-Höhe.
+ * Vertical speed with a fallback chain: GNSS Doppler → barometer → derivative of GNSS altitude.
+ * Android provides no GNSS Doppler for the vertical; without a barometer only the rough derivative
+ * of GNSS altitude remains there.
  *
- * TODO: Fusion mit der Beschleunigung (Kalman-Filter) und Schätzung der Barometer-Qualität.
+ * TODO: fusion with acceleration (Kalman filter) and estimation of barometer quality.
  */
 internal class VarioEstimator {
     private var lastBaroAlt: Double? = null
@@ -82,7 +82,7 @@ internal class VarioEstimator {
         return VerticalSpeed(0.0, VarioSource.KEINE)
     }
 
-    /** Mittlere Barometer-Vertikalgeschwindigkeit im Zeitraum, oder null ohne Daten. */
+    /** Mean barometric vertical speed in the period, or null without data. */
     fun meanBaroVerticalSpeed(fromMs: Long, toMs: Long): Double? {
         val values = baroHistory.filter { it.first in fromMs..toMs }.map { it.second }
         return if (values.isEmpty()) null else values.average()

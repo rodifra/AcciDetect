@@ -1,5 +1,5 @@
-// Android-Test-App. Eigener Gradle-Build, damit der Kern ohne Android-SDK baubar bleibt.
-// Bauen aus dem Projektordner:  ./gradlew -p android-testapp :app:assembleDebug
+// Android test app. Separate Gradle build so the core can still be built without the Android SDK.
+// Build from the project folder:  ./gradlew -p android-testapp :app:assembleDebug
 pluginManagement {
     repositories {
         google()
@@ -18,6 +18,6 @@ dependencyResolutionManagement {
 rootProject.name = "accidetect-testapp"
 
 include(":app")
-// Der Kern wird direkt aus dem Quellordner mitgebaut.
+// The core is built directly from its source folder.
 include(":core")
 project(":core").projectDir = file("../core")

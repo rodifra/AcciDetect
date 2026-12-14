@@ -12,18 +12,18 @@ import org.accidetect.core.model.SensorKind.KARTEN
 import org.accidetect.core.model.SensorKind.VERKEHR
 
 enum class ModuleKind(val label: String) {
-    GRUNDFUNKTION("Grundfunktion"),
-    ENTWARNUNG("Entwarnung"),
-    SZENARIO("Szenario"),
-    VERSTAERKER("Verstärker"),
-    ABSCHWAECHER("Abschwächer"),
-    VERSTAERKER_ABSCHWAECHER("Verstärker/Abschwächer"),
+    GRUNDFUNKTION("basic function"),
+    ENTWARNUNG("all-clear"),
+    SZENARIO("scenario"),
+    VERSTAERKER("amplifier"),
+    ABSCHWAECHER("attenuator"),
+    VERSTAERKER_ABSCHWAECHER("amplifier/attenuator"),
 }
 
 /**
- * Ein Baustein der Erkennung. Jeder Baustein sagt selbst, welche Datenquellen er zwingend braucht
- * ([requires]) und welche ihn verbessern ([improvedBy], mit Erklärung). So lässt sich für jede
- * Sensorkombination ablesen, was das System kann und was nicht.
+ * A detection module. Each module states itself which data sources it strictly requires
+ * ([requires]) and which improve it ([improvedBy], with explanation). This shows for every sensor
+ * combination what the system can and cannot do.
  */
 data class ModuleInfo(
     val id: String,
@@ -36,10 +36,10 @@ data class ModuleInfo(
 )
 
 enum class Availability(val label: String) {
-    AKTIV("aktiv"),
-    EINGESCHRAENKT("eingeschränkt"),
-    FEHLT_SENSOR("nicht verfügbar"),
-    GEPLANT("geplant"),
+    AKTIV("active"),
+    EINGESCHRAENKT("limited"),
+    FEHLT_SENSOR("not available"),
+    GEPLANT("planned"),
 }
 
 data class ModuleStatus(
@@ -49,7 +49,7 @@ data class ModuleStatus(
     val missingImprovements: List<String>,
 )
 
-/** Was das System mit den verfügbaren Datenquellen kann und was nicht. */
+/** What the system can and cannot do with the available data sources. */
 data class CapabilityReport(
     val sensors: Set<SensorKind>,
     val modules: List<ModuleStatus>,
@@ -60,34 +60,34 @@ data class CapabilityReport(
         val missingMin = ModuleCatalog.MINIMUM - sensors
         if (missingMin.isEmpty()) {
             val extras = sensors - ModuleCatalog.MINIMUM
-            append("Minimum erfüllt")
+            append("Minimum met")
             if (extras.isNotEmpty()) append(" + ").append(extras.joinToString { it.label })
         } else {
-            append("Unter dem Minimum – fehlt: ").append(missingMin.joinToString { it.label })
-            append(" – die Erkennung ist nicht zuverlässig")
+            append("Below the minimum – missing: ").append(missingMin.joinToString { it.label })
+            append(" – detection is not reliable")
         }
         val active = modules.filter { it.availability == Availability.AKTIV || it.availability == Availability.EINGESCHRAENKT }
         val missing = modules.filter { it.availability == Availability.FEHLT_SENSOR }
-        append(". Aktiv: ").append(active.joinToString { it.module.id }.ifEmpty { "keine" })
-        if (missing.isNotEmpty()) append(". Fehlender Sensor für: ").append(missing.joinToString { it.module.id })
+        append(". Active: ").append(active.joinToString { it.module.id }.ifEmpty { "none" })
+        if (missing.isNotEmpty()) append(". Missing sensor for: ").append(missing.joinToString { it.module.id })
     }
 }
 
 /**
- * Katalog aller Bausteine gemäss Konzept (docs/02_Konzept.md, Abschnitte 4 und 11).
- * Neue Szenarien werden hier eingetragen und erscheinen automatisch in der Fähigkeitsübersicht.
+ * Catalogue of all modules according to the concept (docs/02_Concept.md, sections 2.1 and 4).
+ * New scenarios are entered here and appear automatically in the capability overview.
  */
 object ModuleCatalog {
 
-    /** Absolutes Minimum: GNSS und Bewegungssensor (Beschleunigung und Gyroskop). */
+    /** Absolute minimum: GNSS and motion sensor (accelerometer and gyroscope). */
     val MINIMUM: Set<SensorKind> = setOf(GNSS, BESCHLEUNIGUNG, GYROSKOP)
 
-    /** Standard-Stufen für Übersichten: jede Stufe enthält die vorherige. */
+    /** Standard levels for overviews: each level includes the previous one. */
     val TIERS: List<Pair<String, Set<SensorKind>>> = listOf(
         "Minimum" to MINIMUM,
-        "+ Barometer" to MINIMUM + BAROMETER,
-        "+ Karten" to MINIMUM + BAROMETER + KARTEN,
-        "+ Verkehr" to MINIMUM + BAROMETER + KARTEN + VERKEHR,
+        "+ barometer" to MINIMUM + BAROMETER,
+        "+ maps" to MINIMUM + BAROMETER + KARTEN,
+        "+ traffic" to MINIMUM + BAROMETER + KARTEN + VERKEHR,
     )
 
     private fun m(
@@ -96,64 +96,64 @@ object ModuleCatalog {
     ) = ModuleInfo(id, name, kind, implemented, requires, improvedBy, summary)
 
     val all: List<ModuleInfo> = listOf(
-        // Grundfunktionen
-        m("P1", "Flugphase (Start, Flugende)", ModuleKind.GRUNDFUNKTION, true, setOf(GNSS),
+        // Basic functions
+        m("P1", "Flight phase (launch, end of flight)", ModuleKind.GRUNDFUNKTION, true, setOf(GNSS),
             mapOf(
-                BAROMETER to "genauere Vertikalgeschwindigkeit, sichereres Flugende",
-                KARTEN to "Höhe über Grund: trennt Soaring im Stillstand vom Flugende",
+                BAROMETER to "more accurate vertical speed, more reliable end of flight",
+                KARTEN to "height above ground: separates stationary soaring from the end of flight",
             ),
-            "Start und Flugende aus Geschwindigkeit und Vertikalgeschwindigkeit"),
+            "Launch and end of flight from speed and vertical speed"),
         m("P2", "Vario", ModuleKind.GRUNDFUNKTION, true, setOf(GNSS),
-            mapOf(BAROMETER to "Vertikalgeschwindigkeit präzise statt grob aus der GNSS-Höhe"),
-            "Vertikalgeschwindigkeit: GNSS-Doppler, sonst Barometer, sonst GNSS-Höhe"),
+            mapOf(BAROMETER to "precise vertical speed instead of a rough one from GNSS altitude"),
+            "Vertical speed: GNSS Doppler, otherwise barometer, otherwise GNSS altitude"),
 
-        // Entwarnung
-        m("C1", "Gehen oder Rennen", ModuleKind.ENTWARNUNG, true, setOf(BESCHLEUNIGUNG),
-            summary = "Regelmässige Schrittfrequenz nach dem Flugende"),
-        m("C2", "Erneuter Flug", ModuleKind.ENTWARNUNG, true, setOf(GNSS),
-            summary = "Erneuter Start nach der Landung"),
-        m("C3", "Bedienung", ModuleKind.ENTWARNUNG, true, emptySet(),
-            summary = "„Alles OK“ oder „Flug beenden“ in der App"),
+        // All-clear
+        m("C1", "Walking or running", ModuleKind.ENTWARNUNG, true, setOf(BESCHLEUNIGUNG),
+            summary = "Regular step frequency after the end of flight"),
+        m("C2", "Flying again", ModuleKind.ENTWARNUNG, true, setOf(GNSS),
+            summary = "New launch after landing"),
+        m("C3", "Phone use", ModuleKind.ENTWARNUNG, true, emptySet(),
+            summary = "\"I'm OK\" or \"End flight\" in the app"),
 
-        // Szenarien
-        m("E1", "Harter Aufprall", ModuleKind.SZENARIO, true, setOf(GNSS, BESCHLEUNIGUNG),
-            summary = "Aufprallspitze über der Schwelle kurz vor dem Flugende"),
-        m("N1", "Lange keine Fortbewegung", ModuleKind.SZENARIO, true, setOf(GNSS, BESCHLEUNIGUNG),
-            summary = "Auffangnetz: nach dem Flugende kein Gehen, Rennen oder Fliegen innerhalb der Frist"),
-        m("E5", "Startunfall", ModuleKind.SZENARIO, false, setOf(GNSS, BESCHLEUNIGUNG),
-            summary = "Startlauf, kurzer Flug, abruptes Ende"),
-        m("F1", "Spirale, Autorotation, Twist", ModuleKind.SZENARIO, false, setOf(BESCHLEUNIGUNG, GYROSKOP),
-            mapOf(BAROMETER to "Sinkrate präzise", KARTEN to "Höhe über Grund"),
-            "Hohe Drehrate mit Lastvielfachem oder unkoordinierte Drehung bis in Bodennähe"),
-        m("F2", "Kollaps oder Stall in Bodennähe", ModuleKind.SZENARIO, false, setOf(BESCHLEUNIGUNG, GYROSKOP),
-            mapOf(BAROMETER to "Sinkrate präzise", KARTEN to "Höhe über Grund"),
-            "Ruck- und Gier-Signatur bei wenig Höhe über Grund"),
-        m("F3", "Abstieg am Rettungsschirm", ModuleKind.SZENARIO, false, setOf(GNSS, BESCHLEUNIGUNG, GYROSKOP),
-            mapOf(BAROMETER to "Aufsetzen ohne Flare sicher erkennbar"),
-            "Notsituation, danach kein Gleitflug relativ zur Luft bis zum Boden"),
-        m("F4", "Kollision", ModuleKind.SZENARIO, false, setOf(GNSS, BESCHLEUNIGUNG, VERKEHR),
-            mapOf(GYROSKOP to "abrupte Drehung nach dem Zusammenstoss"),
-            "Nahbegegnung laut Verkehrsdaten, danach Anomalie"),
-        m("H2", "Handy verloren", ModuleKind.SZENARIO, false, setOf(BESCHLEUNIGUNG, GYROSKOP),
-            mapOf(BAROMETER to "Fallgeschwindigkeit präzise"),
-            "Freier Fall, Taumeln, sehr harter Aufprall des Geräts"),
-        m("N2", "Gerät verstummt", ModuleKind.SZENARIO, false, emptySet(),
-            summary = "Nur mit eigenem Backend der App: letzte Meldung auffällig, danach Stille"),
+        // Scenarios
+        m("E1", "Hard impact", ModuleKind.SZENARIO, true, setOf(GNSS, BESCHLEUNIGUNG),
+            summary = "Impact peak above the threshold shortly before the end of flight"),
+        m("N1", "No locomotion for a long time", ModuleKind.SZENARIO, true, setOf(GNSS, BESCHLEUNIGUNG),
+            summary = "Safety net: no walking, running or flying within the deadline after the end of flight"),
+        m("E5", "Launch accident", ModuleKind.SZENARIO, false, setOf(GNSS, BESCHLEUNIGUNG),
+            summary = "Take-off run, short flight, abrupt end"),
+        m("F1", "Spiral, autorotation, twist", ModuleKind.SZENARIO, false, setOf(BESCHLEUNIGUNG, GYROSKOP),
+            mapOf(BAROMETER to "precise descent rate", KARTEN to "height above ground"),
+            "High turn rate with load factor or uncoordinated rotation down to near the ground"),
+        m("F2", "Collapse or stall close to the ground", ModuleKind.SZENARIO, false, setOf(BESCHLEUNIGUNG, GYROSKOP),
+            mapOf(BAROMETER to "precise descent rate", KARTEN to "height above ground"),
+            "Jerk and yaw signature at low height above ground"),
+        m("F3", "Descent under the reserve", ModuleKind.SZENARIO, false, setOf(GNSS, BESCHLEUNIGUNG, GYROSKOP),
+            mapOf(BAROMETER to "touchdown without flare reliably detectable"),
+            "Emergency, then no gliding relative to the air down to the ground"),
+        m("F4", "Collision", ModuleKind.SZENARIO, false, setOf(GNSS, BESCHLEUNIGUNG, VERKEHR),
+            mapOf(GYROSKOP to "abrupt rotation after the collision"),
+            "Close encounter according to traffic data, then an anomaly"),
+        m("H2", "Phone lost", ModuleKind.SZENARIO, false, setOf(BESCHLEUNIGUNG, GYROSKOP),
+            mapOf(BAROMETER to "precise fall speed"),
+            "Free fall, tumbling, very hard impact of the device"),
+        m("N2", "Device goes silent", ModuleKind.SZENARIO, false, emptySet(),
+            summary = "Only with the app's own backend: last message suspicious, then silence"),
 
-        // Verstärker und Abschwächer
-        m("M1", "Aufsetzverhalten", ModuleKind.VERSTAERKER_ABSCHWAECHER, true, setOf(GNSS, BAROMETER),
-            summary = "Aufsetzen ohne Flare verstärkt, sanftes Aufsetzen schwächt ab"),
-        m("E2", "Flugende über Grund (Baum, Seil)", ModuleKind.VERSTAERKER, false, setOf(GNSS, BAROMETER, KARTEN),
-            summary = "Nur Verstärker: Fehlerbereiche von GNSS-Höhe und Geländemodell überlappen, " +
-                "ein Hängen im Baum ist allein daraus nicht sicher erkennbar"),
-        m("E3", "Nicht landbares Gelände", ModuleKind.VERSTAERKER, false, setOf(GNSS, KARTEN),
-            summary = "Flugende in Wald, Fels, Steilhang, Gletscher"),
-        m("E4", "Wasser", ModuleKind.VERSTAERKER, false, setOf(GNSS, KARTEN),
-            summary = "Flugende auf einer Wasserfläche"),
-        m("M2", "Bekannter Landeplatz", ModuleKind.ABSCHWAECHER, false, setOf(GNSS, KARTEN),
-            summary = "Flugende auf einem offiziellen Landeplatz"),
-        m("H1", "Handy abgelegt", ModuleKind.ABSCHWAECHER, false, setOf(BESCHLEUNIGUNG),
-            summary = "Gerät liegt nach der Landung völlig still, ohne Körperbewegung"),
+        // Amplifiers and attenuators
+        m("M1", "Touchdown behaviour", ModuleKind.VERSTAERKER_ABSCHWAECHER, true, setOf(GNSS, BAROMETER),
+            summary = "Touchdown without flare amplifies, a gentle touchdown attenuates"),
+        m("E2", "End of flight above ground (tree, cable)", ModuleKind.VERSTAERKER, false, setOf(GNSS, BAROMETER, KARTEN),
+            summary = "Amplifier only: the error ranges of GNSS altitude and terrain model overlap, " +
+                "so hanging in a tree cannot be reliably detected from them alone"),
+        m("E3", "Unlandable terrain", ModuleKind.VERSTAERKER, false, setOf(GNSS, KARTEN),
+            summary = "End of flight in forest, rock, steep slope, glacier"),
+        m("E4", "Water", ModuleKind.VERSTAERKER, false, setOf(GNSS, KARTEN),
+            summary = "End of flight on a water surface"),
+        m("M2", "Known landing field", ModuleKind.ABSCHWAECHER, false, setOf(GNSS, KARTEN),
+            summary = "End of flight on an official landing field"),
+        m("H1", "Phone put down", ModuleKind.ABSCHWAECHER, false, setOf(BESCHLEUNIGUNG),
+            summary = "Device lies completely still after landing, without body movement"),
     )
 
     fun byId(id: String): ModuleInfo? = all.firstOrNull { it.id == id }
@@ -174,16 +174,16 @@ object ModuleCatalog {
     )
 
     /**
-     * Übersicht als Markdown-Tabelle: welcher Baustein ab welcher Stufe nutzbar ist. Geplante
-     * Bausteine zeigen, ab welcher Stufe sie nutzbar sein werden.
+     * Overview as a Markdown table: which module can be used from which level. Planned modules
+     * show from which level they will be usable.
      */
     fun matrixMarkdown(): String = buildString {
-        append("| Baustein | Art | Stand | ").append(TIERS.joinToString(" | ") { it.first }).append(" |\n")
+        append("| Module | Kind | Status | ").append(TIERS.joinToString(" | ") { it.first }).append(" |\n")
         append("|---|---|---|").append(TIERS.joinToString("") { "---|" }).append("\n")
         for (module in all) {
             append("| ").append(module.id).append(" ").append(module.name)
             append(" | ").append(module.kind.label)
-            append(" | ").append(if (module.implemented) "umgesetzt" else "geplant").append(" |")
+            append(" | ").append(if (module.implemented) "implemented" else "planned").append(" |")
             for ((_, set) in TIERS) {
                 val cell = when {
                     !set.containsAll(module.requires) -> " – "

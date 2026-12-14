@@ -22,7 +22,7 @@ android {
 
     buildTypes {
         debug {
-            // Test-Tracking darf auch über http (z. B. im lokalen Netz) laufen.
+            // Test tracking may also run over http (e.g. in the local network).
             manifestPlaceholders["cleartext"] = "true"
         }
         release {

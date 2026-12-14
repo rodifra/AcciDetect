@@ -34,7 +34,7 @@ import org.accidetect.core.scenarios.FlightEndContext
 import org.accidetect.core.scenarios.assessFlightEnd
 import org.accidetect.core.util.fmt
 
-/** Momentaufnahme für Anzeige und Tracking. */
+/** Snapshot for display and tracking. */
 data class CoreStatus(
     val tMs: Long,
     val phase: FlightPhase,
@@ -48,19 +48,19 @@ data class CoreStatus(
 )
 
 /**
- * Einstiegspunkt für Apps.
+ * Entry point for apps.
  *
- * Die App liefert Messwerte ([onSample]), Eingaben des Piloten ([onUserAction]) und Ergebnisse
- * ausgeführter Aktionen ([onActionResult]). Der Kern meldet Ereignisse über den [listener].
+ * The app delivers samples ([onSample]), the pilot's input ([onUserAction]) and results of executed
+ * actions ([onActionResult]). The core reports events via the [listener].
  *
- * Welche Datenquellen vorhanden sind, erkennt der Kern selbst aus den Messwerten. Er läuft mit dem
- * Minimum (GNSS und Bewegungssensor) und nutzt jede weitere Quelle, sobald sie Daten liefert.
- * Was mit den aktuellen Quellen möglich ist, sagt [capabilities] bzw. das Ereignis
+ * The core detects itself from the samples which data sources are present. It runs with the
+ * minimum (GNSS and motion sensor) and uses every further source as soon as it delivers data.
+ * What is possible with the current sources is given by [capabilities] and the event
  * [DetectionEvent.SensorsChanged].
  *
- * Der Kern greift selbst auf keine Sensoren, kein Netz und keine Uhr zu. Er ist nicht
- * thread-sicher: alle Aufrufe müssen aus demselben Thread kommen. Der Listener wird synchron
- * aufgerufen; Aufrufe zurück in den Kern sollten erst nach dessen Rückkehr erfolgen.
+ * The core itself accesses no sensors, no network and no clock. It is not thread-safe: all calls
+ * must come from the same thread. The listener is called synchronously; calls back into the core
+ * should only be made after it has returned.
  */
 class AcciDetect(
     val profile: PilotProfile,
@@ -79,12 +79,12 @@ class AcciDetect(
 
     val phase: FlightPhase get() = tracker.phase
 
-    /** Was das System mit den aktuell verfügbaren Datenquellen kann und was nicht. */
+    /** What the system can and cannot do with the currently available data sources. */
     val capabilities: CapabilityReport get() = ModuleCatalog.report(sensors.available)
 
     /**
-     * Die App meldet, ob Geländemodell und Landbarkeitskarte für die Region geladen sind.
-     * (Die Kartenbausteine E2–E4 und M2 sind noch geplant.)
+     * The app reports whether the terrain model and landability map are loaded for the region.
+     * (The map modules E2–E4 and M2 are still planned.)
      */
     fun setMapsAvailable(available: Boolean) {
         sensors.mapsAvailable = available
@@ -171,11 +171,11 @@ class AcciDetect(
         }
     }
 
-    /** Grundsatz G4: Gehen oder Rennen nach dem Flug heisst „kein Unfall“. */
+    /** Principle G4: walking or running after the flight means "no accident". */
     private fun checkLocomotion(now: Long) {
         when (tracker.phase) {
             FlightPhase.FLUG -> {
-                // Landung mit sofortigem Weggehen bzw. Rennen: Schritte bei geringer Geschwindigkeit.
+                // Landing with immediately walking or running away: steps at low speed.
                 val gnss = lastGnss ?: return
                 if (gnss.groundSpeedMs >= params[Params.TAKEOFF_SPEED]) return
                 val walk = motion.locomotion(now, now - params.ms(Params.STEP_WINDOW)) ?: return
@@ -192,7 +192,7 @@ class AcciDetect(
     }
 
     private fun describe(l: MotionAnalyzer.Locomotion) =
-        "${if (l.running) "Rennen" else "Gehen"}: ${l.steps} Schritte, ${fmt(l.cadenceHz)} Hz"
+        "${if (l.running) "Running" else "Walking"}: ${l.steps} steps, ${fmt(l.cadenceHz)} Hz"
 
     private fun position(): Position? = lastGnss?.let {
         Position(it.lat, it.lon, it.altM, it.horizontalAccuracyM, it.tMs)

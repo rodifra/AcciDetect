@@ -8,14 +8,14 @@ group = "org.accidetect"
 version = "0.1.0-SNAPSHOT"
 
 kotlin {
-    // JVM-Ziel: direkt nutzbar in Android-Apps (reines Kotlin, keine Android-Abhängigkeiten).
+    // JVM target: usable directly in Android apps (pure Kotlin, no Android dependencies).
     jvm {
         compilerOptions {
             jvmTarget.set(JvmTarget.JVM_17)
         }
     }
 
-    // iOS-Ziele: erzeugen das Framework "AcciDetectCore" für Swift (Build nur auf macOS).
+    // iOS targets: produce the framework "AcciDetectCore" for Swift (build on macOS only).
     listOf(iosX64(), iosArm64(), iosSimulatorArm64()).forEach { target ->
         target.binaries.framework {
             baseName = "AcciDetectCore"

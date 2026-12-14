@@ -1,80 +1,78 @@
-# Website auf accidetect.zagboom.ch
+# Website at accidetect.zagboom.ch
 
-Die Website gibt es auf Deutsch (`/`), Englisch (`/en/`) und Französisch (`/fr/`). Plesk bei Metanet holt das Repo von GitHub und stellt den Ordner `website/` unter der Subdomain bereit. Nach jedem `git push` ist die Seite automatisch aktuell.
+The website exists in German (`/`), English (`/en/`) and French (`/fr/`). Plesk at Metanet fetches the repo from GitHub and serves the `website/` folder under the subdomain. After every `git push` the site is updated automatically.
 
 ```
-GitHub (privat)  --push-->  Webhook  -->  Plesk holt das Repo  -->  /accidetect.zagboom.ch/website  = Document Root
+GitHub (private)  --push-->  webhook  -->  Plesk fetches the repo  -->  /accidetect.zagboom.ch/website  = document root
 ```
 
-Die übrigen Ordner (Kern, App, Doku) liegen auf dem Server ausserhalb des Document Root und sind nicht über das Web erreichbar.
+The other folders (core, app, docs) live on the server outside the document root and cannot be reached via the web.
 
-## Texte ändern
+## Changing texts
 
-Die Seiten in `website/` werden erzeugt, bitte nicht direkt bearbeiten:
+The pages in `website/` are generated; please do not edit them directly:
 
-- `website-src/template.html`: Aufbau und Grafik, für alle Sprachen gleich
-- `website-src/de.py`, `en.py`, `fr.py`: alle Texte je Sprache
-- `website/assets/site.css`, `site.js`: gemeinsames Aussehen und Skript
+- `website-src/template.html`: structure and graphics, the same for all languages
+- `website-src/de.py`, `en.py`, `fr.py`: all texts per language (the German and French files hold the website's German and French content and stay in those languages)
+- `website/assets/site.css`, `site.js`: shared styling and script
 
-Nach einer Änderung im Projektordner `python website-src/build.py` ausführen. Das Skript prüft, dass alle drei Sprachen dieselben Felder haben. Danach committen und pushen; Plesk übernimmt den Rest.
+After a change, run `python website-src/build.py` in the project folder. The script checks that all three languages have the same fields and copies the tracking map into `website/tracking/`. Then commit and push; Plesk does the rest.
 
-## 1. GitHub-Repo
+## 1. GitHub repo
 
-Erledigt: `git@github.com:rodifra/AcciDetect.git`, privat. Lokal wird über HTTPS gepusht (`https://github.com/rodifra/AcciDetect.git`), die Anmeldung läuft über den Git Credential Manager.
+Done: `git@github.com:rodifra/AcciDetect.git`, private. Locally, pushes go over HTTPS (`https://github.com/rodifra/AcciDetect.git`); sign-in is handled by Git Credential Manager.
 
-**Achtung, SHA-256:** Das Repo wurde auf GitHub im neuen Hash-Format SHA-256 angelegt. Ältere git-Versionen können solche Repos nicht klonen. Falls Plesk beim Abrufen einen Fehler wie «unsupported repository format» oder «hash algorithm» meldet, ist die git-Version des Servers zu alt. Dann gibt es zwei Wege:
-- das Repo auf GitHub im Format SHA-1 neu anlegen und die Historie übertragen, z. B. mit `git fast-export | git fast-import`;
-- Metanet fragen, ob eine neuere git-Version verfügbar ist.
+**Note, SHA-256:** the repo was created on GitHub in the new SHA-256 hash format. Older git versions cannot clone such repos. If Plesk reports an error such as "unsupported repository format" or "hash algorithm" when fetching, the server's git version is too old. There are two ways out:
+- recreate the repo on GitHub in SHA-1 format and transfer the history, e.g. with `git fast-export | git fast-import`;
+- ask Metanet whether a newer git version is available.
 
-## 2. Plesk: Subdomain anlegen
+## 2. Plesk: create the subdomain
 
-1. Bei Metanet in Plesk anmelden: **Websites & Domains → zagboom.ch → Subdomain hinzufügen**.
-2. Name `accidetect`, Document Root `accidetect.zagboom.ch/website`.
-3. Die DNS-Zone von zagboom.ch liegt bei Metanet (`ns1/ns2.univers.metanet.ch`). Plesk legt den DNS-Eintrag für die Subdomain darum normalerweise selbst an.
+1. Log in to Plesk at Metanet: **Websites & Domains → zagboom.ch → Add Subdomain**.
+2. Name `accidetect`, document root `accidetect.zagboom.ch/website`.
+3. The DNS zone of zagboom.ch is at Metanet (`ns1/ns2.univers.metanet.ch`), so Plesk normally creates the DNS record for the subdomain itself.
 
-## 3. Plesk: Git-Anbindung
+## 3. Plesk: Git connection
 
-1. In der Subdomain **Git** öffnen, «Remote-Git-Hosting» wählen und `git@github.com:rodifra/AcciDetect.git` eintragen.
-2. Plesk zeigt einen **öffentlichen SSH-Schlüssel**. Diesen auf GitHub im Repo unter **Settings → Deploy keys → Add deploy key** eintragen. Nur Lesen, «Allow write access» nicht anhaken.
-3. In Plesk einstellen:
-   - **Bereitstellungsmodus:** Automatisch
-   - **Bereitstellungspfad:** `accidetect.zagboom.ch`, der Ordner der Subdomain. Der Ordner `website/` des Repos landet dann genau im Document Root.
+1. Open **Git** in the subdomain, choose "Remote Git hosting" and enter `git@github.com:rodifra/AcciDetect.git`.
+2. Plesk shows a **public SSH key**. Add it on GitHub in the repo under **Settings → Deploy keys → Add deploy key**. Read-only; do not tick "Allow write access".
+3. Settings in Plesk:
+   - **Deployment mode:** automatic
+   - **Deployment path:** `accidetect.zagboom.ch`, the subdomain's folder. The repo's `website/` folder then ends up exactly in the document root.
    - **Branch:** `main`
-4. **Webhook für automatische Aktualisierung:** Plesk zeigt in den Repository-Einstellungen eine Webhook-URL. Diese auf GitHub unter **Settings → Webhooks → Add webhook** eintragen, Content type `application/json`, Ereignis «Just the push event».
-5. Einmal **Jetzt abrufen** bzw. **Bereitstellen** klicken.
+4. **Webhook for automatic updates:** Plesk shows a webhook URL in the repository settings. Add it on GitHub under **Settings → Webhooks → Add webhook**, content type `application/json`, event "Just the push event".
+5. Click **Pull now** or **Deploy** once.
 
 ## 4. HTTPS
 
-**SSL/TLS-Zertifikate → Let's Encrypt** für `accidetect.zagboom.ch` ausstellen und «HTTP auf HTTPS umleiten» einschalten.
+**SSL/TLS Certificates → Let's Encrypt** for `accidetect.zagboom.ch`, and switch on "Redirect from HTTP to HTTPS".
 
-## 5. Prüfen
+## 5. Check
 
-- `https://accidetect.zagboom.ch` zeigt die Website.
-- `https://accidetect.zagboom.ch/../README.md` und ähnliche Pfade liefern **keine** Projektdateien.
+- `https://accidetect.zagboom.ch` shows the website.
+- `https://accidetect.zagboom.ch/../README.md` and similar paths do **not** deliver project files.
 
-## Hinweise
+## Notes
 
-- **Datenschutz:** Schriften liegen selbst gehostet in `website/fonts/` (SIL Open Font License), die Seite lädt nichts von Dritten. Die Datenschutzerklärung steht auf der Website im Abschnitt «Datenschutz».
-- **Kontakt:** `accidetect@zagboom.ch` steht auf der Website (Mitmachen, Datenschutz, Fusszeile). Die Adresse muss bei Metanet als Postfach oder Weiterleitung existieren.
-- **Robots:** Soll die Seite noch nicht in Suchmaschinen erscheinen, `website/robots.txt` mit `User-agent: *` / `Disallow: /` ergänzen.
+- **Privacy:** fonts are self-hosted in `website/fonts/` (SIL Open Font License); the website itself loads nothing from third parties. The privacy statement is on the website in the "Privacy" section.
+- **Contact:** `accidetect@zagboom.ch` is shown on the website (Contribute, Privacy, footer). The address must exist at Metanet as a mailbox or forwarding.
+- **Robots:** if the site should not yet appear in search engines, add `website/robots.txt` with `User-agent: *` / `Disallow: /`.
 
-## Test-Tracking auf dem Hosting (PHP)
+## Test tracking on the hosting (PHP)
 
-Die Karten-Webapp läuft unter **https://accidetect.zagboom.ch/tracking/**. Der Server dazu ist eine
-PHP-Version des Java-Trackers mit derselben Schnittstelle, damit kein eigener Server nötig ist.
+The map web app runs at **https://accidetect.zagboom.ch/tracking/**. Its server is a PHP version of the Java tracker with the same interface, so no dedicated server is needed.
 
-| Teil | Ort im Repo | öffentlich? |
+| Part | Location in the repo | public? |
 |---|---|---|
-| Karten-Webapp | `website/tracking/` (wird von `build.py` aus `tools-tracker/.../web/` kopiert) | ja |
-| Einstieg | `website/tracking/api.php`, `.htaccess` (leitet `api/v1/...` um) | ja |
-| Logik | `tracking-server/tracker.php` | nein, ausserhalb des Web-Verzeichnisses |
-| Token-Hash | `tracking-server/config.php` (nur SHA-256, nicht der Token) | nein |
-| Daten | `tracking-daten/` auf dem Server, wird beim ersten Upload angelegt | nein, nicht im Repo |
+| Map web app | `website/tracking/` (copied by `build.py` from `tools-tracker/.../web/`) | yes |
+| Entry point | `website/tracking/api.php`, `.htaccess` (rewrites `api/v1/...`) | yes |
+| Logic | `tracking-server/tracker.php` | no, outside the web folder |
+| Token hash | `tracking-server/config.php` (only SHA-256, not the token) | no |
+| Data | `tracking-data/` on the server, created on the first upload | no, not in the repo |
 
-- **App:** Server-Adresse `https://accidetect.zagboom.ch/tracking` und den Token eintragen.
-- **Token:** liegt lokal in `tracking-token.txt` (nicht im Repo). Neuer Token: Hash mit
-  `printf %s NEUERTOKEN | sha256sum` erzeugen, in `config.php` eintragen, committen und pushen.
-- **Aufbewahrung:** Logs und Archive werden gelöscht, wenn ein Gerät 30 Tage nichts gesendet hat.
-- **Grenzen:** Für einige Testpiloten gedacht. Die Karte fragt alle 3 s nach; bei vielen Geräten
-  gleichzeitig wird ein Webhosting knapp.
-- Der Java-Tracker (`tools-tracker/`) bleibt für lokale Tests bestehen.
+- **App:** enter the server address `https://accidetect.zagboom.ch/tracking` and the token.
+- **Token:** stored locally in `tracking-token.txt` (not in the repo). New token: create the hash with
+  `printf %s NEWTOKEN | sha256sum`, put it into `config.php`, commit and push.
+- **Retention:** logs and archives are deleted once a device has sent nothing for 30 days.
+- **Limits:** meant for a few test pilots. The map polls every 3 s; with many devices at the same time a web hosting plan gets tight.
+- The Java tracker (`tools-tracker/`) remains available for local tests.

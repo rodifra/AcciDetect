@@ -8,7 +8,7 @@ import android.os.Build
 import org.accidetect.core.model.Discipline
 import org.accidetect.core.params.ParameterSet
 
-/** Einstellungen der Test-App (SharedPreferences). */
+/** Settings of the test app (SharedPreferences; the keys are German and stay for compatibility). */
 class Settings(context: Context) {
     private val prefs = context.getSharedPreferences("accidetect", Context.MODE_PRIVATE)
 
@@ -16,7 +16,7 @@ class Settings(context: Context) {
         get() = prefs.getString("pilot", "") ?: ""
         set(v) = prefs.edit().putString("pilot", v).apply()
 
-    /** Bis zu drei Telefonnummern, leere werden ignoriert. */
+    /** Up to three phone numbers; empty ones are ignored. */
     var contacts: List<String>
         get() = (0 until 3).map { prefs.getString("kontakt$it", "") ?: "" }
         set(v) = prefs.edit().apply { (0 until 3).forEach { putString("kontakt$it", v.getOrElse(it) { "" }.trim()) } }.apply()
@@ -47,7 +47,7 @@ class Settings(context: Context) {
         get() = prefs.getBoolean("rohdaten", true)
         set(v) = prefs.edit().putBoolean("rohdaten", v).apply()
 
-    /** Angepasste Parameter im Dateiformat „schluessel = wert“. */
+    /** Changed parameters in the file format "key = value". */
     var paramsText: String
         get() = prefs.getString("parameter", "") ?: ""
         set(v) = prefs.edit().putString("parameter", v).apply()

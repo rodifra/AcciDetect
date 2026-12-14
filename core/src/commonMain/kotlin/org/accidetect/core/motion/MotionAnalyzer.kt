@@ -10,10 +10,10 @@ import org.accidetect.core.util.STANDARD_GRAVITY
 import kotlin.math.sqrt
 
 /**
- * Wertet den Beschleunigungssensor aus: Aufprallspitzen und Schritte (Gehen, Rennen).
+ * Evaluates the accelerometer: impact peaks and steps (walking, running).
  *
- * Die Auswertung nutzt nur den Betrag der Beschleunigung und ist damit unabhängig davon, wie das
- * Handy im Cockpit oder in der Tasche liegt.
+ * The evaluation only uses the magnitude of the acceleration and is therefore independent of how
+ * the phone lies in the cockpit or in a pocket.
  */
 internal class MotionAnalyzer(private val p: ParameterSet) {
 
@@ -31,7 +31,7 @@ internal class MotionAnalyzer(private val p: ParameterSet) {
     fun onImu(s: ImuSample) {
         val magnitude = sqrt(s.ax * s.ax + s.ay * s.ay + s.az * s.az)
 
-        // Schwerkraft-Anteil als gleitender Mittelwert (Zeitkonstante GRAVITY_TAU_S).
+        // Gravity component as a moving average (time constant GRAVITY_TAU_S).
         val previous = lastTMs
         if (previous != null && s.tMs > previous) {
             val dt = (s.tMs - previous) / 1000.0
@@ -51,7 +51,7 @@ internal class MotionAnalyzer(private val p: ParameterSet) {
         if (g < p[Params.IMPACT_G]) return
         val last = impacts.lastOrNull()
         if (last != null && tMs - last.tMs < IMPACT_MERGE_MS) {
-            // Gleicher Aufprall: nur die höchste Spitze behalten.
+            // Same impact: keep only the highest peak.
             if (g > last.g) {
                 impacts.removeLast()
                 impacts.addLast(Impact(tMs, g))
@@ -78,8 +78,8 @@ internal class MotionAnalyzer(private val p: ParameterSet) {
     }
 
     /**
-     * Liefert Gehen oder Rennen, wenn im Zeitfenster genügend regelmässige Schritte mit passender
-     * Frequenz liegen. Schritte vor [notBeforeMs] zählen nicht (z. B. vor dem Flugende).
+     * Returns walking or running if the time window contains enough regular steps with a matching
+     * frequency. Steps before [notBeforeMs] do not count (e.g. before the end of flight).
      */
     fun locomotion(nowMs: Long, notBeforeMs: Long): Locomotion? {
         val window = p.ms(Params.STEP_WINDOW)
@@ -97,7 +97,7 @@ internal class MotionAnalyzer(private val p: ParameterSet) {
         return Locomotion(recent.first(), recent.size, cadence, cadence >= p[Params.CADENCE_RUN])
     }
 
-    /** Höchste Aufprallspitze im Zeitraum [fromMs, toMs]. */
+    /** Highest impact peak in the period [fromMs, toMs]. */
     fun maxImpact(fromMs: Long, toMs: Long): Impact? =
         impacts.filter { it.tMs in fromMs..toMs }.maxByOrNull { it.g }
 

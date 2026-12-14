@@ -32,7 +32,7 @@ import org.accidetect.core.model.Discipline
 import org.accidetect.core.model.EscalationState
 
 /**
- * Einfache Test-Oberfläche, im Code aufgebaut (keine Layout-Dateien), damit sie leicht anzupassen ist.
+ * Simple test UI, built in code (no layout files) so it is easy to adapt.
  */
 class MainActivity : Activity() {
 
@@ -72,7 +72,7 @@ class MainActivity : Activity() {
         sendPendingTracking()
     }
 
-    /** Tracking-Zeilen, die beim letzten Beenden nicht gesendet werden konnten, jetzt nachsenden. */
+    /** Resend tracking lines that could not be sent when monitoring was last stopped. */
     private fun sendPendingTracking() {
         if (MonitorService.running || sendingPending || settings.trackerUrl.isBlank()) return
         val dir = java.io.File(filesDir, TrackingUploader.PENDING_DIR)
@@ -105,12 +105,12 @@ class MainActivity : Activity() {
         handler.postDelayed({ tick() }, 500)
     }
 
-    // --- Oberfläche ---------------------------------------------------------------------------
+    // --- UI ---------------------------------------------------------------------------------
 
     private fun buildUi(): View {
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(12), dp(16), dp(24)) }
 
-        root += text("Test-App – ersetzt keine Notfallalarmierung. Werte nicht validiert.", 12f, Color.rgb(184, 50, 42))
+        root += text("Test app – does not replace emergency alerting. Values not validated.", 12f, Color.rgb(184, 50, 42))
 
         stateView = text("", 20f, Color.BLACK, bold = true)
         countdownView = text("", 28f, Color.rgb(184, 50, 42), bold = true)
@@ -118,32 +118,32 @@ class MainActivity : Activity() {
         root += stateView; root += countdownView; root += infoView
 
         alertButtons = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        alertButtons += button("Alles OK", Color.rgb(47, 125, 79)) { MonitorService.send(this, MonitorService.ACTION_OK) }
-        alertButtons += button("Hilfe!", Color.rgb(184, 50, 42)) { MonitorService.send(this, MonitorService.ACTION_HELP) }
+        alertButtons += button("I'm OK", Color.rgb(47, 125, 79)) { MonitorService.send(this, MonitorService.ACTION_OK) }
+        alertButtons += button("Help!", Color.rgb(184, 50, 42)) { MonitorService.send(this, MonitorService.ACTION_HELP) }
         root += alertButtons
 
-        startButton = button("Überwachung starten") { toggle() }
+        startButton = button("Start monitoring") { toggle() }
         root += startButton
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        row += button("Flug beenden") { MonitorService.send(this, MonitorService.ACTION_END_FLIGHT) }
-        row += button("Kontakt bestätigt (Test)") { MonitorService.send(this, MonitorService.ACTION_ACK) }
+        row += button("End flight") { MonitorService.send(this, MonitorService.ACTION_END_FLIGHT) }
+        row += button("Contact confirmed (test)") { MonitorService.send(this, MonitorService.ACTION_ACK) }
         root += row
         val sim = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        sim += button("Simulation: Aufprall") { startSim(MonitorService.ACTION_SIM_IMPACT) }
-        sim += button("Simulation: Gehen") { startSim(MonitorService.ACTION_SIM_WALK) }
+        sim += button("Simulation: impact") { startSim(MonitorService.ACTION_SIM_IMPACT) }
+        sim += button("Simulation: walking") { startSim(MonitorService.ACTION_SIM_WALK) }
         root += sim
 
-        root += header("Verlauf")
+        root += header("History")
         logView = text("", 12f, Color.BLACK).apply { typeface = Typeface.MONOSPACE }
         root += logView
 
-        root += header("Pilot und Kontakte")
-        nameEdit = edit("Name (erscheint in der SMS)")
+        root += header("Pilot and contacts")
+        nameEdit = edit("Name (appears in the SMS)")
         root += nameEdit
-        contactEdits = (1..3).map { edit("Telefonnummer Kontakt $it", InputType.TYPE_CLASS_PHONE) }
+        contactEdits = (1..3).map { edit("Phone number contact $it", InputType.TYPE_CLASS_PHONE) }
         contactEdits.forEach { root += it }
         smsCheck = CheckBox(this).apply {
-            text = "Alarm-SMS wirklich senden (sonst nur Tracking)"
+            text = "Really send alarm SMS (otherwise tracking only)"
             setOnCheckedChangeListener { _, on -> if (on) ensureSmsPermission() }
         }
         root += smsCheck
@@ -152,16 +152,16 @@ class MainActivity : Activity() {
         }
         root += disciplineSpinner
 
-        root += header("Test-Tracking")
-        urlEdit = edit("Tracker-Adresse, z. B. http://192.168.1.20:8080", InputType.TYPE_TEXT_VARIATION_URI)
+        root += header("Test tracking")
+        urlEdit = edit("Tracker address, e.g. https://accidetect.zagboom.ch/tracking", InputType.TYPE_TEXT_VARIATION_URI)
         tokenEdit = edit("Token", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD)
-        deviceEdit = edit("Gerätename")
+        deviceEdit = edit("Device name")
         root += urlEdit; root += tokenEdit; root += deviceEdit
-        rawCheck = CheckBox(this).apply { text = "Rohdaten aufzeichnen (CSV für tools-replay)" }
+        rawCheck = CheckBox(this).apply { text = "Record raw data (CSV for tools-replay)" }
         root += rawCheck
 
-        root += button("Parameter bearbeiten") { saveSettings(); startActivity(Intent(this, ParamsActivity::class.java)) }
-        root += button("Einstellungen speichern") { saveSettings(); toast("Gespeichert – gilt ab dem nächsten Start") }
+        root += button("Edit parameters") { saveSettings(); startActivity(Intent(this, ParamsActivity::class.java)) }
+        root += button("Save settings") { saveSettings(); toast("Saved – applies from the next start") }
 
         return ScrollView(this).apply { addView(root) }
     }
@@ -169,41 +169,41 @@ class MainActivity : Activity() {
     private fun refresh() {
         val running = MonitorService.running
         val s = MonitorService.status
-        startButton.text = if (running) "Überwachung beenden" else "Überwachung starten"
+        startButton.text = if (running) "Stop monitoring" else "Start monitoring"
 
         val stage = s?.escalation ?: EscalationState.INAKTIV
-        stateView.text = if (!running) "Gestoppt" else "${s?.phase ?: "Start…"} · ${stageLabel(stage)}"
+        stateView.text = if (!running) "Stopped" else "${s?.phase ?: "Starting…"} · ${stageLabel(stage)}"
         val alerting = stage == EscalationState.RUECKFRAGE || stage == EscalationState.SIRENE
         alertButtons.visibility = if (running && (alerting || stage == EscalationState.WARTEN || stage == EscalationState.ALARM)) View.VISIBLE else View.GONE
 
         val target = s?.deadlineMs ?: s?.askAtMs
         countdownView.text = if (running && target != null && s != null) {
             val left = ((target - s.tMs) / 1000).coerceAtLeast(0)
-            (if (s.deadlineMs != null) "Alarm in " else "Rückfrage in ") + "$left s"
+            (if (s.deadlineMs != null) "Alarm in " else "Check-back in ") + "$left s"
         } else ""
 
         infoView.text = buildString {
             if (running) {
-                append("Sensoren: ").append(s?.sensors?.joinToString { it.name.lowercase() } ?: "–")
+                append("Sensors: ").append(s?.sensors?.joinToString { it.name.lowercase() } ?: "–")
                 append("\nVario: ").append(s?.varioSource ?: "–")
                 s?.position?.let { append(String.format(java.util.Locale.ROOT, "\nPosition: %.5f, %.5f ±%.0f m", it.lat, it.lon, it.accuracyM)) }
                 if (MonitorService.capabilitySummary.isNotEmpty()) append("\n").append(MonitorService.capabilitySummary)
                 if (MonitorService.trackingInfo.isNotEmpty()) append("\n").append(MonitorService.trackingInfo)
-                if (MonitorService.logFile.isNotEmpty()) append("\nRohdaten: ").append(MonitorService.logFile)
+                if (MonitorService.logFile.isNotEmpty()) append("\nRaw data: ").append(MonitorService.logFile)
             }
         }
         logView.text = synchronized(MonitorService.eventLog) { MonitorService.eventLog.joinToString("\n") }
     }
 
     private fun stageLabel(s: EscalationState) = when (s) {
-        EscalationState.INAKTIV -> "beobachtet"
-        EscalationState.WARTEN -> "wartet auf Bewegung"
-        EscalationState.RUECKFRAGE -> "RÜCKFRAGE"
-        EscalationState.SIRENE -> "SIRENE"
-        EscalationState.ALARM -> "ALARM läuft"
-        EscalationState.ALLE_KONTAKTE -> "alle Kontakte alarmiert"
-        EscalationState.BESTAETIGT -> "Kontakt hat bestätigt"
-        EscalationState.ERLEDIGT -> "entwarnt"
+        EscalationState.INAKTIV -> "observing"
+        EscalationState.WARTEN -> "waiting for movement"
+        EscalationState.RUECKFRAGE -> "CHECK-BACK"
+        EscalationState.SIRENE -> "SIREN"
+        EscalationState.ALARM -> "ALARM running"
+        EscalationState.ALLE_KONTAKTE -> "all contacts alerted"
+        EscalationState.BESTAETIGT -> "contact has confirmed"
+        EscalationState.ERLEDIGT -> "all-clear"
     }
 
     private fun toggle() {
@@ -212,7 +212,7 @@ class MainActivity : Activity() {
             MonitorService.send(this, MonitorService.ACTION_STOP)
         } else {
             if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
-                toast("Standortberechtigung fehlt")
+                toast("Location permission missing")
                 requestPermissions()
                 return
             }
@@ -222,11 +222,11 @@ class MainActivity : Activity() {
 
     private fun startSim(action: String) {
         saveSettings()
-        if (MonitorService.running) { toast("Zuerst die laufende Überwachung beenden"); return }
+        if (MonitorService.running) { toast("Stop the running monitoring first"); return }
         MonitorService.send(this, action)
     }
 
-    // --- Einstellungen ------------------------------------------------------------------------
+    // --- Settings ---------------------------------------------------------------------------
 
     private fun loadSettings() {
         nameEdit.setText(settings.pilotName)
@@ -260,22 +260,22 @@ class MainActivity : Activity() {
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode != REQ_SMS) return
-        if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) { toast("SMS-Berechtigung erteilt"); return }
-        // Android 13+ blockiert SEND_SMS bei Apps ausserhalb des Play Stores ohne sichtbaren Dialog.
+        if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) { toast("SMS permission granted"); return }
+        // Android 13+ blocks SEND_SMS for apps from outside the Play Store without a visible dialog.
         AlertDialog.Builder(this)
-            .setTitle("SMS-Berechtigung blockiert")
+            .setTitle("SMS permission blocked")
             .setMessage(
-                "Android sperrt SMS bei Apps, die nicht aus dem Play Store installiert wurden.\n\n" +
-                    "1. Auf «App-Info öffnen» tippen.\n" +
-                    "2. Oben rechts ⋮ → «Eingeschränkte Einstellungen zulassen» (bei Samsung ggf. unter «Berechtigungen»). " +
-                    "Falls der Eintrag fehlt: einmal «Berechtigungen → SMS» antippen, dann erscheint er.\n" +
-                    "3. Danach «Berechtigungen → SMS → Zulassen».\n\n" +
-                    "Ohne SMS läuft die App weiter, Alarme erscheinen dann nur im Tracking."
+                "Android blocks SMS for apps that were not installed from the Play Store.\n\n" +
+                    "1. Tap \"Open app info\".\n" +
+                    "2. Top right ⋮ → \"Allow restricted settings\" (on Samsung possibly under \"Permissions\"). " +
+                    "If the entry is missing: tap \"Permissions → SMS\" once, then it appears.\n" +
+                    "3. Then \"Permissions → SMS → Allow\".\n\n" +
+                    "Without SMS the app keeps running; alarms then only appear in the tracking."
             )
-            .setPositiveButton("App-Info öffnen") { _, _ ->
+            .setPositiveButton("Open app info") { _, _ ->
                 startActivity(Intent(AndroidSettings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
             }
-            .setNegativeButton("Später", null)
+            .setNegativeButton("Later", null)
             .show()
     }
 
@@ -286,7 +286,7 @@ class MainActivity : Activity() {
         if (missing.isNotEmpty()) requestPermissions(missing.toTypedArray(), 1)
     }
 
-    // --- Hilfsfunktionen ----------------------------------------------------------------------
+    // --- Helpers ----------------------------------------------------------------------------
 
     private companion object { const val REQ_SMS = 2 }
 

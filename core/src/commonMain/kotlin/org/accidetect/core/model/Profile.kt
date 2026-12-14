@@ -3,7 +3,7 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 package org.accidetect.core.model
 
-/** Wird vor der Benutzung angegeben und bestimmt später das Parameterprofil. */
+/** Set before use; later determines the parameter profile. (German identifiers: paraglider, hang glider, paramotor.) */
 enum class Discipline { GLEITSCHIRM, TANDEM, HIKE_AND_FLY, SPEEDFLYING, HAENGEGLEITER, MOTORSCHIRM }
 
 enum class PhonePlacement { COCKPIT, HOSENTASCHE, AUTOMATISCH }
@@ -11,10 +11,10 @@ enum class PhonePlacement { COCKPIT, HOSENTASCHE, AUTOMATISCH }
 enum class ReserveType { RUNDKAPPE, KREUZKAPPE, STEUERBAR, UNBEKANNT }
 
 /**
- * Angaben des Piloten vor dem Flug.
+ * The pilot's settings before the flight.
  *
- * @param contactCount Anzahl hinterlegter Notfallkontakte. Die Kontakte selbst (Namen, Nummern)
- * kennt nur die App; der Kern spricht sie über ihren Index 0, 1, 2 … an.
+ * @param contactCount number of emergency contacts entered. Only the app knows the contacts
+ * themselves (names, numbers); the core addresses them by their index 0, 1, 2 …
  */
 data class PilotProfile(
     val discipline: Discipline,
@@ -23,6 +23,6 @@ data class PilotProfile(
     val contactCount: Int,
 ) {
     init {
-        require(contactCount >= 0) { "contactCount darf nicht negativ sein" }
+        require(contactCount >= 0) { "contactCount must not be negative" }
     }
 }

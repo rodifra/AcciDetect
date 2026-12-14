@@ -15,7 +15,7 @@ import org.accidetect.core.params.ParameterSet
 import org.accidetect.core.params.Params
 import org.accidetect.core.util.fmt
 
-/** Alles, was ein Baustein beim Flugende auswerten darf. */
+/** Everything a module may evaluate at the end of flight. */
 internal class FlightEndContext(
     val nowMs: Long,
     val flightEndMs: Long,
@@ -25,21 +25,21 @@ internal class FlightEndContext(
     val sensors: Set<SensorKind>,
 )
 
-/** Ergebnis eines Bausteins: Begründung samt Wirkung; bei Szenarien zusätzlich die Grundstufe. */
+/** Result of a module: reason with effect; for scenarios also the base level. */
 internal data class Evidence(val reason: Reason, val level: Suspicion? = null)
 
 /**
- * Ein Baustein, der beim Flugende ausgewertet wird. Er läuft nur, wenn alle Datenquellen aus
- * [info].requires verfügbar sind; sonst erscheint ein Hinweis in der Begründung.
+ * A module evaluated at the end of flight. It only runs if all data sources from [info].requires
+ * are available; otherwise a note appears in the reasons.
  */
 internal interface FlightEndModule {
     val info: ModuleInfo
     fun evaluate(ctx: FlightEndContext): Evidence?
 }
 
-private fun info(id: String) = requireNotNull(ModuleCatalog.byId(id)) { "Modul $id fehlt im Katalog" }
+private fun info(id: String) = requireNotNull(ModuleCatalog.byId(id)) { "Module $id is missing from the catalogue" }
 
-/** E1 – Harter Aufprall (Szenario). */
+/** E1 – hard impact (scenario). */
 internal object ModuleE1 : FlightEndModule {
     override val info = info("E1")
     override fun evaluate(ctx: FlightEndContext): Evidence? {
@@ -47,15 +47,15 @@ internal object ModuleE1 : FlightEndModule {
         val from = ctx.flightEndMs - ctx.params.ms(Params.IMPACT_WINDOW_BEFORE)
         val impact = ctx.motion.maxImpact(from, ctx.nowMs) ?: return null
         val deltaS = (ctx.flightEndMs - impact.tMs) / 1000.0
-        val timing = if (deltaS >= 0) "${fmt(deltaS)} s vor dem Flugende" else "${fmt(-deltaS)} s nach dem Flugende"
+        val timing = if (deltaS >= 0) "${fmt(deltaS)} s before the end of flight" else "${fmt(-deltaS)} s after the end of flight"
         return Evidence(
-            Reason("E1", "Aufprallspitze ${fmt(impact.g)} g (Schwelle ${fmt(threshold)} g), $timing", Effect.BEGRUENDET),
+            Reason("E1", "Impact peak ${fmt(impact.g)} g (threshold ${fmt(threshold)} g), $timing", Effect.BEGRUENDET),
             Suspicion.HOCH,
         )
     }
 }
 
-/** M1 – Aufsetzverhalten (Verstärker bzw. Abschwächer, braucht Barometer). */
+/** M1 – touchdown behaviour (amplifier or attenuator, needs barometer). */
 internal object ModuleM1 : FlightEndModule {
     override val info = info("M1")
     override fun evaluate(ctx: FlightEndContext): Evidence? {
@@ -66,22 +66,22 @@ internal object ModuleM1 : FlightEndModule {
         val soft = ctx.params[Params.TOUCHDOWN_SOFT]
         return when {
             sink >= hard -> Evidence(Reason("M1",
-                "Aufsetzen mit ${fmt(sink)} m/s Sinken (Schwelle ${fmt(hard)} m/s) – kein Flare erkennbar", Effect.VERSTAERKT))
+                "Touchdown with ${fmt(sink)} m/s descent (threshold ${fmt(hard)} m/s) – no flare detected", Effect.VERSTAERKT))
             sink <= soft -> Evidence(Reason("M1",
-                "Sanftes Aufsetzen mit ${fmt(sink)} m/s Sinken (unter ${fmt(soft)} m/s)", Effect.ABGESCHWAECHT))
+                "Gentle touchdown with ${fmt(sink)} m/s descent (below ${fmt(soft)} m/s)", Effect.ABGESCHWAECHT))
             else -> null
         }
     }
 }
 
-/** Alle beim Flugende ausgewerteten Bausteine. Neue Bausteine werden hier ergänzt. */
+/** All modules evaluated at the end of flight. New modules are added here. */
 internal val flightEndModules: List<FlightEndModule> = listOf(ModuleE1, ModuleM1)
 
 /**
- * Wertet alle Bausteine aus und kombiniert sie:
- * Grundstufe = höchste Stufe der Szenarien (sonst KEINE); jeder Verstärker hebt um eine Stufe,
- * jeder Abschwächer senkt um eine Stufe. Ein Szenario mit HOCH wird höchstens auf ERHOEHT
- * gesenkt (Grundsatz: lieber eine Rückfrage zu viel).
+ * Evaluates all modules and combines them:
+ * base level = highest level of the scenarios (otherwise KEINE/none); each amplifier raises it by
+ * one level, each attenuator lowers it by one. A scenario with HOCH (high) is lowered at most to
+ * ERHOEHT (elevated) (principle: better one check-back too many).
  */
 internal class FlightEndAssessment(val base: Suspicion, val final: Suspicion, val reasons: List<Reason>)
 
@@ -92,7 +92,7 @@ internal fun assessFlightEnd(ctx: FlightEndContext): FlightEndAssessment {
         val missing = module.info.requires - ctx.sensors
         if (missing.isNotEmpty()) {
             reasons += Reason(module.info.id,
-                "${module.info.name} nicht ausgewertet – fehlt: ${missing.joinToString { it.label }}", Effect.HINWEIS)
+                "${module.info.name} not evaluated – missing: ${missing.joinToString { it.label }}", Effect.HINWEIS)
             continue
         }
         module.evaluate(ctx)?.let { evidence += it }
@@ -106,6 +106,6 @@ internal fun assessFlightEnd(ctx: FlightEndContext): FlightEndAssessment {
     return FlightEndAssessment(base, levels[index], evidence.map { it.reason } + reasons)
 }
 
-/** N1 – Begründung zum Zeitpunkt der Rückfrage. */
+/** N1 – reason at the time of the check-back. */
 internal fun reasonN1(flightEndMs: Long, nowMs: Long): Reason =
-    Reason("N1", "Seit ${fmt((nowMs - flightEndMs) / 60_000.0)} min nach dem Flugende keine Fortbewegung (Gehen, Rennen, Fliegen)")
+    Reason("N1", "No locomotion (walking, running, flying) for ${fmt((nowMs - flightEndMs) / 60_000.0)} min after the end of flight")

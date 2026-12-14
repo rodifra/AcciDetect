@@ -7,10 +7,11 @@ local.properties
 .DS_Store
 build-log.txt
 tracking-daten/
+tracking-data/
 android-build-log.txt
 
-# Unfall-IGC-Dateien: Daten Dritter, nur lokal (Liste daten/unfall-igc/README.md wird versioniert)
-daten/unfall-igc/**/*.igc
-daten/unfall-igc/**/*.IGC
+# Accident IGC files: third-party data, local only (the list data/accident-igc/README.md is versioned)
+data/accident-igc/**/*.igc
+data/accident-igc/**/*.IGC
 __pycache__/
 tracking-token.txt

@@ -1,11 +1,11 @@
-// Versionen zentral; vor dem ersten Release auf die aktuellen stabilen Versionen heben.
+// Versions in one place; raise to the current stable versions before the first release.
 plugins {
     kotlin("multiplatform") version "2.2.0" apply false
     kotlin("jvm") version "2.2.0" apply false
 }
 
-// Wahlweise Build-Ausgabe ausserhalb des Projekts, z. B. wenn der Projektordner von OneDrive o. Ä.
-// synchronisiert wird (gesperrte Dateien):  ./gradlew -Paccidetect.buildRoot=C:/accidetect-build …
+// Optionally put the build output outside the project, e.g. when the project folder is synced by
+// OneDrive or similar (locked files):  ./gradlew -Paccidetect.buildRoot=C:/accidetect-build …
 providers.gradleProperty("accidetect.buildRoot").orNull?.let { root ->
     allprojects { layout.buildDirectory.set(file("$root/${project.name}")) }
 }

@@ -10,7 +10,7 @@ import org.accidetect.core.model.ImuSample
 import org.accidetect.core.model.Sample
 import org.accidetect.core.model.UserAction
 
-/** Eine Zeile im Log: Messwert, Eingabe des Piloten oder Rückmeldung der App. */
+/** One line in the log: sample, pilot input or app feedback. */
 sealed interface LogEntry {
     val tMs: Long
 
@@ -24,15 +24,15 @@ sealed interface LogEntry {
 }
 
 /**
- * Einfaches CSV-Logformat (Entwurf, wird mit der Community festgelegt):
+ * Simple CSV log format (draft, to be settled with the community):
  *
  * ```
- * # t_ms,TYP,werte…
+ * # t_ms,TYPE,values…
  * 1767225600000,IMU,ax,ay,az[,gx,gy,gz]          m/s², rad/s
- * 1767225600000,GNSS,lat,lon,alt,speed,vs,acc     alt und vs dürfen leer sein
+ * 1767225600000,GNSS,lat,lon,alt,speed,vs,acc     alt and vs may be empty
  * 1767225600000,BARO,hpa
  * 1767225600000,ACTION,IM_OK|NEED_HELP|END_FLIGHT
- * 1767225600000,RESULT,ALARM_DELIVERED,0          Index leer = Rundruf
+ * 1767225600000,RESULT,ALARM_DELIVERED,0          empty index = broadcast
  * 1767225600000,RESULT,CONTACT_ACK,1
  * ```
  */
@@ -44,7 +44,7 @@ object LogFormat {
         try {
             parse(line.split(',').map { it.trim() })
         } catch (e: RuntimeException) {
-            throw IllegalArgumentException("Zeile ${index + 1}: ${e.message} – \"$line\"", e)
+            throw IllegalArgumentException("Line ${index + 1}: ${e.message} – \"$line\"", e)
         }
     }.sortedBy { it.tMs }
 
@@ -66,7 +66,7 @@ object LogFormat {
                     "IM_OK" -> UserAction.ImOk
                     "NEED_HELP" -> UserAction.NeedHelp
                     "END_FLIGHT" -> UserAction.EndFlight
-                    else -> error("Unbekannte Aktion '${f[2]}'")
+                    else -> error("Unknown action '${f[2]}'")
                 },
             )
             "RESULT" -> LogEntry.Result(
@@ -74,15 +74,15 @@ object LogFormat {
                 when (f[2].uppercase()) {
                     "ALARM_DELIVERED" -> ActionResult.AlarmDelivered(f.getOrNull(3)?.toIntOrNull())
                     "CONTACT_ACK" -> ActionResult.ContactAcknowledged(f[3].toInt())
-                    else -> error("Unbekannte Rückmeldung '${f[2]}'")
+                    else -> error("Unknown result '${f[2]}'")
                 },
             )
-            else -> error("Unbekannter Typ '${f[1]}'")
+            else -> error("Unknown type '${f[1]}'")
         }
     }
 
     fun write(samples: List<Sample>): String = buildString {
-        appendLine("# AcciDetect-Log: t_ms,TYP,werte…")
+        appendLine("# AcciDetect log: t_ms,TYPE,values…")
         for (s in samples) {
             when (s) {
                 is ImuSample -> appendLine(listOf(s.tMs, "IMU", s.ax, s.ay, s.az, s.gx ?: "", s.gy ?: "", s.gz ?: "").joinToString(","))

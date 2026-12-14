@@ -1,10 +1,10 @@
-"""Erzeugt die Website in drei Sprachen aus template.html und den Textdateien de.py, en.py, fr.py.
+"""Generates the website in three languages from template.html and the text files de.py, en.py, fr.py.
 
-Aufruf (aus dem Projektordner):  python website-src/build.py
-Ausgabe: website/index.html (DE), website/en/index.html, website/fr/index.html
+Run (from the project folder):  python website-src/build.py
+Output: website/index.html (DE), website/en/index.html, website/fr/index.html
 
-Die erzeugten Dateien werden mit eingecheckt, damit Plesk sie ohne Build ausliefern kann.
-Nur Python-Standardbibliothek.
+The generated files are committed so that Plesk can serve them without a build step.
+Python standard library only.
 """
 import importlib.util
 import json
@@ -35,13 +35,13 @@ def main():
         missing = keys - generated - texts.keys()
         unused = texts.keys() - keys
         if missing or unused:
-            print(f"[{code}] fehlt: {sorted(missing)}  unbenutzt: {sorted(unused)}")
+            print(f"[{code}] missing: {sorted(missing)}  unused: {sorted(unused)}")
             ok = False
             continue
         if reference is None:
             reference = acci
         elif [r[0] for r in acci["rows"]] != [r[0] for r in reference["rows"]] or len(acci["steps"]) != len(reference["steps"]):
-            print(f"[{code}] Bausteine oder Stufen weichen von Deutsch ab")
+            print(f"[{code}] modules or levels differ from German")
             ok = False
             continue
         links = "".join(
@@ -54,11 +54,11 @@ def main():
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(html, encoding="utf-8", newline="\n")
         print(f"[{code}] {target.relative_to(OUT.parent)}")
-    # Karten-Webapp des Test-Trackings: eine Quelle (tools-tracker), auf der Website unter /tracking/
+    # Map web app of the test tracking: one source (tools-tracker), on the website under /tracking/
     web = OUT.parent / "tools-tracker" / "src" / "main" / "resources" / "web"
     for name in ("index.html", "app.js", "style.css"):
         (OUT / "tracking" / name).write_bytes((web / name).read_bytes())
-    print("[tracking] website/tracking/ aktualisiert")
+    print("[tracking] website/tracking/ updated")
     sys.exit(0 if ok else 1)
 
 

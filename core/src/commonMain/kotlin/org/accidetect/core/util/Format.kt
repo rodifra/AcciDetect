@@ -6,7 +6,7 @@ package org.accidetect.core.util
 import kotlin.math.abs
 import kotlin.math.roundToLong
 
-/** Zahl mit fester Anzahl Nachkommastellen (plattformunabhängig, ohne String.format). */
+/** Number with a fixed number of decimals (platform-independent, without String.format). */
 internal fun fmt(value: Double, decimals: Int = 1): String {
     var factor = 1L
     repeat(decimals) { factor *= 10 }

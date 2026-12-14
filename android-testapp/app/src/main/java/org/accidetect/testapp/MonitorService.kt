@@ -63,9 +63,9 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * Vordergrunddienst: liest Sensoren, füttert den Kern auf einem eigenen Thread und führt aus,
- * was der Kern meldet (Rückfrage, Sirene, SMS, Tracking). Alle Aufrufe des Kerns laufen über
- * [coreHandler], weil der Kern nicht thread-sicher ist.
+ * Foreground service: reads sensors, feeds the core on its own thread and executes what the core
+ * reports (check-back, siren, SMS, tracking). All calls into the core go through [coreHandler]
+ * because the core is not thread-safe.
  */
 class MonitorService : Service() {
 
@@ -85,7 +85,7 @@ class MonitorService : Service() {
         private const val NOTIF_MONITOR = 1
         private const val NOTIF_ALERT = 2
 
-        /** Zustand für die Anzeige (wird vom Kern-Thread geschrieben). */
+        /** State for the display (written by the core thread). */
         @Volatile var running = false
         @Volatile var status: CoreStatus? = null
         @Volatile var capabilitySummary: String = ""
@@ -118,11 +118,11 @@ class MonitorService : Service() {
     private val alarmedContacts = mutableSetOf<Int>()
     private var simulation = false
 
-    // Umrechnung Sensor-Zeit (elapsedRealtimeNanos) → Weltzeit in ms
+    // Conversion of sensor time (elapsedRealtimeNanos) → wall-clock time in ms
     private val clockOffsetMs = System.currentTimeMillis() - SystemClock.elapsedRealtime()
     private fun wallMs(elapsedNanos: Long) = clockOffsetMs + elapsedNanos / 1_000_000
 
-    // --- Lebenszyklus -------------------------------------------------------------------------
+    // --- Life cycle ---------------------------------------------------------------------------
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -180,8 +180,8 @@ class MonitorService : Service() {
             settings.deviceName + if (simulation) "-sim" else "", File(dir, "$prefix-tracking.ndjson"),
             File(filesDir, TrackingUploader.PENDING_DIR)).also { it.start() }
         if (settings.recordRaw && !simulation) {
-            val file = File(dir, "$prefix-rohdaten.csv")
-            raw = file.bufferedWriter().also { it.write("# AcciDetect-Log: t_ms,TYP,werte…\n") }
+            val file = File(dir, "$prefix-raw.csv")
+            raw = file.bufferedWriter().also { it.write("# AcciDetect log: t_ms,TYPE,values…\n") }
             logFile = file.absolutePath
         } else {
             logFile = ""
@@ -194,11 +194,11 @@ class MonitorService : Service() {
             val profile = PilotProfile(settings.discipline, contactCount = contacts.size)
             core = AcciDetect(profile, settings.parameterSet()) { onCoreEvent(it) }
             val modeText = when (mode) {
-                ACTION_SIM_IMPACT -> " (Simulation Aufprall: Flug 10-fach, ab Flugende Echtzeit)"
-                ACTION_SIM_WALK -> " (Simulation Gehen: Flug 10-fach, ab Flugende Echtzeit)"
+                ACTION_SIM_IMPACT -> " (simulation impact: flight 10x speed, real time from the end of flight)"
+                ACTION_SIM_WALK -> " (simulation walking: flight 10x speed, real time from the end of flight)"
                 else -> ""
             }
-            note("Überwachung gestartet$modeText, ${contacts.size} Kontakt(e), SMS ${if (settings.smsEnabled) "ein" else "aus"}")
+            note("Monitoring started$modeText, ${contacts.size} contact(s), SMS ${if (settings.smsEnabled) "on" else "off"}")
             if (simulation) startSimulation(mode == ACTION_SIM_IMPACT) else startSensors()
             scheduleTick()
         }
@@ -213,7 +213,7 @@ class MonitorService : Service() {
         locationManager().removeUpdates(locationListener)
         coreHandler.removeCallbacksAndMessages(null)
         coreHandler.post {
-            note("Überwachung beendet")
+            note("Monitoring stopped")
             core = null
             raw?.close()
             raw = null
@@ -227,7 +227,7 @@ class MonitorService : Service() {
         changed()
     }
 
-    // --- Sensoren -----------------------------------------------------------------------------
+    // --- Sensors ------------------------------------------------------------------------------
 
     private fun sensorManager() = getSystemService(SENSOR_SERVICE) as SensorManager
     private fun locationManager() = getSystemService(LOCATION_SERVICE) as LocationManager
@@ -246,7 +246,7 @@ class MonitorService : Service() {
         if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
             locationManager().requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, locationListener, coreThread.looper)
         } else {
-            note("Keine Standortberechtigung – GNSS fehlt")
+            note("No location permission – GNSS missing")
         }
     }
 
@@ -275,14 +275,14 @@ class MonitorService : Service() {
             else -> 0.0
         }
         lastLocation = loc
-        // Android liefert keine Vertikalgeschwindigkeit: der Kern schätzt sie aus Barometer bzw. Höhe.
+        // Android provides no vertical speed: the core estimates it from the barometer or altitude.
         feed(GnssSample(t, loc.latitude, loc.longitude, if (loc.hasAltitude()) loc.altitude else null,
             speed, null, if (loc.hasAccuracy()) loc.accuracy.toDouble() else 50.0))
     }
 
     private var nextStatusMs = 0L
 
-    /** Läuft auf dem Kern-Thread. */
+    /** Runs on the core thread. */
     private fun feed(sample: Sample) {
         val c = core ?: return
         rawSample(sample)
@@ -292,7 +292,7 @@ class MonitorService : Service() {
             val s = c.status()
             status = s
             uploader?.let { it.add(TrackingJson.status(settings.deviceName, it.nextSeq(), s)) }
-            trackingInfo = uploader?.let { if (it.enabled) "Tracking: ${it.lastResult}" else "Tracking aus" } ?: ""
+            trackingInfo = uploader?.let { if (it.enabled) "Tracking: ${it.lastResult}" else "Tracking off" } ?: ""
             changed()
         }
     }
@@ -308,15 +308,15 @@ class MonitorService : Service() {
     // --- Simulation ---------------------------------------------------------------------------
 
     /**
-     * Spielt einen künstlichen Flug durch dieselbe Kette: den Flug zehnmal schneller, ab dem
-     * Flugende in Echtzeit, damit Rückfrage, Sirene und Countdown wie im Ernstfall ablaufen.
+     * Plays an artificial flight through the same chain: the flight ten times faster, from the end of
+     * flight in real time, so that check-back, siren and countdown run as in a real emergency.
      */
     private fun startSimulation(impact: Boolean) {
         val start = System.currentTimeMillis()
         val flight = SyntheticFlight(startMs = start, baro = true, doppler = false)
-            .stillstand(10.0).flug(150.0)
-        val samples = if (impact) flight.aufprall(8.0).stillstand(900.0).samples()
-        else flight.flug(15.0, verticalMs = -0.5).stillstand(40.0).gehen(60.0).stillstand(60.0).samples()
+            .still(10.0).fly(150.0)
+        val samples = if (impact) flight.impact(8.0).still(900.0).samples()
+        else flight.fly(15.0, verticalMs = -0.5).still(40.0).walk(60.0).still(60.0).samples()
         var index = 0
         var simNow = start
         var lastReal = SystemClock.elapsedRealtime()
@@ -328,32 +328,32 @@ class MonitorService : Service() {
             lastReal = nowReal
             while (index < samples.size && samples[index].tMs <= simNow) feed(samples[index++])
             if (index < samples.size) coreHandler.postDelayed({ step() }, 50)
-            else note("Simulation zu Ende")
+            else note("Simulation finished")
         }
         step()
     }
 
-    // --- Ereignisse des Kerns -----------------------------------------------------------------
+    // --- Core events ------------------------------------------------------------------------
 
-    /** Läuft auf dem Kern-Thread (synchron aus dem Kern). Aufrufe zurück in den Kern nur per post. */
+    /** Runs on the core thread (synchronously from the core). Calls back into the core only via post. */
     private fun onCoreEvent(e: DetectionEvent) {
         uploader?.let { it.add(TrackingJson.event(settings.deviceName, it.nextSeq(), e)) }
         log(e)
         when (e) {
             is DetectionEvent.SensorsChanged -> capabilitySummary = e.report.summary()
-            is DetectionEvent.AskPilot -> mainHandler.post { showAlert("Alles OK?", "Bitte bestätigen, sonst wird alarmiert.", e.reasons) }
+            is DetectionEvent.AskPilot -> mainHandler.post { showAlert("Are you OK?", "Please confirm, otherwise the alarm is raised.", e.reasons) }
             is DetectionEvent.Siren -> mainHandler.post { startSiren() }
             is DetectionEvent.Alarm -> {
                 lastAlarmContact = e.contactIndex
                 e.contactIndex?.let { alarmedContacts += it }
                 mainHandler.post {
-                    showAlert("ALARM wird ausgelöst", "Kontakt ${(e.contactIndex ?: -1) + 1} wird alarmiert.", e.reasons)
+                    showAlert("ALARM being raised", "Contact ${(e.contactIndex ?: -1) + 1} is being alerted.", e.reasons)
                     sendAlarmSms(e)
                 }
             }
             is DetectionEvent.AlarmDelivered -> mainHandler.post {
                 stopSiren()
-                showAlert("Alarm ist ausgelöst", "Hilfe ist informiert. Bleib ruhig, beweg dich möglichst wenig.", emptyList(), silent = true)
+                showAlert("Alarm raised", "Help has been informed. Stay calm and move as little as possible.", emptyList(), silent = true)
             }
             is DetectionEvent.AllClear -> mainHandler.post {
                 stopSiren()
@@ -399,14 +399,14 @@ class MonitorService : Service() {
         mainHandler.post { stopSiren() }
         coreHandler.post {
             rawLine("ACTION,$code")
-            note("Eingabe: $code")
+            note("Input: $code")
             core?.onUserAction(action)
         }
     }
 
     private fun changed() = mainHandler.post { onChange?.invoke() }
 
-    // --- Rohdaten (Format von tools-replay) ---------------------------------------------------
+    // --- Raw data (tools-replay format) ------------------------------------------------------
 
     private fun rawSample(s: Sample) {
         val w = raw ?: return
@@ -424,24 +424,24 @@ class MonitorService : Service() {
 
     private fun f(v: Double) = String.format(Locale.ROOT, "%.4f", v)
 
-    // --- Alarmierung (Test) -------------------------------------------------------------------
+    // --- Alerting (test) ---------------------------------------------------------------------
 
     private fun sendAlarmSms(e: DetectionEvent.Alarm) {
-        val idx = e.contactIndex ?: return note("Keine Kontakte hinterlegt – nur Tracking")
+        val idx = e.contactIndex ?: return note("No contacts entered – tracking only")
         val number = contacts.getOrNull(idx) ?: return
         val pos = e.position
         val where = if (pos != null) String.format(Locale.ROOT,
             "Position: https://www.openstreetmap.org/?mlat=%.5f&mlon=%.5f#map=16/%.5f/%.5f (±%.0f m)",
-            pos.lat, pos.lon, pos.lat, pos.lon, pos.accuracyM) else "Position unbekannt"
+            pos.lat, pos.lon, pos.lat, pos.lon, pos.accuracyM) else "Position unknown"
         val name = settings.pilotName.ifBlank { "Pilot" }
         val reasons = e.reasons.filter { it.effect != Effect.HINWEIS }.joinToString("; ") { "[${it.scenarioId}] ${it.text}" }
-        val text = "AcciDetect TEST: möglicher Unfall von $name. $where. Gründe: $reasons"
+        val text = "AcciDetect TEST: possible accident of $name. $where. Reasons: $reasons"
         if (!settings.smsEnabled) {
-            note("SMS aus – Alarm an Kontakt ${idx + 1} nur im Tracking")
+            note("SMS off – alarm to contact ${idx + 1} in tracking only")
             return
         }
         if (checkSelfPermission(Manifest.permission.SEND_SMS) != PackageManager.PERMISSION_GRANTED) {
-            note("SMS-Berechtigung fehlt")
+            note("SMS permission missing")
             return
         }
         try {
@@ -453,10 +453,10 @@ class MonitorService : Service() {
                     PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             })
             sms.sendMultipartTextMessage(number, null, parts, sent, null)
-            note("SMS an Kontakt ${idx + 1} gesendet (${parts.size} Teil(e))")
+            note("SMS to contact ${idx + 1} sent (${parts.size} part(s))")
         } catch (ex: Exception) {
             Log.e("AcciDetect", "SMS", ex)
-            note("SMS fehlgeschlagen: ${ex.message}")
+            note("SMS failed: ${ex.message}")
         }
     }
 
@@ -465,12 +465,12 @@ class MonitorService : Service() {
         val sms = if (Build.VERSION.SDK_INT >= 31) getSystemService(SmsManager::class.java) else @Suppress("DEPRECATION") SmsManager.getDefault()
         val name = settings.pilotName.ifBlank { "Pilot" }
         alarmedContacts.mapNotNull { contacts.getOrNull(it) }.forEach {
-            runCatching { sms.sendTextMessage(it, null, "AcciDetect TEST: Entwarnung, $name ist OK.", null, null) }
+            runCatching { sms.sendTextMessage(it, null, "AcciDetect TEST: all-clear, $name is OK.", null, null) }
         }
-        note("Entwarnungs-SMS an ${alarmedContacts.size} Kontakt(e)")
+        note("All-clear SMS to ${alarmedContacts.size} contact(s)")
     }
 
-    /** Rückmeldung des SMS-Versands: der letzte Teil ist raus → Alarm gilt als zugestellt. */
+    /** Feedback from sending the SMS: the last part has gone out → the alarm counts as delivered. */
     private val smsReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             val idx = intent.getIntExtra("kontakt", -1)
@@ -481,12 +481,12 @@ class MonitorService : Service() {
                     core?.onActionResult(ActionResult.AlarmDelivered(idx))
                 }
             } else {
-                note("SMS an Kontakt ${idx + 1} nicht gesendet (Code $resultCode)")
+                note("SMS to contact ${idx + 1} not sent (code $resultCode)")
             }
         }
     }
 
-    // --- Ton, Vibration, Benachrichtigungen ---------------------------------------------------
+    // --- Sound, vibration, notifications -----------------------------------------------------
 
     private fun startSiren() {
         if (player != null) return
@@ -521,8 +521,8 @@ class MonitorService : Service() {
 
     private fun createChannels() {
         val nm = notificationManager()
-        nm.createNotificationChannel(NotificationChannel(CH_MONITOR, "Überwachung", NotificationManager.IMPORTANCE_LOW))
-        nm.createNotificationChannel(NotificationChannel(CH_ALERT, "Rückfrage und Alarm", NotificationManager.IMPORTANCE_HIGH).apply {
+        nm.createNotificationChannel(NotificationChannel(CH_MONITOR, "Monitoring", NotificationManager.IMPORTANCE_LOW))
+        nm.createNotificationChannel(NotificationChannel(CH_ALERT, "Check-back and alarm", NotificationManager.IMPORTANCE_HIGH).apply {
             enableVibration(true)
             setBypassDnd(true)
             setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION),
@@ -542,8 +542,8 @@ class MonitorService : Service() {
     private fun startInForeground() {
         val n = Notification.Builder(this, CH_MONITOR)
             .setSmallIcon(android.R.drawable.ic_menu_mylocation)
-            .setContentTitle(if (simulation) "AcciDetect Test – Simulation" else "AcciDetect Test – Überwachung aktiv")
-            .setContentText("Tippen zum Öffnen")
+            .setContentTitle(if (simulation) "AcciDetect Test – simulation" else "AcciDetect Test – monitoring active")
+            .setContentText("Tap to open")
             .setContentIntent(openAppIntent())
             .setOngoing(true)
             .addAction(Notification.Action.Builder(null, "Beenden", actionIntent(ACTION_STOP, 10)).build())

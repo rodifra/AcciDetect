@@ -1,0 +1,133 @@
+# Installing and testing the Android test app
+
+The test app runs the AcciDetect core on an Android phone. It reads the phone's sensors, shows every decision of the core with its reasons and can send its state to a test tracking map. It exists to collect data and to check the core in practice.
+
+> **The test app is not a safety device.** Its thresholds are first guesses and have not been validated with flight data. Never rely on it to raise an alarm, and keep your usual safety equipment and procedures. See the [disclaimer](../DISCLAIMER.md).
+
+## 1. Requirements
+
+- An Android phone with Android 8.0 (API 26) or newer, GNSS and an accelerometer. A gyroscope and a barometer improve detection but are not required.
+- To build the app yourself: JDK 17 or newer (tested with Temurin 21) and the Android SDK (for example from Android Studio).
+
+## 2. Get the APK
+
+There is no Play Store release. Build the APK from the project folder:
+
+```bash
+./gradlew -p android-testapp :app:assembleDebug        # Windows: .\gradlew.bat -p android-testapp :app:assembleDebug
+```
+
+The APK is written to `android-testapp/app/build/outputs/apk/debug/app-debug.apk`. If you received the APK from someone in the project, check that it comes from a person you trust.
+
+If the project folder lives in OneDrive or a similar folder, locked files can break the build. Move the build output elsewhere: `./gradlew "-Paccidetect.buildRoot=C:/accidetect-build" …`
+
+## 3. Install it on the phone
+
+Either with a USB cable and developer mode switched on:
+
+```bash
+adb install -r android-testapp/app/build/outputs/apk/debug/app-debug.apk
+```
+
+Or copy the APK to the phone (cable, cloud storage, email) and open it in a file manager. Android asks once whether this app may install unknown apps; allow it for the file manager you use. Installing a new version over an old one keeps the settings.
+
+## 4. Permissions
+
+On the first start the app asks for:
+
+| Permission | Why | Required |
+|---|---|---|
+| Location (precise) | GNSS position, speed and altitude | yes |
+| Notifications (Android 13+) | check-back, alarm and the running monitoring | strongly recommended |
+| SMS | alarm SMS to the test contacts | only if you switch SMS on |
+
+**SMS on Android 13 and newer.** Android blocks the SMS permission for apps that were not installed from the Play Store, often without showing a dialog. The app then explains the steps:
+
+1. Tap "Open app info".
+2. Top right ⋮ → "Allow restricted settings" (on Samsung possibly under "Permissions"). If the entry is missing, tap "Permissions → SMS" once; then it appears.
+3. Then "Permissions → SMS → Allow".
+
+Without SMS the app still works; alarms then only appear in the tracking.
+
+**Battery optimisation.** Some manufacturers stop background apps aggressively. If monitoring stops during a flight, exempt the app from battery optimisation in the system settings (App info → Battery → Unrestricted).
+
+## 5. Settings
+
+| Field | Content |
+|---|---|
+| Name | Appears in the alarm SMS |
+| Phone number contact 1–3 | Test contacts, alerted one after another. Only use people who know about the test. |
+| Really send alarm SMS | Off by default. When off, alarms are only shown in the app and the tracking. SMS are marked as TEST. |
+| Discipline | Selects the discipline profile of the core (e.g. `GLEITSCHIRM` = paraglider) |
+| Tracker address | `https://accidetect.zagboom.ch/tracking` for the project's test tracking, or the address of your own tracker (see section 8) |
+| Token | Access token of the tracker. Ask the project for the token of the hosted tracker. |
+| Device name | Name under which the phone appears on the map (default `test-<model>`) |
+| Record raw data | Writes all sensor values as CSV for `tools-replay` |
+
+"Edit parameters" lists every parameter of the core with description, unit and default value. Empty fields keep the default. Changes apply from the next start of monitoring.
+
+Tap "Save settings" before you start.
+
+## 6. Test on the ground first
+
+Do the first tests at home, with tracking on and SMS off.
+
+1. Open the tracking page in a browser (for the hosted tracker: `https://accidetect.zagboom.ch/tracking/`), enter the token and select your device.
+2. In the app tap **"Simulation: impact"**. The app plays a synthetic flight through the whole chain: the flight runs at ten times speed, from the end of flight on in real time. Expected order:
+   - end of flight with impact detected, waiting time,
+   - check-back "Are you OK?" with countdown,
+   - siren at full volume,
+   - alarm to contact 1, then the next contacts.
+   Tap "I'm OK" at any stage to give the all-clear. "Contact confirmed (test)" simulates a contact who has answered.
+3. Tap **"Simulation: walking"**. After a normal landing the simulated pilot walks away; there must be no check-back.
+4. Then switch "Really send alarm SMS" on, enter your own number as contact 1 and repeat the impact simulation to check the SMS text and the link to the position.
+
+The siren uses the alarm volume. Warn the people around you before you test it.
+
+## 7. Test in flight
+
+1. Tap "Start monitoring" before take-off. A notification shows that monitoring is active.
+2. Fly as usual. The app follows take-off, flight and end of flight. After landing, walking away ends any suspicion; "End flight" stops the evaluation explicitly.
+3. If the app asks "Are you OK?" after a normal landing, answer with "I'm OK" and note the situation. Every false alarm helps to tune the parameters.
+4. Tap "Stop monitoring" at the end of the day.
+
+Without mobile coverage the app keeps the tracking data and sends it later. Data that has not been sent when monitoring stops is resent the next time the app is opened with network access.
+
+## 8. Analyse the data
+
+The app writes its files to `Android/data/org.accidetect.testapp/files/logs/` on the phone (reachable by USB or a file manager):
+
+- `<date>-<time>-raw.csv`: raw sensor data (if "Record raw data" is on)
+- `<date>-<time>-tracking.ndjson`: everything that was sent to the tracker
+
+Replay a flight with the core on a computer, optionally with other parameters:
+
+```bash
+./gradlew :tools-replay:run --args="path/to/flight-raw.csv"
+./gradlew :tools-replay:run --args="path/to/flight-raw.csv --params params/example-speedflying.params"
+```
+
+The output lists every event with its reasons, measured values and thresholds. If you want to share a recording with the project, see [CONTRIBUTING.md](../CONTRIBUTING.md). Recordings of real accidents are never published in the repository.
+
+## 9. Your own tracker (optional)
+
+Instead of the hosted tracker you can run the tracker on your computer, a Raspberry Pi or a small server:
+
+```bash
+./gradlew :tools-tracker:run --args="--port 8080 --token <secret>"
+```
+
+The web view is at `http://<address>:8080`. In the app enter `http://<address>:8080` as tracker address and the same token. For tests outside your home network the tracker must be reachable from the mobile network (public address, preferably with HTTPS). How the hosted PHP version is set up is described in [Website_Hosting.md](Website_Hosting.md).
+
+## 10. Testing without a phone
+
+The core and the tools also run without a phone:
+
+```bash
+./gradlew :core:jvmTest                                     # unit tests of the core
+./gradlew :tools-replay:run --args="--demo"                 # synthetic flight with impact
+./gradlew :tools-replay:run --args="--demo-walk --with-baro"
+./gradlew :tools-replay:run --args="--demo --tracking http://localhost:8080 --token <secret>"   # feed a local tracker
+```
+
+`--help` lists all options of the replay tool.

@@ -1,4 +1,4 @@
-"""Textes français du site. Les valeurs sont du HTML."""
+"""French texts of the website. Values are HTML."""
 
 T = {
     "title": "AcciDetect – détection d'accidents pour les applications de parapente",
@@ -72,8 +72,8 @@ T = {
     "tool3_p": "Rejoue des vols enregistrés avec d'autres paramètres. Mêmes données, même résultat, car le noyau n'utilise que l'horodatage des mesures.",
     "copy": "Copier",
     "cmds": """./gradlew :core:jvmTest                                  # tests du noyau
-./gradlew :tools-replay:run --args="--demo --mit-baro"   # démo dans le terminal
-./gradlew :tools-replay:run --args="--sensoren"          # aperçu des niveaux de capteurs
+./gradlew :tools-replay:run --args="--demo --with-baro"  # démo dans le terminal
+./gradlew :tools-replay:run --args="--sensors"           # aperçu des niveaux de capteurs
 ./gradlew :tools-tracker:run --args="--port 8080"        # suivi avec vue web
 ./gradlew -p android-testapp :app:assembleDebug          # application de test (SDK Android requis)""",
 

@@ -12,16 +12,15 @@ import kotlin.math.pow
 import kotlin.math.sin
 
 /**
- * Erzeugt künstliche Messreihen für Tests und Demos. Die Signale sind stark vereinfacht
- * (nur die Hochachse, Sinus-Muster) und ersetzen KEINE echten Flugaufzeichnungen.
+ * Generates artificial sample series for tests and demos. The signals are heavily simplified
+ * (vertical axis only, sine patterns) and do NOT replace real flight recordings.
  *
  * ```
- * val samples = SyntheticFlight().stillstand(5.0).flug(120.0).aufprall(8.0).stillstand(300.0).samples()
+ * val samples = SyntheticFlight().still(5.0).fly(120.0).impact(8.0).still(300.0).samples()
  * ```
  *
- * Mit den Schaltern lässt sich jede Sensorkombination nachbilden: [gyro] (Gyroskop vorhanden),
- * [baro] (Barometer mit 10 Hz), [doppler] (GNSS liefert die Vertikalgeschwindigkeit; Android
- * tut das nicht, iOS schon).
+ * The switches reproduce any sensor combination: [gyro] (gyroscope present), [baro] (barometer at
+ * 10 Hz), [doppler] (GNSS provides the vertical speed; Android does not, iOS does).
  */
 class SyntheticFlight(
     startMs: Long = 1_767_225_600_000L,
@@ -59,28 +58,28 @@ class SyntheticFlight(
         }
     }
 
-    /** Gerät liegt praktisch still (am Boden oder auf einem regungslosen Piloten). */
-    fun stillstand(seconds: Double) = apply {
+    /** Device lies practically still (on the ground or on a motionless pilot). */
+    fun still(seconds: Double) = apply {
         segment(seconds, 0.2, 0.0) { G + 0.05 * sin(it * 7.0) }
     }
 
-    /** Gleitflug mit leichter Turbulenz. */
-    fun flug(seconds: Double, speedMs: Double = 10.0, verticalMs: Double = -1.0) = apply {
+    /** Gliding flight with light turbulence. */
+    fun fly(seconds: Double, speedMs: Double = 10.0, verticalMs: Double = -1.0) = apply {
         segment(seconds, speedMs, verticalMs) { G + 0.8 * sin(2 * PI * 0.7 * it) }
     }
 
-    /** Gehen bzw. Rennen mit der angegebenen Schrittfrequenz. */
-    fun gehen(seconds: Double, cadenceHz: Double = 1.8, speedMs: Double = 1.2) = apply {
+    /** Walking or running at the given step frequency. */
+    fun walk(seconds: Double, cadenceHz: Double = 1.8, speedMs: Double = 1.2) = apply {
         segment(seconds, speedMs, 0.0) { G + 3.0 * sin(2 * PI * cadenceHz * it) }
     }
 
-    /** Langsames Pendeln, z. B. hängend im Baum. */
-    fun pendeln(seconds: Double, frequencyHz: Double = 0.4) = apply {
+    /** Slow swinging, e.g. hanging in a tree. */
+    fun swing(seconds: Double, frequencyHz: Double = 0.4) = apply {
         segment(seconds, 0.3, 0.0) { G + 3.0 * sin(2 * PI * frequencyHz * it) }
     }
 
-    /** Kurze Aufprallspitze (drei Messwerte) mit [peakG] g. */
-    fun aufprall(peakG: Double) = apply {
+    /** Short impact peak (three samples) of [peakG] g. */
+    fun impact(peakG: Double) = apply {
         segment(3.0 / imuHz, 0.5, -1.0) { peakG * G }
     }
 

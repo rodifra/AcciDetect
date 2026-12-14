@@ -8,32 +8,33 @@ import org.accidetect.core.capabilities.CapabilityReport
 enum class FlightPhase { BEREIT, FLUG, NACH_DEM_FLUG }
 
 /**
- * Verdachtsstufe nach dem Flugende. Sie bestimmt, wie lange der Kern auf Gehen, Rennen oder
- * Fliegen wartet, bevor er zurückfragt.
+ * Suspicion level after the end of flight. It determines how long the core waits for walking,
+ * running or flying before it checks back. (Enum values are German identifiers: LOW, NONE,
+ * ELEVATED, HIGH.)
  */
 enum class Suspicion { NIEDRIG, KEINE, ERHOEHT, HOCH }
 
-/** Eskalationsstufen gemäss Konzept Abschnitt 5. */
+/** Escalation levels according to the concept, section 5 (German identifiers: inactive, waiting, check-back, siren, alarm, all contacts, confirmed, done). */
 enum class EscalationState { INAKTIV, WARTEN, RUECKFRAGE, SIRENE, ALARM, ALLE_KONTAKTE, BESTAETIGT, ERLEDIGT }
 
 enum class ClearReason { GEHEN_ODER_RENNEN, FLIEGEN, PILOT_OK, FLUG_BEENDET }
 
-/** Wie eine Begründung auf den Verdacht wirkt. */
+/** How a reason affects the suspicion. */
 enum class Effect {
-    /** Ein Szenario hat angeschlagen und setzt die Grundstufe. */
+    /** A scenario has triggered and sets the base level. */
     BEGRUENDET,
 
-    /** Ein Verstärker hebt den Verdacht um eine Stufe. */
+    /** An amplifier raises the suspicion by one level. */
     VERSTAERKT,
 
-    /** Ein Abschwächer senkt den Verdacht um eine Stufe. */
+    /** An attenuator lowers the suspicion by one level. */
     ABGESCHWAECHT,
 
-    /** Reine Information, z. B. „Modul nicht ausgewertet, Barometer fehlt“. */
+    /** Information only, e.g. "module not evaluated, barometer missing". */
     HINWEIS,
 }
 
-/** Begründung in Klartext: welches Modul, welche Wirkung, welcher Messwert, welche Schwelle. */
+/** Plain-language reason: which module, which effect, which measured value, which threshold. */
 data class Reason(
     val scenarioId: String,
     val text: String,
@@ -49,25 +50,25 @@ data class Position(
 )
 
 /**
- * Ereignisse, die der Kern an die App meldet. Die App führt aus (Anzeige, Ton, Versand) und meldet
- * Ergebnisse über [org.accidetect.core.AcciDetect.onActionResult] zurück.
+ * Events the core reports to the app. The app executes them (display, sound, sending) and reports
+ * results back via [org.accidetect.core.AcciDetect.onActionResult].
  */
 sealed class DetectionEvent {
     abstract val tMs: Long
 
-    /** Die verfügbaren Datenquellen haben sich geändert; [report] sagt, was damit möglich ist. */
+    /** The available data sources have changed; [report] says what is possible with them. */
     data class SensorsChanged(
         override val tMs: Long,
         val sensors: Set<SensorKind>,
         val report: CapabilityReport,
     ) : DetectionEvent()
 
-    /** Flugphase hat gewechselt. */
+    /** The flight phase has changed. */
     data class PhaseChanged(override val tMs: Long, val phase: FlightPhase) : DetectionEvent()
 
     /**
-     * Flugende erkannt. [baseSuspicion] kommt aus den Szenarien, [suspicion] nach Verstärkern und
-     * Abschwächern. Bis [askAtMs] wartet der Kern auf Gehen, Rennen oder Fliegen (Stufe 2).
+     * End of flight detected. [baseSuspicion] comes from the scenarios, [suspicion] after amplifiers
+     * and attenuators. Until [askAtMs] the core waits for walking, running or flying (level 2).
      */
     data class FlightEnded(
         override val tMs: Long,
@@ -78,15 +79,15 @@ sealed class DetectionEvent {
         val askAtMs: Long,
     ) : DetectionEvent()
 
-    /** Stufe 3: Rückfrage „Alles OK?“ mit Vibration und Ton, Countdown bis [deadlineMs]. */
+    /** Level 3: check-back "Are you OK?" with vibration and sound, countdown until [deadlineMs]. */
     data class AskPilot(override val tMs: Long, val deadlineMs: Long, val reasons: List<Reason>) : DetectionEvent()
 
-    /** Stufe 4: schriller Alarm mit voller Lautstärke bis [deadlineMs]. */
+    /** Level 4: shrill alarm at full volume until [deadlineMs]. */
     data class Siren(override val tMs: Long, val deadlineMs: Long) : DetectionEvent()
 
     /**
-     * Stufe 5: Alarm an Kontakt [contactIndex] senden. `null` heisst: keine Kontakte hinterlegt,
-     * nur Rundruf-Kanäle (z. B. FANET) verwenden.
+     * Level 5: send the alarm to contact [contactIndex]. `null` means: no contacts entered, use
+     * broadcast channels only (e.g. FANET).
      */
     data class Alarm(
         override val tMs: Long,
@@ -95,18 +96,18 @@ sealed class DetectionEvent {
         val reasons: List<Reason>,
     ) : DetectionEvent()
 
-    /** Stufe 5a: Alarm mit Koordinaten ist angekommen. Sirene aus, Person beruhigen. */
+    /** Level 5a: the alarm with coordinates has arrived. Siren off, reassure the person. */
     data class AlarmDelivered(override val tMs: Long, val contactIndex: Int?) : DetectionEvent()
 
-    /** Ein Kontakt hat den Alarm bestätigt. Die Abfolge der Kontakte endet. */
+    /** A contact has confirmed the alarm. The contact sequence ends. */
     data class ContactAcknowledged(override val tMs: Long, val contactIndex: Int) : DetectionEvent()
 
-    /** Alle Kontakte wurden angegangen, keiner hat bestätigt. */
+    /** All contacts have been tried, none has confirmed. */
     data class AllContactsTried(override val tMs: Long) : DetectionEvent()
 
     /**
-     * Entwarnung mit Grund und Detail (z. B. „9 Schritte, 1.8 Hz“). Mit [revokeAlarm] = true muss die
-     * App bereits alarmierte Kontakte informieren.
+     * All-clear with reason and detail (e.g. "9 steps, 1.8 Hz"). With [revokeAlarm] = true the app
+     * must inform contacts that have already been alerted.
      */
     data class AllClear(
         override val tMs: Long,

@@ -6,7 +6,7 @@ package org.accidetect.core.params
 import org.accidetect.core.util.fmt
 import kotlin.math.roundToLong
 
-/** Ein einstellbarer Parameter mit Standardwert, Einheit und Beschreibung. */
+/** An adjustable parameter with default value, unit and description. */
 class Param internal constructor(
     val key: String,
     val default: Double,
@@ -15,9 +15,9 @@ class Param internal constructor(
 )
 
 /**
- * Alle Parameter des Kerns.
+ * All parameters of the core. The keys are German identifiers and part of the file format.
  *
- * ACHTUNG: Die Standardwerte sind erste Annahmen und noch NICHT mit Flugdaten validiert.
+ * WARNING: the default values are first assumptions and NOT yet validated with flight data.
  */
 object Params {
     private val list = mutableListOf<Param>()
@@ -25,81 +25,81 @@ object Params {
     private fun p(key: String, default: Double, unit: String, description: String): Param =
         Param(key, default, unit, description).also { list += it }
 
-    // --- Flugphase -------------------------------------------------------------------------
+    // --- Flight phase -------------------------------------------------------------------------
     val TAKEOFF_SPEED = p("flug.start.geschwindigkeit", 5.0, "m/s",
-        "Geschwindigkeit über Grund, ab der Bewegung als möglicher Flug gilt")
+        "Ground speed from which movement counts as a possible flight")
     val TAKEOFF_VERTICAL = p("flug.start.vertikal", 1.5, "m/s",
-        "Betrag der Vertikalgeschwindigkeit, ab der Bewegung als möglicher Flug gilt")
+        "Absolute vertical speed from which movement counts as a possible flight")
     val TAKEOFF_VERTICAL_COARSE = p("flug.start.vertikal_grob", 3.0, "m/s",
-        "Wie flug.start.vertikal, wenn die Vertikalgeschwindigkeit nur grob aus der GNSS-Höhe stammt")
+        "Like flug.start.vertikal, when the vertical speed is only a rough estimate from GNSS altitude")
     val TAKEOFF_CONFIRM = p("flug.start.dauer", 10.0, "s",
-        "So lange muss die Flugbewegung anhalten, bis ein Start erkannt wird")
+        "How long the flight movement must last before a launch is detected")
     val END_SPEED = p("flug.ende.geschwindigkeit", 2.0, "m/s",
-        "Unter dieser Geschwindigkeit über Grund gilt das Gerät als stillstehend")
+        "Below this ground speed the device counts as stationary")
     val END_VERTICAL = p("flug.ende.vertikal", 0.7, "m/s",
-        "Unter diesem Betrag der Vertikalgeschwindigkeit gilt das Gerät als stillstehend")
+        "Below this absolute vertical speed the device counts as stationary")
     val END_VERTICAL_COARSE = p("flug.ende.vertikal_grob", 2.0, "m/s",
-        "Wie flug.ende.vertikal, wenn die Vertikalgeschwindigkeit nur grob aus der GNSS-Höhe stammt")
+        "Like flug.ende.vertikal, when the vertical speed is only a rough estimate from GNSS altitude")
     val END_CONFIRM = p("flug.ende.dauer", 15.0, "s",
-        "So lange muss der Stillstand anhalten, bis ein Flugende erkannt wird")
+        "How long the standstill must last before an end of flight is detected")
 
-    // --- E1 Harter Aufprall ----------------------------------------------------------------
+    // --- E1 Hard impact ----------------------------------------------------------------------
     val IMPACT_G = p("e1.aufprall.schwelle", 6.0, "g",
-        "Beschleunigungsspitze, ab der ein Aufprall gezählt wird")
+        "Acceleration peak from which an impact is counted")
     val IMPACT_WINDOW_BEFORE = p("e1.aufprall.fenster_vorher", 10.0, "s",
-        "So lange vor dem Flugende wird eine Aufprallspitze berücksichtigt")
+        "How long before the end of flight an impact peak is taken into account")
 
-    // --- M1 Aufsetzverhalten (braucht Barometer) -------------------------------------------
+    // --- M1 Touchdown behaviour (needs barometer) ------------------------------------------
     val TOUCHDOWN_WINDOW = p("m1.fenster", 4.0, "s",
-        "Zeitraum vor dem Flugende, in dem das Sinken beim Aufsetzen gemessen wird")
+        "Period before the end of flight in which the descent at touchdown is measured")
     val TOUCHDOWN_HARD = p("m1.sinken.hart", 2.5, "m/s",
-        "Sinken beim Aufsetzen, ab dem kein Flare angenommen wird (Verstärker)")
+        "Descent at touchdown from which no flare is assumed (amplifier)")
     val TOUCHDOWN_SOFT = p("m1.sinken.sanft", 0.8, "m/s",
-        "Sinken beim Aufsetzen, unter dem ein sanftes Aufsetzen angenommen wird (Abschwächer)")
+        "Descent at touchdown below which a gentle touchdown is assumed (attenuator)")
 
-    // --- Entwarnung durch Gehen oder Rennen ------------------------------------------------
+    // --- All-clear by walking or running ---------------------------------------------------
     val STEP_PEAK = p("gehen.schritt.spitze", 2.0, "m/s²",
-        "Mindesthöhe einer Beschleunigungsspitze (ohne Schwerkraft), die als Schritt zählt")
+        "Minimum height of an acceleration peak (without gravity) that counts as a step")
     val STEP_MIN_INTERVAL = p("gehen.schritt.mindestabstand", 0.25, "s",
-        "Mindestabstand zwischen zwei Schritten")
+        "Minimum interval between two steps")
     val STEP_WINDOW = p("gehen.fenster", 8.0, "s",
-        "Zeitfenster, in dem die Schritte gezählt werden")
+        "Time window in which steps are counted")
     val STEP_MIN_COUNT = p("gehen.schritte.minimum", 8.0, "",
-        "So viele Schritte braucht es im Zeitfenster für eine Entwarnung")
+        "Number of steps needed in the time window for an all-clear")
     val CADENCE_MIN = p("gehen.frequenz.min", 1.2, "Hz",
-        "Tiefste Schrittfrequenz (darunter z. B. Pendeln im Baum)")
+        "Lowest step frequency (below that e.g. swinging in a tree)")
     val CADENCE_MAX = p("gehen.frequenz.max", 4.0, "Hz",
-        "Höchste Schrittfrequenz")
+        "Highest step frequency")
     val CADENCE_RUN = p("gehen.frequenz.rennen", 2.5, "Hz",
-        "Ab dieser Schrittfrequenz gilt die Bewegung als Rennen")
+        "From this step frequency the movement counts as running")
     val STEP_IRREGULARITY = p("gehen.unregelmaessigkeit.max", 0.35, "",
-        "Grösste erlaubte Streuung der Schrittabstände (Variationskoeffizient)")
+        "Largest allowed spread of step intervals (coefficient of variation)")
 
-    // --- Eskalation ------------------------------------------------------------------------
+    // --- Escalation ------------------------------------------------------------------------
     val WAIT_SUSPECTED = p("eskalation.wartezeit.verdacht", 20.0, "s",
-        "Wartezeit nach dem Flugende bis zur Rückfrage, wenn ein Verdacht besteht")
+        "Waiting time after the end of flight until the check-back when there is a suspicion")
     val WAIT_ELEVATED = p("eskalation.wartezeit.erhoeht", 120.0, "s",
-        "Wartezeit nach dem Flugende bis zur Rückfrage bei erhöhtem Verdacht")
+        "Waiting time after the end of flight until the check-back at elevated suspicion")
     val N1_TIMEOUT = p("n1.keine_fortbewegung", 300.0, "s",
-        "Wartezeit nach einem unauffälligen Flugende bis zur Rückfrage (Szenario N1)")
+        "Waiting time after an unremarkable end of flight until the check-back (scenario N1)")
     val N1_RELAXED = p("n1.keine_fortbewegung.niedrig", 600.0, "s",
-        "Wartezeit nach dem Flugende bis zur Rückfrage, wenn Abschwächer überwiegen")
+        "Waiting time after the end of flight until the check-back when attenuators prevail")
     val ASK_COUNTDOWN = p("eskalation.countdown", 60.0, "s",
-        "Dauer der Rückfrage bis zum Alarm an die Kontakte")
+        "Duration of the check-back until the alarm to the contacts")
     val SIREN_BEFORE_END = p("eskalation.sirene", 20.0, "s",
-        "So lange vor Ablauf des Countdowns ertönt die Sirene mit voller Lautstärke")
+        "How long before the countdown expires the siren sounds at full volume")
     val CONTACT_TIMEOUT = p("eskalation.kontakt.frist", 180.0, "s",
-        "So lange wartet der Kern pro Kontakt auf eine Bestätigung")
+        "How long the core waits per contact for a confirmation")
 
     val all: List<Param> get() = list.toList()
 }
 
 /**
- * Konkrete Parameterwerte: Standardwerte plus Abweichungen.
+ * Concrete parameter values: defaults plus overrides.
  *
- * Das Dateiformat ist bewusst einfach und für Menschen lesbar:
+ * The file format is deliberately simple and human-readable:
  * ```
- * # Kommentar
+ * # comment
  * e1.aufprall.schwelle = 5.5
  * ```
  */
@@ -109,7 +109,7 @@ class ParameterSet(overrides: Map<String, Double> = emptyMap()) {
     init {
         val known = Params.all.map { it.key }.toSet()
         val unknown = overrides.keys - known
-        require(unknown.isEmpty()) { "Unbekannte Parameter: ${unknown.joinToString()}" }
+        require(unknown.isEmpty()) { "Unknown parameters: ${unknown.joinToString()}" }
         values = overrides.toMap()
     }
 
@@ -117,9 +117,9 @@ class ParameterSet(overrides: Map<String, Double> = emptyMap()) {
 
     internal fun ms(param: Param): Long = (get(param) * 1000.0).roundToLong()
 
-    /** Alle Parameter mit aktuellem Wert, Einheit und Beschreibung, im Dateiformat. */
+    /** All parameters with current value, unit and description, in the file format. */
     fun describe(): String = Params.all.joinToString("\n") { p ->
-        val marker = if (values.containsKey(p.key)) "  # (angepasst)" else ""
+        val marker = if (values.containsKey(p.key)) "  # (changed)" else ""
         "# ${p.description}\n${p.key} = ${fmt(get(p), 2)}${if (p.unit.isNotEmpty()) "   # ${p.unit}" else ""}$marker\n"
     }
 
@@ -130,10 +130,10 @@ class ParameterSet(overrides: Map<String, Double> = emptyMap()) {
                 val line = raw.substringBefore('#').trim()
                 if (line.isEmpty()) return@forEachIndexed
                 val parts = line.split('=', limit = 2)
-                require(parts.size == 2) { "Zeile ${index + 1}: erwartet 'schluessel = wert'" }
+                require(parts.size == 2) { "Line ${index + 1}: expected 'key = value'" }
                 val valueText = parts[1].trim()
                 val value = valueText.toDoubleOrNull()
-                    ?: throw IllegalArgumentException("Zeile ${index + 1}: '$valueText' ist keine Zahl")
+                    ?: throw IllegalArgumentException("Line ${index + 1}: '$valueText' is not a number")
                 map[parts[0].trim()] = value
             }
             return ParameterSet(map)

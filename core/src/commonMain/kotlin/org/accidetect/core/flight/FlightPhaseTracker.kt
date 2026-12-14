@@ -10,14 +10,14 @@ import org.accidetect.core.params.Params
 import kotlin.math.abs
 
 /**
- * Erkennt Start und Flugende aus GNSS und Vertikalgeschwindigkeit.
+ * Detects launch and end of flight from GNSS and vertical speed.
  *
- * BEKANNTE GRENZEN dieser ersten Fassung (siehe Konzept):
- * - Soaring mit Gegenwind gleich der Eigengeschwindigkeit und ohne Steigen/Sinken sieht aus wie
- *   Stillstand. Abhilfe: Höhe über Grund aus dem Geländemodell (Landbarkeitskarte).
- * - Autofahrten können als Flug erkannt werden. Die App sollte die Überwachung erst starten,
- *   wenn sie selbst die Flugaufzeichnung startet.
- * - Bleiben GNSS-Daten aus, bleibt die Phase stehen (Grundsatz G8 noch nicht umgesetzt).
+ * KNOWN LIMITS of this first version (see concept):
+ * - Soaring with a headwind equal to the airspeed and without climb/sink looks like standstill.
+ *   Remedy: height above ground from the terrain model (landability map).
+ * - Car journeys can be detected as a flight. The app should only start monitoring when it starts
+ *   the flight recording itself.
+ * - If GNSS data stops arriving, the phase stays where it is (principle G8 not implemented yet).
  */
 internal class FlightPhaseTracker(private val p: ParameterSet) {
 

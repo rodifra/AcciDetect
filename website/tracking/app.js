@@ -1,14 +1,15 @@
-/* AcciDetect Test-Tracking – Web-App. Liest die JSON-Zeilen des Trackers und zeigt sie an. */
+/* AcciDetect test tracking – web app. Reads the tracker's JSON lines and displays them.
+ * The JSON keys and enum values are German identifiers of the tracking format. */
 'use strict';
 
 const STAGES = [
-  ['INAKTIV', '0 Beobachten'], ['WARTEN', '2 Warten'], ['RUECKFRAGE', '3 Rückfrage'], ['SIRENE', '4 Sirene'],
-  ['ALARM', '5 Alarm'], ['ALLE_KONTAKTE', '5 alle Kontakte'], ['BESTAETIGT', '6 Bestätigt'], ['ERLEDIGT', 'Entwarnt'],
+  ['INAKTIV', '0 Observe'], ['WARTEN', '2 Waiting'], ['RUECKFRAGE', '3 Check-back'], ['SIRENE', '4 Siren'],
+  ['ALARM', '5 Alarm'], ['ALLE_KONTAKTE', '5 all contacts'], ['BESTAETIGT', '6 Confirmed'], ['ERLEDIGT', 'All-clear'],
 ];
-const SENSORS = { GNSS: 'GNSS', BESCHLEUNIGUNG: 'Beschleunigung', GYROSKOP: 'Gyroskop', BAROMETER: 'Barometer', VERKEHR: 'Verkehr', KARTEN: 'Karten' };
-const STAND = { AKTIV: 'aktiv', EINGESCHRAENKT: 'eingeschränkt', FEHLT_SENSOR: 'Sensor fehlt', GEPLANT: 'geplant' };
+const SENSORS = { GNSS: 'GNSS', BESCHLEUNIGUNG: 'Accelerometer', GYROSKOP: 'Gyroscope', BAROMETER: 'Barometer', VERKEHR: 'Traffic', KARTEN: 'Maps' };
+const STAND = { AKTIV: 'active', EINGESCHRAENKT: 'limited', FEHLT_SENSOR: 'sensor missing', GEPLANT: 'planned' };
 const EFFECT = { BEGRUENDET: '●', VERSTAERKT: '▲', ABGESCHWAECHT: '▼', HINWEIS: 'i' };
-const EFFECT_TITLE = { BEGRUENDET: 'begründet den Verdacht', VERSTAERKT: 'verstärkt', ABGESCHWAECHT: 'schwächt ab', HINWEIS: 'Hinweis' };
+const EFFECT_TITLE = { BEGRUENDET: 'grounds the suspicion', VERSTAERKT: 'amplifies', ABGESCHWAECHT: 'attenuates', HINWEIS: 'note' };
 const EVENT_COLOR = {
   FlightEnded: '#c27a12', AskPilot: '#c27a12', Siren: '#d9661f', Alarm: '#b8322a', AllContactsTried: '#b8322a',
   AllClear: '#2f7d4f', AlarmDelivered: '#2f7d4f', ContactAcknowledged: '#2f7d4f', PhaseChanged: '#3b6ea8',
@@ -17,11 +18,11 @@ const EVENT_COLOR = {
 const $ = (id) => document.getElementById(id);
 let token = localStorage.getItem('accidetect-token') || '';
 let device = null;
-let records = new Map();   // seq -> Datensatz
+let records = new Map();   // seq -> record
 let lineCount = 0;
 let map, trackLine, posMarker, accuracyCircle, eventLayer;
 
-// --- Daten -----------------------------------------------------------------------------------
+// --- Data -------------------------------------------------------------------------------------
 
 async function api(path) {
   const res = await fetch(path, { headers: { Authorization: 'Bearer ' + token } });
@@ -38,10 +39,10 @@ async function loadDevices() {
   for (const d of list) {
     const o = document.createElement('option');
     o.value = d.geraet;
-    o.textContent = `${d.geraet} (${new Date(d.geaendert).toLocaleString('de-CH')})`;
+    o.textContent = `${d.geraet} (${new Date(d.geaendert).toLocaleString()})`;
     sel.appendChild(o);
   }
-  if (!list.length) { $('timeline').innerHTML = '<li class="empty">Noch keine Daten empfangen.</li>'; return; }
+  if (!list.length) { $('timeline').innerHTML = '<li class="empty">No data received yet.</li>'; return; }
   const pick = list.some((d) => d.geraet === current) ? current : list[0].geraet;
   sel.value = pick;
   if (pick !== device) selectDevice(pick);
@@ -59,8 +60,8 @@ function selectDevice(name) {
 
 let busy = null;
 function refresh(fit = false) {
-  // Abfragen nacheinander, damit keine Zeilen doppelt gezählt werden.
-  busy = (busy || Promise.resolve()).then(() => doRefresh(fit)).catch((e) => console.error('Aktualisierung', e));
+  // Requests one after another so that no lines are counted twice.
+  busy = (busy || Promise.resolve()).then(() => doRefresh(fit)).catch((e) => console.error('Refresh', e));
   return busy;
 }
 
@@ -77,15 +78,15 @@ async function doRefresh(fit) {
       const r = JSON.parse(line);
       const key = r.seq != null ? r.seq : 'x' + lineCount + Math.random();
       if (!records.has(key)) { records.set(key, r); added++; }
-    } catch (e) { console.warn('Ungültige Zeile', line); }
+    } catch (e) { console.warn('Invalid line', line); }
   }
   if (added || fit) render(fit);
 }
 
-// --- Darstellung -----------------------------------------------------------------------------
+// --- Display ---------------------------------------------------------------------------------
 
 function sorted() { return [...records.values()].sort((a, b) => a.t - b.t || a.seq - b.seq); }
-const fmtTime = (t) => new Date(t).toLocaleTimeString('de-CH');
+const fmtTime = (t) => new Date(t).toLocaleTimeString();
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 function render(fit) {
@@ -95,7 +96,7 @@ function render(fit) {
   const events = all.filter((r) => r.typ === 'ereignis');
   const last = statuses[statuses.length - 1];
 
-  // Spur und Position
+  // Track and position
   trackLine.setLatLngs(statuses.filter((r) => r.lat != null).map((r) => [r.lat, r.lon]));
   const lastPos = withPos[withPos.length - 1];
   if (lastPos) {
@@ -105,7 +106,7 @@ function render(fit) {
   }
   if (fit && trackLine.getLatLngs().length) map.fitBounds(trackLine.getBounds(), { padding: [30, 30], maxZoom: 16 });
 
-  // Ereignis-Marker: an der zuletzt bekannten Position vor dem Ereignis
+  // Event markers: at the last known position before the event
   eventLayer.clearLayers();
   let lp = null;
   for (const r of all) {
@@ -117,32 +118,32 @@ function render(fit) {
     }
   }
 
-  // Zustand
+  // State
   const state = last ? last.eskalation : 'INAKTIV';
   const idx = STAGES.findIndex(([k]) => k === state);
   $('stages').innerHTML = STAGES.map(([k, label], i) =>
     `<div class="${i === idx ? 'now s-' + k : i < idx && state !== 'ERLEDIGT' ? 'done' : ''}">${label}</div>`).join('');
   $('phase').textContent = last ? last.phase : '–';
-  $('lastSeen').textContent = last ? `${fmtTime(last.t)} (vor ${ago(last.t)})` : '–';
+  $('lastSeen').textContent = last ? `${fmtTime(last.t)} (${ago(last.t)} ago)` : '–';
   $('vario').textContent = last ? last.vario : '–';
   $('pos').textContent = lastPos ? `${lastPos.lat.toFixed(5)}, ${lastPos.lon.toFixed(5)} ±${Math.round(lastPos.genauigkeit)} m` +
     (lastPos.hoehe != null ? `, ${Math.round(lastPos.hoehe)} m` : '') : '–';
   const deadline = last && (last.frist || last.rueckfrage);
-  $('deadline').textContent = deadline ? `${last.frist ? 'Alarm' : 'Rückfrage'} um ${fmtTime(deadline)}` : '–';
+  $('deadline').textContent = deadline ? `${last.frist ? 'Alarm' : 'Check-back'} at ${fmtTime(deadline)}` : '–';
 
-  // Sensoren
+  // Sensors
   const sensorEvent = [...events].reverse().find((r) => r.art === 'SensorsChanged');
   const active = new Set((last && last.sensoren) || (sensorEvent && sensorEvent.sensoren) || []);
   $('sensors').innerHTML = Object.entries(SENSORS)
     .map(([k, label]) => `<span class="chip ${active.has(k) ? 'on' : 'off'}">${label}</span>`).join('');
   $('capSummary').textContent = sensorEvent ? sensorEvent.faehigkeiten : '';
   const mods = sensorEvent ? sensorEvent.module : [];
-  $('modCount').textContent = mods.length ? `${mods.filter((m) => m.stand === 'AKTIV' || m.stand === 'EINGESCHRAENKT').length} aktiv, ` +
-    `${mods.filter((m) => m.stand === 'FEHLT_SENSOR').length} ohne Sensor, ${mods.filter((m) => m.stand === 'GEPLANT').length} geplant` : '';
+  $('modCount').textContent = mods.length ? `${mods.filter((m) => m.stand === 'AKTIV' || m.stand === 'EINGESCHRAENKT').length} active, ` +
+    `${mods.filter((m) => m.stand === 'FEHLT_SENSOR').length} without sensor, ${mods.filter((m) => m.stand === 'GEPLANT').length} planned` : '';
   $('modules').innerHTML = mods.map((m) =>
     `<tr><td><span class="rid">${esc(m.id)}</span>${esc(m.name)}</td><td class="st st-${m.stand}">${STAND[m.stand] || m.stand}</td></tr>`).join('');
 
-  // Verlauf (neueste oben). Wechsel der Eskalationsstufe aus Statusmeldungen werden mitgezeigt.
+  // History (newest first). Changes of the escalation level from status messages are shown too.
   const showStatus = $('showStatus').checked;
   const items = [];
   let prevState = null;
@@ -153,17 +154,17 @@ function render(fit) {
       prevState = r.eskalation;
     } else items.push(r);
   }
-  $('count').textContent = `${events.length} Ereignisse, ${statuses.length} Statusmeldungen`;
-  $('timeline').innerHTML = items.reverse().map(item).join('') || '<li class="empty">Keine Einträge.</li>';
+  $('count').textContent = `${events.length} events, ${statuses.length} status messages`;
+  $('timeline').innerHTML = items.reverse().map(item).join('') || '<li class="empty">No entries.</li>';
 }
 
 function item(r) {
   const attrs = r.lat != null ? ` data-lat="${r.lat}" data-lon="${r.lon}"` : '';
   if (r.typ === 'status') {
-    return `<li class="k-status"${attrs}><span class="t">${fmtTime(r.t)}</span>${esc(r.phase)} · ${esc(r.eskalation)} · ${(r.sensoren || []).length} Sensoren</li>`;
+    return `<li class="k-status"${attrs}><span class="t">${fmtTime(r.t)}</span>${esc(r.phase)} · ${esc(r.eskalation)} · ${(r.sensoren || []).length} sensors</li>`;
   }
   if (r.typ === 'stufe') {
-    return `<li class="k-status"${attrs}><span class="t">${fmtTime(r.t)}</span>Stufe laut Status: ${esc(r.eskalation)}</li>`;
+    return `<li class="k-status"${attrs}><span class="t">${fmtTime(r.t)}</span>Level according to status: ${esc(r.eskalation)}</li>`;
   }
   if (r.typ === 'notiz') {
     return `<li class="k-notiz"><span class="t">${fmtTime(r.t)}</span>App: ${esc(r.text)}</li>`;
@@ -179,7 +180,7 @@ function ago(t) {
   return s < 90 ? `${s} s` : s < 5400 ? `${Math.round(s / 60)} min` : `${Math.round(s / 3600)} h`;
 }
 
-// --- Bedienung -------------------------------------------------------------------------------
+// --- Controls --------------------------------------------------------------------------------
 
 function askToken() {
   $('tokenInput').value = token;

@@ -12,11 +12,11 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
 /**
- * Sammelt JSON-Zeilen und sendet sie alle paar Sekunden an tools-tracker. Ohne Netz (Berge!)
- * bleiben die Zeilen in der Warteschlange und werden später gesendet. Was beim Beenden noch nicht
- * gesendet ist, landet in [pendingDir] und wird beim nächsten Start oder per [sendPending]
- * nachgesendet, sobald der Tracker erreichbar ist (z. B. im WLAN zu Hause). Zusätzlich wird
- * alles in [archive] geschrieben, damit nichts verloren geht.
+ * Collects JSON lines and sends them to the tracker every few seconds. Without network (mountains!)
+ * the lines stay in the queue and are sent later. Whatever has not been sent when stopping ends up
+ * in [pendingDir] and is resent at the next start or via [sendPending] as soon as the tracker is
+ * reachable (e.g. on Wi-Fi at home). In addition everything is written to [archive] so nothing is
+ * lost.
  */
 class TrackingUploader(
     private val baseUrl: String,
@@ -57,7 +57,7 @@ class TrackingUploader(
         savePending()
     }
 
-    /** Nachsenden ohne laufende Überwachung. Blockiert, also nicht im UI-Thread aufrufen. */
+    /** Resend without running monitoring. Blocks, so do not call it on the UI thread. */
     fun sendPending(): String {
         loadPending()
         val before = queueSize()
@@ -65,7 +65,7 @@ class TrackingUploader(
         while (queueSize() > 0 && flush()) Unit
         savePending()
         val left = queueSize()
-        return if (left == 0) "$before nachgesendete Tracking-Zeilen" else "Tracking: $left Zeilen warten weiter ($lastResult)"
+        return if (left == 0) "$before tracking lines resent" else "Tracking: $left lines still waiting ($lastResult)"
     }
 
     private fun pendingFile(): File? =
@@ -80,7 +80,7 @@ class TrackingUploader(
             val old = f.readLines().filter { it.isNotBlank() }
             queue.addAll(0, old)
             f.delete()
-        }.onFailure { Log.w("AcciDetect", "Ausstehende Tracking-Daten", it) }
+        }.onFailure { Log.w("AcciDetect", "Pending tracking data", it) }
     }
 
     @Synchronized
@@ -91,10 +91,10 @@ class TrackingUploader(
             f.parentFile?.mkdirs()
             f.appendText(queue.joinToString("\n", postfix = "\n"))
             queue.clear()
-        }.onFailure { Log.w("AcciDetect", "Ausstehende Tracking-Daten", it) }
+        }.onFailure { Log.w("AcciDetect", "Pending tracking data", it) }
     }
 
-    /** true, wenn ein Paket angekommen ist. */
+    /** true if a batch has arrived. */
     private fun flush(): Boolean {
         if (!enabled) return false
         val batch = synchronized(this) { queue.take(BATCH).toList() }
@@ -112,12 +112,12 @@ class TrackingUploader(
             val code = conn.responseCode
             if (code == 200) {
                 synchronized(this) { queue.subList(0, minOf(batch.size, queue.size)).clear() }
-                lastResult = "${batch.size} Zeilen gesendet"
+                lastResult = "${batch.size} lines sent"
                 return true
             }
-            lastResult = "Fehler $code"
+            lastResult = "Error $code"
         } catch (e: Exception) {
-            lastResult = "kein Netz (${queueSize()} wartend)"
+            lastResult = "no network (${queueSize()} waiting)"
             Log.w("AcciDetect", "Tracking", e)
         } finally {
             conn.disconnect()

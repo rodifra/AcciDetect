@@ -12,9 +12,9 @@ import org.accidetect.core.model.Tick
 import org.accidetect.core.model.TrafficSample
 
 /**
- * Erkennt laufend, welche Datenquellen tatsächlich Daten liefern (Grundsatz G8: fehlende Daten
- * sind auch eine Information). Eine Quelle gilt als verfügbar, solange ihr letzter Messwert
- * jünger ist als ihre Frist.
+ * Continuously detects which data sources actually deliver data (principle G8: missing data is
+ * information too). A source counts as available as long as its last sample is more recent than
+ * its timeout.
  */
 internal class SensorMonitor {
     private val lastSeen = mutableMapOf<SensorKind, Long>()
@@ -38,9 +38,9 @@ internal class SensorMonitor {
         }
     }
 
-    /** Aktualisiert [available]; true, wenn sich etwas geändert hat. */
+    /** Updates [available]; true if something has changed. */
     fun update(nowMs: Long): Boolean {
-        // Anlaufzeit: die Quellen liefern ihre ersten Werte nicht gleichzeitig.
+        // Warm-up time: the sources do not deliver their first values at the same time.
         val first = firstSampleMs ?: return false
         if (nowMs - first < WARMUP_MS) return false
         val current = buildSet {

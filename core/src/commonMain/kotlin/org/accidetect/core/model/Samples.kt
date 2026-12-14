@@ -4,17 +4,17 @@
 package org.accidetect.core.model
 
 /**
- * Ein Messwert, den die App an den Kern übergibt.
+ * A sample the app passes to the core.
  *
- * Alle Zeitstempel sind Millisekunden (Unix-Zeit). Der Kern arbeitet ausschliesslich mit diesen
- * Zeitstempeln und nie mit der Uhr des Geräts. Dadurch lässt sich jeder aufgezeichnete Flug
- * exakt gleich nachspielen.
+ * All timestamps are milliseconds (Unix time). The core works exclusively with these timestamps
+ * and never with the device clock. This means every recorded flight can be replayed exactly the
+ * same way.
  */
 sealed interface Sample {
     val tMs: Long
 }
 
-/** Beschleunigung in m/s² inklusive Schwerkraft; Drehrate in rad/s (optional). */
+/** Acceleration in m/s² including gravity; turn rate in rad/s (optional). */
 data class ImuSample(
     override val tMs: Long,
     val ax: Double,
@@ -25,7 +25,7 @@ data class ImuSample(
     val gz: Double? = null,
 ) : Sample
 
-/** GNSS-Position. [verticalSpeedMs] ist positiv beim Steigen (Doppler, falls verfügbar). */
+/** GNSS position. [verticalSpeedMs] is positive when climbing (Doppler, if available). */
 data class GnssSample(
     override val tMs: Long,
     val lat: Double,
@@ -36,13 +36,13 @@ data class GnssSample(
     val horizontalAccuracyM: Double,
 ) : Sample
 
-/** Luftdruck vom Barometer des Handys oder eines angeschlossenen Varios. Optional. */
+/** Air pressure from the phone's barometer or a connected vario. Optional. */
 data class BaroSample(
     override val tMs: Long,
     val pressureHpa: Double,
 ) : Sample
 
-/** Ein anderes Fluggerät (FLARM, FANET, OGN, ADS-L). Noch nicht ausgewertet (Szenario F4 geplant). */
+/** Another aircraft (FLARM, FANET, OGN, ADS-L). Not evaluated yet (scenario F4 planned). */
 data class TrafficSample(
     override val tMs: Long,
     val id: String,
@@ -54,7 +54,7 @@ data class TrafficSample(
 
 enum class TrafficSource { FLARM, FANET, OGN, ADSL, ANDERE }
 
-/** Reiner Zeittakt ohne Messwert, damit Fristen auch ohne neue Daten ablaufen. */
+/** A pure clock tick without a measurement, so deadlines expire even without new data. */
 data class Tick(
     override val tMs: Long,
 ) : Sample

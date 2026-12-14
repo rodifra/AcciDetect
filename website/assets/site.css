@@ -1,4 +1,4 @@
-/* Schriften lokal (SIL Open Font License 1.1, siehe ../fonts/OFL-*.txt) */
+/* Local fonts (SIL Open Font License 1.1, see ../fonts/OFL-*.txt) */
 @font-face{font-family:"Instrument Sans";font-style:normal;font-weight:400 700;font-display:swap;src:url(../fonts/instrument-sans-latin.woff2) format("woff2")}
 @font-face{font-family:"Sofia Sans Condensed";font-style:normal;font-weight:700 800;font-display:swap;src:url(../fonts/sofia-sans-condensed-latin.woff2) format("woff2")}
 :root{color-scheme:light dark;
@@ -112,5 +112,5 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 32px;justify-content:space-bet
 .reasons .tool{border-top:4px solid var(--red)}
 .reasons .tool p{font-size:16px}
 .closing{margin-top:26px;font-size:18px;max-width:72ch}
-/* Datenschutz nur zeigen, wenn per Link (#datenschutz) aufgerufen */
+/* Only show the privacy section when opened via its link (#datenschutz) */
 #datenschutz{display:none}#datenschutz:target{display:block}

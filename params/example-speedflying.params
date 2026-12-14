@@ -1,0 +1,14 @@
+# Example of a parameter profile (speedflying).
+# WARNING: placeholder values to illustrate the format, NOT validated.
+# Parameters not listed keep their default value.
+# All parameters with description:  accidetect-replay --params-list
+# (Parameter keys are German identifiers and stay as they are.)
+
+# Higher speeds: only detect launch from a higher speed
+flug.start.geschwindigkeit = 8.0
+
+# Speedflying landings are harder: higher impact threshold
+e1.aufprall.schwelle = 7.5
+
+# After landing often skiing instead of walking (own pattern to follow): keep the time until the check-back shorter
+n1.keine_fortbewegung = 180

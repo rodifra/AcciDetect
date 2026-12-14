@@ -10,7 +10,7 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
-    <!-- Nur für die Test-App (kein Play-Store-Vertrieb): Alarm-SMS an Testkontakte. -->
+    <!-- Test app only (no Play Store distribution): alarm SMS to test contacts. -->
     <uses-permission android:name="android.permission.SEND_SMS" />
 
     <uses-feature android:name="android.hardware.telephony" android:required="false" />
@@ -40,7 +40,7 @@
         <activity
             android:name=".ParamsActivity"
             android:exported="false"
-            android:label="Parameter" />
+            android:label="Parameters" />
 
         <service
             android:name=".MonitorService"

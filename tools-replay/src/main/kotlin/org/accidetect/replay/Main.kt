@@ -22,23 +22,26 @@ import java.net.http.HttpResponse
 import java.util.Locale
 
 private const val USAGE = """
-AcciDetect Replay – spielt einen aufgezeichneten Flug ab und zeigt, was der Kern erkennt.
+AcciDetect Replay – plays back a recorded flight and shows what the core detects.
 
-Verwendung:
-  accidetect-replay <log.csv> [--params datei] [--kontakte n]
-  accidetect-replay --demo [--params datei] [--kontakte n]   Synthetischer Flug mit hartem Aufprall
-  accidetect-replay --demo-gehen [...]                         Synthetischer Flug, normale Landung, Weggehen
-  accidetect-replay --demo-csv <ziel.csv>                      Demo-Log als CSV schreiben (zeigt das Format)
-  accidetect-replay --szenarien                                Bausteine mit Umsetzungsstand und Sensorbedarf
-  accidetect-replay --sensoren                                 Übersicht: was ist mit welchen Sensoren möglich
-  accidetect-replay --parameter [--params datei]               Alle Parameter mit Werten und Beschreibung
+Usage:
+  accidetect-replay <log.csv> [--params file] [--contacts n]
+  accidetect-replay --demo [--params file] [--contacts n]    Synthetic flight with a hard impact
+  accidetect-replay --demo-walk [...]                          Synthetic flight, normal landing, walking away
+  accidetect-replay --demo-csv <target.csv>                    Write the demo log as CSV (shows the format)
+  accidetect-replay --scenarios                                Modules with implementation status and sensor needs
+  accidetect-replay --sensors                                  Overview: what is possible with which sensors
+  accidetect-replay --params-list [--params file]              All parameters with values and description
 
-Sensoren der Demo nachbilden:  --ohne-gyro  --mit-baro  --ohne-doppler
-An das Test-Tracking senden:   --tracking <url> --token <token> [--geraet name]
+Simulate demo sensors:     --no-gyro  --with-baro  --no-doppler
+Send to the test tracking: --tracking <url> --token <token> [--device name]
+
+The former German options (--kontakte, --demo-gehen, --szenarien, --sensoren, --parameter,
+--ohne-gyro, --mit-baro, --ohne-doppler, --geraet, --hilfe) still work.
 """
 
 fun main(args: Array<String>) {
-    if (args.isEmpty() || "--hilfe" in args || "-h" in args) {
+    if (args.isEmpty() || "--help" in args || "--hilfe" in args || "-h" in args) {
         println(USAGE.trimIndent())
         return
     }
@@ -62,19 +65,19 @@ fun main(args: Array<String>) {
     while (i < args.size) {
         when (val arg = args[i]) {
             "--params" -> params = ParameterSet.parse(File(args[++i]).readText())
-            "--kontakte" -> contacts = args[++i].toInt()
+            "--contacts", "--kontakte" -> contacts = args[++i].toInt()
             "--demo" -> demo = true
-            "--demo-gehen" -> { demo = true; walkDemo = true }
+            "--demo-walk", "--demo-gehen" -> { demo = true; walkDemo = true }
             "--demo-csv" -> demoCsv = args[++i]
-            "--szenarien" -> { printCatalog(); return }
-            "--sensoren" -> { println(ModuleCatalog.matrixMarkdown()); return }
-            "--ohne-gyro" -> gyro = false
-            "--mit-baro" -> baro = true
-            "--ohne-doppler" -> doppler = false
+            "--scenarios", "--szenarien" -> { printCatalog(); return }
+            "--sensors", "--sensoren" -> { println(ModuleCatalog.matrixMarkdown()); return }
+            "--no-gyro", "--ohne-gyro" -> gyro = false
+            "--with-baro", "--mit-baro" -> baro = true
+            "--no-doppler", "--ohne-doppler" -> doppler = false
             "--tracking" -> trackingUrl = args[++i]
             "--token" -> token = args[++i]
-            "--geraet" -> device = args[++i]
-            "--parameter" -> showParams = true
+            "--device", "--geraet" -> device = args[++i]
+            "--params-list", "--parameter" -> showParams = true
             else -> logFile = arg
         }
         i++
@@ -88,7 +91,7 @@ fun main(args: Array<String>) {
     trackingUrl?.let { tracking = Tracking(it, token, device) }
     demoCsv?.let {
         File(it).writeText(LogFormat.write(demoFlight()))
-        println("Demo-Log geschrieben: $it")
+        println("Demo log written: $it")
         return
     }
 
@@ -103,23 +106,23 @@ fun main(args: Array<String>) {
 
 private fun demoSamples(gyro: Boolean, baro: Boolean, doppler: Boolean) =
     SyntheticFlight(gyro = gyro, baro = baro, doppler = doppler)
-        .stillstand(5.0).flug(180.0).aufprall(8.0).stillstand(500.0).samples()
+        .still(5.0).fly(180.0).impact(8.0).still(500.0).samples()
 
 private fun walkSamples(gyro: Boolean, baro: Boolean, doppler: Boolean) =
     SyntheticFlight(gyro = gyro, baro = baro, doppler = doppler)
-        .stillstand(5.0).flug(180.0).flug(15.0, verticalMs = -0.5).stillstand(40.0).gehen(60.0).stillstand(30.0).samples()
+        .still(5.0).fly(180.0).fly(15.0, verticalMs = -0.5).still(40.0).walk(60.0).still(30.0).samples()
 
 private fun printCatalog() {
-    println("ID  Art                     Stand       braucht")
+    println("ID  Kind                    Status      requires")
     ModuleCatalog.all.forEach {
         val needs = it.requires.joinToString { s -> s.label }.ifEmpty { "–" }
-        println("%-3s %-23s %-11s %s".format(it.id, it.kind.label, if (it.implemented) "umgesetzt" else "geplant", needs))
+        println("%-3s %-23s %-11s %s".format(it.id, it.kind.label, if (it.implemented) "implemented" else "planned", needs))
         println("    ${it.name}: ${it.summary}")
-        it.improvedBy.forEach { (k, v) -> println("    besser mit ${k.label}: $v") }
+        it.improvedBy.forEach { (k, v) -> println("    better with ${k.label}: $v") }
     }
 }
 
-/** Sendet Ereignisse und Status als JSON-Zeilen an tools-tracker (für Tests der Web-App ohne Handy). */
+/** Sends events and status as JSON lines to tools-tracker (for testing the web app without a phone). */
 class Tracking(private val url: String, private val token: String, val device: String) {
     private val lines = mutableListOf<String>()
     private var seq = 0L
@@ -133,14 +136,14 @@ class Tracking(private val url: String, private val token: String, val device: S
             .POST(HttpRequest.BodyPublishers.ofString(lines.joinToString("\n", postfix = "\n")))
             .build()
         val response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString())
-        println("\nTracking: ${lines.size} Zeilen gesendet, Antwort ${response.statusCode()} ${response.body()}")
+        println("\nTracking: ${lines.size} lines sent, response ${response.statusCode()} ${response.body()}")
         lines.clear()
     }
 }
 
 fun replay(entries: List<LogEntry>, params: ParameterSet, contacts: Int, tracking: Tracking? = null) {
-    val start = entries.firstOrNull()?.tMs ?: run { println("Log ist leer."); return }
-    println("Replay mit $contacts Kontakt(en), ${entries.size} Einträgen\n")
+    val start = entries.firstOrNull()?.tMs ?: run { println("Log is empty."); return }
+    println("Replay with $contacts contact(s), ${entries.size} entries\n")
 
     val detector = AcciDetect(PilotProfile(Discipline.GLEITSCHIRM, contactCount = contacts), params) { event ->
         println(render(event, start))
@@ -185,7 +188,7 @@ private fun effect(r: Reason) = when (r.effect) {
 
 private fun render(e: DetectionEvent, start: Long): String {
     val text = when (e) {
-        is DetectionEvent.SensorsChanged -> "Datenquellen: ${e.report.summary()}" +
+        is DetectionEvent.SensorsChanged -> "Data sources: ${e.report.summary()}" +
             e.report.modules.filter { it.availability == Availability.EINGESCHRAENKT || it.availability == Availability.FEHLT_SENSOR }
                 .joinToString("") { m ->
                     "\n            · [${m.module.id}] ${m.availability.label}: " +
@@ -193,20 +196,20 @@ private fun render(e: DetectionEvent, start: Long): String {
                 }
         is DetectionEvent.PhaseChanged -> "Phase: ${e.phase}"
         is DetectionEvent.FlightEnded ->
-            "Flugende erkannt (Flugende ${clock(e.flightEndMs - start)}), Verdacht ${e.suspicion}" +
-                (if (e.baseSuspicion != e.suspicion) " (Grundstufe ${e.baseSuspicion})" else "") +
-                ", Rückfrage um ${clock(e.askAtMs - start)}" + reasons(e.reasons)
-        is DetectionEvent.AskPilot -> "RÜCKFRAGE „Alles OK?“ – Frist bis ${clock(e.deadlineMs - start)}" + reasons(e.reasons)
-        is DetectionEvent.Siren -> "SIRENE mit voller Lautstärke bis ${clock(e.deadlineMs - start)}"
+            "End of flight detected (end of flight ${clock(e.flightEndMs - start)}), suspicion ${e.suspicion}" +
+                (if (e.baseSuspicion != e.suspicion) " (base level ${e.baseSuspicion})" else "") +
+                ", check-back at ${clock(e.askAtMs - start)}" + reasons(e.reasons)
+        is DetectionEvent.AskPilot -> "CHECK-BACK \"Are you OK?\" – deadline ${clock(e.deadlineMs - start)}" + reasons(e.reasons)
+        is DetectionEvent.Siren -> "SIREN at full volume until ${clock(e.deadlineMs - start)}"
         is DetectionEvent.Alarm -> {
-            val target = e.contactIndex?.let { "Kontakt ${it + 1}" } ?: "Rundruf-Kanäle (keine Kontakte hinterlegt)"
-            val pos = e.position?.let { String.format(Locale.ROOT, " – Position %.5f, %.5f (±%.0f m)", it.lat, it.lon, it.accuracyM) } ?: " – keine Position"
-            "ALARM an $target$pos"
+            val target = e.contactIndex?.let { "contact ${it + 1}" } ?: "broadcast channels (no contacts entered)"
+            val pos = e.position?.let { String.format(Locale.ROOT, " – position %.5f, %.5f (±%.0f m)", it.lat, it.lon, it.accuracyM) } ?: " – no position"
+            "ALARM to $target$pos"
         }
-        is DetectionEvent.AlarmDelivered -> "Alarm zugestellt – Sirene aus, Person beruhigen: „Alarm ist ausgelöst, Hilfe ist informiert.“"
-        is DetectionEvent.ContactAcknowledged -> "Kontakt ${e.contactIndex + 1} hat bestätigt"
-        is DetectionEvent.AllContactsTried -> "Alle Kontakte angegangen, keine Bestätigung"
-        is DetectionEvent.AllClear -> "ENTWARNUNG: ${e.reason} – ${e.detail}" + if (e.revokeAlarm) " (Alarm widerrufen)" else ""
+        is DetectionEvent.AlarmDelivered -> "Alarm delivered – siren off, reassure the person: \"An alarm has been raised, help has been informed.\""
+        is DetectionEvent.ContactAcknowledged -> "Contact ${e.contactIndex + 1} has confirmed"
+        is DetectionEvent.AllContactsTried -> "All contacts tried, no confirmation"
+        is DetectionEvent.AllClear -> "ALL-CLEAR: ${e.reason} – ${e.detail}" + if (e.revokeAlarm) " (alarm revoked)" else ""
     }
     return "${clock(e.tMs - start)}  $text"
 }

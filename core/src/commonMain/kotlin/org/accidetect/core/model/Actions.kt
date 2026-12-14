@@ -3,23 +3,23 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 package org.accidetect.core.model
 
-/** Eingaben des Piloten in der App. */
+/** The pilot's input in the app. */
 sealed interface UserAction {
-    /** „Alles OK“ während Rückfrage, Sirene oder nach einem Alarm (dann Widerruf). */
+    /** "I'm OK" during check-back, siren or after an alarm (then a revocation). */
     data object ImOk : UserAction
 
-    /** Pilot fordert selbst Hilfe an: sofortiger Alarm. */
+    /** The pilot asks for help themselves: immediate alarm. */
     data object NeedHelp : UserAction
 
-    /** Pilot beendet den Flug in der App (Track stoppen): beendet die Überwachung. */
+    /** The pilot ends the flight in the app (stops the track): ends monitoring. */
     data object EndFlight : UserAction
 }
 
-/** Rückmeldungen der App zu ausgeführten Aktionen. */
+/** The app's feedback on executed actions. */
 sealed interface ActionResult {
-    /** Der Alarm mit Koordinaten ist nachweislich zugestellt. */
+    /** The alarm with coordinates has demonstrably been delivered. */
     data class AlarmDelivered(val contactIndex: Int?) : ActionResult
 
-    /** Der Kontakt hat den Alarm bestätigt (nur bei Kanälen, die Bestätigungen kennen). */
+    /** The contact has confirmed the alarm (only for channels that support confirmations). */
     data class ContactAcknowledged(val contactIndex: Int) : ActionResult
 }

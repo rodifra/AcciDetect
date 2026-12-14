@@ -14,9 +14,9 @@ import org.accidetect.core.params.Params
 import org.accidetect.core.scenarios.reasonN1
 
 /**
- * Zustandsautomat der Eskalationsstufen (Konzept Abschnitt 5):
- * Wartezeit → Rückfrage → Sirene → Alarm an Kontakte nacheinander → (bestätigt | alle angegangen).
- * Entwarnung ist jederzeit möglich. Alle Zeiten kommen aus den Zeitstempeln der Messwerte.
+ * State machine of the escalation levels (concept section 5):
+ * waiting → check-back → siren → alarm to contacts one after another → (confirmed | all tried).
+ * An all-clear is possible at any time. All times come from the timestamps of the samples.
  */
 internal class Escalation(
     private val p: ParameterSet,
@@ -42,7 +42,7 @@ internal class Escalation(
     private val beforeAlarm get() = state == State.WARTEN || state == State.RUECKFRAGE || state == State.SIRENE
     private val alarmRaised get() = state == State.ALARM || state == State.ALLE_KONTAKTE || state == State.BESTAETIGT
 
-    /** True, solange für den aktuellen Flug noch überwacht bzw. eskaliert wird. */
+    /** True as long as the current flight is still being monitored or escalated. */
     val isMonitoring: Boolean get() = beforeAlarm || alarmRaised
 
     fun reset() {
@@ -123,22 +123,22 @@ internal class Escalation(
         }
     }
 
-    // --- Eingaben -----------------------------------------------------------------------------
+    // --- Input ---------------------------------------------------------------------------------
 
     fun pilotOk(now: Long) {
-        if (isMonitoring) clear(now, ClearReason.PILOT_OK, "Pilot hat „Alles OK“ bestätigt")
+        if (isMonitoring) clear(now, ClearReason.PILOT_OK, "Pilot confirmed \"I'm OK\"")
     }
 
     fun needHelp(now: Long, position: Position?) {
         if (alarmRaised) return
         if (position != null) this.position = position
         val previous = if (beforeAlarm) reasons else emptyList()
-        reasons = previous + Reason("PILOT", "Pilot hat selbst Hilfe angefordert")
+        reasons = previous + Reason("PILOT", "Pilot asked for help")
         startAlarm(now)
     }
 
     fun endFlight(now: Long) {
-        if (beforeAlarm) clear(now, ClearReason.FLUG_BEENDET, "Flug in der App beendet")
+        if (beforeAlarm) clear(now, ClearReason.FLUG_BEENDET, "Flight ended in the app")
     }
 
     fun locomotion(now: Long, detail: String) {
@@ -146,13 +146,13 @@ internal class Escalation(
     }
 
     fun flightResumed(now: Long) {
-        if (isMonitoring) clear(now, ClearReason.FLIEGEN, "Erneuter Start erkannt")
+        if (isMonitoring) clear(now, ClearReason.FLIEGEN, "New launch detected")
     }
 
-    /** Flug wurde in der App beendet, bevor der Kern ein Flugende erkannt hat. */
+    /** The flight was ended in the app before the core detected an end of flight. */
     fun closeWithoutEscalation(now: Long, reason: ClearReason) {
         state = State.ERLEDIGT
-        emit(DetectionEvent.AllClear(now, reason, "Flug in der App beendet", revokeAlarm = false))
+        emit(DetectionEvent.AllClear(now, reason, "Flight ended in the app", revokeAlarm = false))
     }
 
     fun alarmDelivered(now: Long, contactIndex: Int?) {

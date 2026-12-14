@@ -1,20 +1,20 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AcciDetect · Test-Tracking</title>
+<title>AcciDetect · Test tracking</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
       integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header>
-  <div class="brand"><b>AcciDetect</b> Test-Tracking <span class="warn">nur für Tests – kein Alarmierungsdienst</span></div>
+  <div class="brand"><b>AcciDetect</b> Test tracking <span class="warn">for tests only – not an alerting service</span></div>
   <div class="controls">
-    <label>Gerät <select id="device"></select></label>
-    <label class="check"><input type="checkbox" id="follow" checked> Live folgen</label>
+    <label>Device <select id="device"></select></label>
+    <label class="check"><input type="checkbox" id="follow" checked> Follow live</label>
     <button id="tokenBtn" type="button">Token</button>
   </div>
 </header>
@@ -24,30 +24,30 @@
 
   <aside>
     <div class="panel" id="statePanel">
-      <h2>Zustand</h2>
+      <h2>State</h2>
       <div class="stages" id="stages"></div>
       <dl class="kv">
         <dt>Phase</dt><dd id="phase">–</dd>
-        <dt>Letzte Meldung</dt><dd id="lastSeen">–</dd>
-        <dt>Frist</dt><dd id="deadline">–</dd>
+        <dt>Last message</dt><dd id="lastSeen">–</dd>
+        <dt>Deadline</dt><dd id="deadline">–</dd>
         <dt>Position</dt><dd id="pos">–</dd>
-        <dt>Vario-Quelle</dt><dd id="vario">–</dd>
+        <dt>Vario source</dt><dd id="vario">–</dd>
       </dl>
     </div>
 
     <div class="panel">
-      <h2>Sensoren und Bausteine</h2>
+      <h2>Sensors and modules</h2>
       <div id="sensors" class="chips"></div>
       <p id="capSummary" class="muted small"></p>
-      <details><summary>Bausteine: <span id="modCount"></span></summary>
+      <details><summary>Modules: <span id="modCount"></span></summary>
         <table id="modules" class="modules"></table>
       </details>
     </div>
 
     <div class="panel grow">
-      <h2>Verlauf <span class="muted" id="count"></span></h2>
+      <h2>History <span class="muted" id="count"></span></h2>
       <div class="filters">
-        <label class="check"><input type="checkbox" id="showStatus"> Statusmeldungen zeigen</label>
+        <label class="check"><input type="checkbox" id="showStatus"> Show status messages</label>
       </div>
       <ol id="timeline"></ol>
     </div>
@@ -56,9 +56,9 @@
 
 <dialog id="tokenDialog">
   <form method="dialog">
-    <p>Zugangstoken des Trackers (lokal: wird beim Start angezeigt; Hosting: tracking-token.txt):</p>
+    <p>Access token of the tracker (local: shown at start-up; hosting: tracking-token.txt):</p>
     <input id="tokenInput" type="password" autocomplete="off" size="32">
-    <menu><button value="ok">Speichern</button></menu>
+    <menu><button value="ok">Save</button></menu>
   </form>
 </dialog>
 

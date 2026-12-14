@@ -1,47 +1,47 @@
-# Haftungsausschluss und wichtige Hinweise
+# Disclaimer and important notes
 
-Stand: Dezember 2026
+As of: December 2026
 
-AcciDetect ist ein **nicht-kommerzielles Gemeinschaftsprojekt** in der Entwicklungs- und Testphase. Es verfolgt keinen Gewinnzweck, verkauft nichts und sammelt keine Daten.
+AcciDetect is a **non-commercial community project** in the development and testing phase. It does not aim to make a profit, sells nothing and does not collect data.
 
-## Nutzung auf eigene Verantwortung
+## Use at your own risk
 
-Jede Nutzung des Kerns, der Test-App, des Trackings und aller weiteren Teile geschieht **auf eigene Verantwortung**. Die Software wird so bereitgestellt, wie sie ist, ohne Gewährleistung irgendeiner Art. Soweit gesetzlich zulässig, haften die Beteiligten nicht für Schäden, die aus der Nutzung oder Nichtnutzung entstehen. Massgebend ist zudem die Mozilla Public License 2.0, insbesondere deren Abschnitte 6 und 7.
+Any use of the core, the test app, the tracking and all other parts is **at your own risk**. The software is provided as is, without warranty of any kind. To the extent permitted by law, the people involved are not liable for damage resulting from its use or non-use. The Mozilla Public License 2.0 also applies, in particular its sections 6 and 7.
 
-## Keine Garantie, dass ein Unfall erkannt wird
+## No guarantee that an accident is detected
 
-AcciDetect kann Unfälle übersehen. Gründe sind unter anderem:
-- Schwellwerte sind erste Annahmen und noch nicht mit echten Unfallflügen geprüft.
-- Sensoren fehlen, liefern falsche Werte oder werden vom Betriebssystem gedrosselt.
-- Der Akku ist leer, das Handy wird beim Unfall beschädigt oder verloren, oder die App wird vom System beendet.
-- Ohne Mobilfunknetz kann kein Alarm verschickt werden.
-- Manche Unfälle sind mit Handysensoren grundsätzlich nicht von einer normalen Landung zu unterscheiden, z. B. Hängen im Baum ohne Aufprall.
+AcciDetect can miss accidents. Reasons include:
+- Thresholds are first assumptions and have not yet been checked against real accident flights.
+- Sensors are missing, deliver wrong values or are throttled by the operating system.
+- The battery is empty, the phone is damaged or lost in the accident, or the app is killed by the system.
+- Without a mobile network no alarm can be sent.
+- Some accidents cannot in principle be told apart from a normal landing with phone sensors, e.g. hanging in a tree without an impact.
 
-## Keine Garantie gegen Fehlalarme
+## No guarantee against false alarms
 
-AcciDetect kann Alarm auslösen, obwohl nichts passiert ist. Das Konzept nimmt das bewusst in Kauf: Ein verpasster Unfall wiegt schwerer als eine Rückfrage zu viel. Wer Kontakte hinterlegt, informiert diese vorher, dass Testalarme möglich sind, und vereinbart, wie sie reagieren sollen.
+AcciDetect can raise an alarm even though nothing has happened. The concept accepts this deliberately: a missed accident weighs more than one check-back too many. Anyone who enters contacts tells them beforehand that test alarms are possible and agrees with them how to react.
 
-## Kein Ersatz für Notruf und Sicherheitsausrüstung
+## No replacement for emergency calls and safety equipment
 
-- AcciDetect ersetzt keine eigene Alarmierung. Wer kann, ruft selbst Hilfe: Rega **1414**, Europäischer Notruf **112**.
-- AcciDetect ersetzt weder Rettungsschirm noch Notfallsender (PLB), Live-Tracking, Funk oder eine Begleitperson.
-- AcciDetect ist kein zertifiziertes Produkt: weder Persönliche Schutzausrüstung noch Medizinprodukt noch anerkanntes Notrufsystem.
-- Bitte das eigene Risikoverhalten nicht wegen AcciDetect ändern. Ein Alarmsystem macht das Fliegen nicht sicherer, es kann höchstens die Hilfe beschleunigen.
+- AcciDetect does not replace raising the alarm yourself. If you can, call for help yourself: Rega **1414**, European emergency number **112**.
+- AcciDetect replaces neither a reserve parachute nor a personal locator beacon (PLB), live tracking, radio or a companion.
+- AcciDetect is not a certified product: neither personal protective equipment nor a medical device nor a recognised emergency call system.
+- Please do not change your own risk behaviour because of AcciDetect. An alarm system does not make flying safer; at best it can speed up help.
 
-## Test-App
+## Test app
 
-- Die Test-App ist ein Werkzeug zum Sammeln von Daten, nicht für den Ernstfall.
-- SMS werden nur versendet, wenn das ausdrücklich eingeschaltet ist. Sie sind als TEST gekennzeichnet und können Kosten beim Mobilfunkanbieter verursachen.
-- Die Sirene läuft mit voller Lautstärke. Achtung bei Tests in der Nähe des Ohrs.
-- Die App ist nicht über einen App-Store verteilt und nicht von Dritten geprüft.
+- The test app is a tool for collecting data, not for real emergencies.
+- SMS are only sent if this is explicitly switched on. They are marked as TEST and may incur costs with your mobile provider.
+- The siren plays at full volume. Take care when testing close to your ear.
+- The app is not distributed through an app store and has not been reviewed by third parties.
 
-## Daten und Privatsphäre
+## Data and privacy
 
-- Der Kern rechnet ausschliesslich auf dem Handy und sendet selbst nichts.
-- Die Test-App speichert Rohdaten und Ereignisse lokal auf dem Handy. An einen Tracking-Server sendet sie nur, wenn eine Adresse eingetragen ist. Den Server betreibt, wer testet, das Projekt betreibt keinen.
-- Wer Flugdaten mit dem Projekt teilt, entscheidet selbst darüber. Geteilte Daten werden nur für die Entwicklung verwendet und vor einer Veröffentlichung anonymisiert.
-- Daten von Unfallflügen werden mit besonderer Sorgfalt und Respekt gegenüber Betroffenen und Angehörigen behandelt.
+- The core computes exclusively on the phone and sends nothing itself.
+- The test app stores raw data and events locally on the phone. It only sends to a tracking server if an address is entered. For tests, the project runs a test tracking server at accidetect.zagboom.ch/tracking; its data is only visible with an access token and is deleted after 30 days without new data. Anyone can also run their own server.
+- Anyone who shares flight data with the project decides about it themselves. Shared data is only used for development and anonymised before any publication.
+- Data from accident flights is handled with particular care and respect for those affected and their relatives.
 
-## Zusammenarbeit ist willkommen
+## Collaboration is welcome
 
-Fehlerberichte, Flugdaten, Erfahrungen aus Rettungseinsätzen, Hinweise zu Schwellwerten und Beiträge zum Code sind ausdrücklich willkommen. Kontakt: accidetect@zagboom.ch. Wie das geht, steht in [CONTRIBUTING.md](CONTRIBUTING.md).
+Bug reports, flight data, experience from rescue missions, hints on thresholds and code contributions are explicitly welcome. Contact: accidetect@zagboom.ch. How to contribute is described in [CONTRIBUTING.md](CONTRIBUTING.md).
