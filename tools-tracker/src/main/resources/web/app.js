@@ -3,14 +3,143 @@
  * Access works with the device ID alone: tracking/?geraet=<ID> opens the map of that device. */
 'use strict';
 
-const STAGES = [
-  ['INAKTIV', '0 Observe'], ['WARTEN', '2 Waiting'], ['RUECKFRAGE', '3 Check-back'], ['SIRENE', '4 Siren'],
-  ['ALARM', '5 Alarm'], ['ALLE_KONTAKTE', '5 all contacts'], ['BESTAETIGT', '6 Confirmed'], ['ERLEDIGT', 'All-clear'],
-];
-const SENSORS = { GNSS: 'GNSS', BESCHLEUNIGUNG: 'Accelerometer', GYROSKOP: 'Gyroscope', BAROMETER: 'Barometer', VERKEHR: 'Traffic', KARTEN: 'Maps' };
-const STAND = { AKTIV: 'active', EINGESCHRAENKT: 'limited', FEHLT_SENSOR: 'sensor missing', GEPLANT: 'planned' };
+// --- Languages: ?lang=de|fr|en (the app adds it to its links), otherwise the browser language ----
+
+const LANG = (() => {
+  const want = (new URLSearchParams(location.search).get('lang') || navigator.language || 'en').slice(0, 2).toLowerCase();
+  return ['de', 'fr', 'en'].includes(want) ? want : 'en';
+})();
+const LOCALE = { de: 'de-CH', fr: 'fr-CH', en: 'en-GB' }[LANG];
+
+const I18N = {
+  en: {
+    title: 'AcciDetect · Test tracking', brand: 'Test tracking', warn: 'for tests only – not an alerting service',
+    device: 'Device', follow: 'Follow live', other: 'Other device…', state: 'State', phase: 'Phase', lastmsg: 'Last message',
+    deadline: 'Deadline', position: 'Position', vario: 'Vario source', sensors_h: 'Sensors and modules', modules: 'Modules:',
+    history: 'History', showstatus: 'Show status messages',
+    gate_h: 'AcciDetect test tracking', gate_p: 'Please confirm that you are a person. The check runs in your browser and takes a few seconds; no data is passed to third parties.',
+    gate_btn: 'I am human', gate_busy: 'Checking…', gate_done: 'Confirmed', gate_fail: 'The check did not work. Please try again.',
+    dev_p: 'Device ID, as shown in the test app under "Test tracking". The app\'s button "Open tracking map" opens this page with the ID already filled in.',
+    dev_invalid: 'This is not a valid device ID.', cancel: 'Cancel', open: 'Open',
+    ack_p: '<b>You were alerted as contact {0}.</b> The pilot may have had an accident. Try to reach them now (call, message). If you cannot reach them, call the rescue service (Switzerland: Rega 1414, Europe: 112) and give the position shown on the map.',
+    ack_btn: 'I will try to reach the pilot and send help if that fails', ack_done: 'Confirmed – thank you',
+    ack_msg: 'The pilot\'s phone stops alerting further contacts as soon as it has network.', ack_fail: 'Sending failed ({0}). Please try again.',
+    st_INAKTIV: '0 Observe', st_WARTEN: '2 Waiting', st_RUECKFRAGE: '3 Check-back', st_SIRENE: '4 Siren', st_ALARM: '5 Alarm',
+    st_ALLE_KONTAKTE: '5 all contacts', st_BESTAETIGT: '6 Confirmed', st_ERLEDIGT: 'All-clear',
+    se_GNSS: 'GNSS', se_BESCHLEUNIGUNG: 'Accelerometer', se_GYROSKOP: 'Gyroscope', se_BAROMETER: 'Barometer', se_VERKEHR: 'Traffic', se_KARTEN: 'Maps',
+    sd_AKTIV: 'active', sd_EINGESCHRAENKT: 'limited', sd_FEHLT_SENSOR: 'sensor missing', sd_GEPLANT: 'planned',
+    ef_BEGRUENDET: 'grounds the suspicion', ef_VERSTAERKT: 'amplifies', ef_ABGESCHWAECHT: 'attenuates', ef_HINWEIS: 'note',
+    ago: '{0} ago', dl_alarm: 'Alarm at {0}', dl_ask: 'Check-back at {0}', mods: '{0} active, {1} without sensor, {2} planned',
+    count: '{0} events, {1} status messages', no_entries: 'No entries.', no_data: 'No data received yet.',
+    no_data_app: 'No data received yet. Start monitoring or a simulation in the app.', sensors_n: '{0} sensors',
+    level: 'Level according to status: {0}', note: 'App: {0}', contact: 'contact {0}', broadcast: 'the broadcast channels',
+    b_none: 'No event – monitoring, no suspicion.', b_quitt: 'ALARM – {0} confirmed on the map at {1}; waiting for the pilot\'s phone',
+    b_confirmed: 'ALARM – {0} confirmed at {1} and is trying to reach the pilot', b_all: 'ALARM – all contacts alerted, nobody has confirmed (since {0})',
+    b_alarm: 'ALARM since {0} – {1} alerted, not yet confirmed', b_siren: 'Siren on the phone – alarm at {0} unless the pilot answers',
+    b_ask: 'Check-back "Are you OK?" – alarm at {0} unless the pilot answers', b_wait: 'Suspicion after the end of flight at {0} – check-back at {1}',
+    b_clear: 'All-clear at {0}: {1}', b_last: 'Last event at {0}: {1}', b_stale: 'last message {0} ago', b_count: '{0} events in the history',
+    ev_FlightEnded: 'End of flight detected, suspicion {0}', ev_AskPilot: 'Check-back "Are you OK?"', ev_Siren: 'Siren at full volume',
+    ev_Alarm: 'Alarm to {0}', ev_AlarmDelivered: 'Alarm delivered', ev_ContactAcknowledged: '{0} has confirmed',
+    ev_AllContactsTried: 'All contacts tried, no confirmation', ev_AllClear: 'All-clear', ev_PhaseChanged: 'Phase: {0}',
+    ev_quittung: '{0} confirmed on the map: tries to reach the pilot and sends help if that fails',
+    w3w_title: 'Open the position in what3words', osm_title: 'Open the position in OpenStreetMap',
+  },
+  de: {
+    title: 'AcciDetect · Test-Tracking', brand: 'Test-Tracking', warn: 'nur für Tests – kein Alarmierungsdienst',
+    device: 'Gerät', follow: 'Live folgen', other: 'Anderes Gerät…', state: 'Zustand', phase: 'Phase', lastmsg: 'Letzte Meldung',
+    deadline: 'Frist', position: 'Position', vario: 'Vario-Quelle', sensors_h: 'Sensoren und Bausteine', modules: 'Bausteine:',
+    history: 'Verlauf', showstatus: 'Statusmeldungen zeigen',
+    gate_h: 'AcciDetect Test-Tracking', gate_p: 'Bitte bestätigen Sie, dass Sie ein Mensch sind. Die Prüfung läuft in Ihrem Browser und dauert einige Sekunden; es gehen keine Daten an Dritte.',
+    gate_btn: 'Ich bin ein Mensch', gate_busy: 'Prüfe…', gate_done: 'Bestätigt', gate_fail: 'Die Prüfung hat nicht geklappt. Bitte nochmals versuchen.',
+    dev_p: 'Geräte-ID, wie sie in der Test-App unter «Test tracking» steht. Der Knopf «Open tracking map» in der App öffnet diese Seite mit der ID.',
+    dev_invalid: 'Das ist keine gültige Geräte-ID.', cancel: 'Abbrechen', open: 'Öffnen',
+    ack_p: '<b>Sie wurden als Kontakt {0} alarmiert.</b> Die Pilotin oder der Pilot hatte möglicherweise einen Unfall. Versuchen Sie jetzt, sie oder ihn zu erreichen (Anruf, Nachricht). Gelingt das nicht, rufen Sie die Rettung (Schweiz: Rega 1414, Europa: 112) und nennen Sie die Position auf der Karte.',
+    ack_btn: 'Ich versuche die Person zu erreichen und hole sonst Hilfe', ack_done: 'Bestätigt – danke',
+    ack_msg: 'Das Handy der Pilotin oder des Piloten alarmiert keine weiteren Kontakte mehr, sobald es Netz hat.', ack_fail: 'Senden fehlgeschlagen ({0}). Bitte nochmals versuchen.',
+    st_INAKTIV: '0 Beobachten', st_WARTEN: '2 Warten', st_RUECKFRAGE: '3 Rückfrage', st_SIRENE: '4 Sirene', st_ALARM: '5 Alarm',
+    st_ALLE_KONTAKTE: '5 alle Kontakte', st_BESTAETIGT: '6 Bestätigt', st_ERLEDIGT: 'Entwarnt',
+    se_GNSS: 'GNSS', se_BESCHLEUNIGUNG: 'Beschleunigung', se_GYROSKOP: 'Gyroskop', se_BAROMETER: 'Barometer', se_VERKEHR: 'Verkehr', se_KARTEN: 'Karten',
+    sd_AKTIV: 'aktiv', sd_EINGESCHRAENKT: 'eingeschränkt', sd_FEHLT_SENSOR: 'Sensor fehlt', sd_GEPLANT: 'geplant',
+    ef_BEGRUENDET: 'begründet den Verdacht', ef_VERSTAERKT: 'verstärkt', ef_ABGESCHWAECHT: 'schwächt ab', ef_HINWEIS: 'Hinweis',
+    ago: 'vor {0}', dl_alarm: 'Alarm um {0}', dl_ask: 'Rückfrage um {0}', mods: '{0} aktiv, {1} ohne Sensor, {2} geplant',
+    count: '{0} Ereignisse, {1} Statusmeldungen', no_entries: 'Keine Einträge.', no_data: 'Noch keine Daten empfangen.',
+    no_data_app: 'Noch keine Daten empfangen. Starten Sie in der App die Überwachung oder eine Simulation.', sensors_n: '{0} Sensoren',
+    level: 'Stufe laut Status: {0}', note: 'App: {0}', contact: 'Kontakt {0}', broadcast: 'die Rundruf-Kanäle',
+    b_none: 'Kein Ereignis – Überwachung läuft, kein Verdacht.', b_quitt: 'ALARM – {0} hat um {1} auf der Karte bestätigt; das Handy der Pilotin/des Piloten wird informiert',
+    b_confirmed: 'ALARM – {0} hat um {1} bestätigt und versucht, die Person zu erreichen', b_all: 'ALARM – alle Kontakte alarmiert, niemand hat bestätigt (seit {0})',
+    b_alarm: 'ALARM seit {0} – {1} alarmiert, noch nicht bestätigt', b_siren: 'Sirene auf dem Handy – Alarm um {0}, wenn niemand antwortet',
+    b_ask: 'Rückfrage «Alles OK?» – Alarm um {0}, wenn niemand antwortet', b_wait: 'Verdacht nach dem Flugende um {0} – Rückfrage um {1}',
+    b_clear: 'Entwarnung um {0}: {1}', b_last: 'Letztes Ereignis um {0}: {1}', b_stale: 'letzte Meldung vor {0}', b_count: '{0} Ereignisse im Verlauf',
+    ev_FlightEnded: 'Flugende erkannt, Verdacht {0}', ev_AskPilot: 'Rückfrage «Alles OK?»', ev_Siren: 'Sirene mit voller Lautstärke',
+    ev_Alarm: 'Alarm an {0}', ev_AlarmDelivered: 'Alarm zugestellt', ev_ContactAcknowledged: '{0} hat bestätigt',
+    ev_AllContactsTried: 'Alle Kontakte angegangen, keine Bestätigung', ev_AllClear: 'Entwarnung', ev_PhaseChanged: 'Phase: {0}',
+    ev_quittung: '{0} hat auf der Karte bestätigt: versucht die Person zu erreichen und holt sonst Hilfe',
+    w3w_title: 'Position in what3words öffnen', osm_title: 'Position in OpenStreetMap öffnen',
+  },
+  fr: {
+    title: 'AcciDetect · Suivi de test', brand: 'Suivi de test', warn: 'uniquement pour des tests – pas un service d\'alerte',
+    device: 'Appareil', follow: 'Suivre en direct', other: 'Autre appareil…', state: 'État', phase: 'Phase', lastmsg: 'Dernier message',
+    deadline: 'Délai', position: 'Position', vario: 'Source vario', sensors_h: 'Capteurs et modules', modules: 'Modules :',
+    history: 'Historique', showstatus: 'Afficher les messages d\'état',
+    gate_h: 'AcciDetect – suivi de test', gate_p: 'Veuillez confirmer que vous êtes une personne. La vérification se fait dans votre navigateur et dure quelques secondes ; aucune donnée n\'est transmise à des tiers.',
+    gate_btn: 'Je suis un humain', gate_busy: 'Vérification…', gate_done: 'Confirmé', gate_fail: 'La vérification a échoué. Veuillez réessayer.',
+    dev_p: 'Identifiant de l\'appareil, tel qu\'affiché dans l\'application de test sous « Test tracking ». Le bouton « Open tracking map » de l\'application ouvre cette page avec l\'identifiant.',
+    dev_invalid: 'Ce n\'est pas un identifiant d\'appareil valide.', cancel: 'Annuler', open: 'Ouvrir',
+    ack_p: '<b>Vous avez été alerté·e en tant que contact {0}.</b> La personne a peut-être eu un accident. Essayez de la joindre maintenant (appel, message). Si vous n\'y parvenez pas, appelez les secours (Suisse : Rega 1414, Europe : 112) et indiquez la position affichée sur la carte.',
+    ack_btn: 'J\'essaie de joindre la personne et j\'appelle les secours sinon', ack_done: 'Confirmé – merci',
+    ack_msg: 'Le téléphone de la personne n\'alertera plus d\'autres contacts dès qu\'il aura du réseau.', ack_fail: 'Échec de l\'envoi ({0}). Veuillez réessayer.',
+    st_INAKTIV: '0 Observer', st_WARTEN: '2 Attente', st_RUECKFRAGE: '3 Question', st_SIRENE: '4 Sirène', st_ALARM: '5 Alerte',
+    st_ALLE_KONTAKTE: '5 tous les contacts', st_BESTAETIGT: '6 Confirmé', st_ERLEDIGT: 'Fin d\'alerte',
+    se_GNSS: 'GNSS', se_BESCHLEUNIGUNG: 'Accéléromètre', se_GYROSKOP: 'Gyroscope', se_BAROMETER: 'Baromètre', se_VERKEHR: 'Trafic', se_KARTEN: 'Cartes',
+    sd_AKTIV: 'actif', sd_EINGESCHRAENKT: 'limité', sd_FEHLT_SENSOR: 'capteur manquant', sd_GEPLANT: 'prévu',
+    ef_BEGRUENDET: 'fonde le soupçon', ef_VERSTAERKT: 'renforce', ef_ABGESCHWAECHT: 'atténue', ef_HINWEIS: 'remarque',
+    ago: 'il y a {0}', dl_alarm: 'Alerte à {0}', dl_ask: 'Question à {0}', mods: '{0} actifs, {1} sans capteur, {2} prévus',
+    count: '{0} événements, {1} messages d\'état', no_entries: 'Aucune entrée.', no_data: 'Aucune donnée reçue.',
+    no_data_app: 'Aucune donnée reçue. Démarrez la surveillance ou une simulation dans l\'application.', sensors_n: '{0} capteurs',
+    level: 'Niveau selon l\'état : {0}', note: 'App : {0}', contact: 'le contact {0}', broadcast: 'les canaux de diffusion',
+    b_none: 'Aucun événement – surveillance en cours, aucun soupçon.', b_quitt: 'ALERTE – {0} a confirmé sur la carte à {1} ; le téléphone de la personne est informé',
+    b_confirmed: 'ALERTE – {0} a confirmé à {1} et essaie de joindre la personne', b_all: 'ALERTE – tous les contacts alertés, personne n\'a confirmé (depuis {0})',
+    b_alarm: 'ALERTE depuis {0} – {1} alerté, pas encore confirmé', b_siren: 'Sirène sur le téléphone – alerte à {0} sans réponse',
+    b_ask: 'Question « Tout va bien ? » – alerte à {0} sans réponse', b_wait: 'Soupçon après la fin du vol à {0} – question à {1}',
+    b_clear: 'Fin d\'alerte à {0} : {1}', b_last: 'Dernier événement à {0} : {1}', b_stale: 'dernier message il y a {0}', b_count: '{0} événements dans l\'historique',
+    ev_FlightEnded: 'Fin de vol détectée, soupçon {0}', ev_AskPilot: 'Question « Tout va bien ? »', ev_Siren: 'Sirène à plein volume',
+    ev_Alarm: 'Alerte à {0}', ev_AlarmDelivered: 'Alerte transmise', ev_ContactAcknowledged: '{0} a confirmé',
+    ev_AllContactsTried: 'Tous les contacts sollicités, aucune confirmation', ev_AllClear: 'Fin d\'alerte', ev_PhaseChanged: 'Phase : {0}',
+    ev_quittung: '{0} a confirmé sur la carte : essaie de joindre la personne et appelle les secours sinon',
+    w3w_title: 'Ouvrir la position dans what3words', osm_title: 'Ouvrir la position dans OpenStreetMap',
+  },
+};
+
+function tr(key, ...args) {
+  let s = (I18N[LANG] && I18N[LANG][key]) || I18N.en[key] || key;
+  args.forEach((a, i) => { s = s.split('{' + i + '}').join(a); });
+  return s;
+}
+
+// Localised text of an event; falls back to the core's English text.
+function evText(r) {
+  const who = (i) => (i != null ? tr('contact', i + 1) : tr('broadcast'));
+  if (r.typ === 'quittung') return tr('ev_quittung', who(r.kontakt));
+  switch (r.art) {
+    case 'FlightEnded': return tr('ev_FlightEnded', r.verdacht || '?');
+    case 'AskPilot': return tr('ev_AskPilot');
+    case 'Siren': return tr('ev_Siren');
+    case 'Alarm': return tr('ev_Alarm', who(r.kontakt));
+    case 'AlarmDelivered': return tr('ev_AlarmDelivered');
+    case 'ContactAcknowledged': return tr('ev_ContactAcknowledged', who(r.kontakt));
+    case 'AllContactsTried': return tr('ev_AllContactsTried');
+    case 'AllClear': return tr('ev_AllClear') + (r.detail ? ': ' + r.detail : '');
+    case 'PhaseChanged': return tr('ev_PhaseChanged', r.phase || '');
+    default: return r.text || '';
+  }
+}
+
+
+const STAGES = ['INAKTIV', 'WARTEN', 'RUECKFRAGE', 'SIRENE', 'ALARM', 'ALLE_KONTAKTE', 'BESTAETIGT', 'ERLEDIGT'].map((k) => [k, tr('st_' + k)]);
+const SENSORS = Object.fromEntries(['GNSS', 'BESCHLEUNIGUNG', 'GYROSKOP', 'BAROMETER', 'VERKEHR', 'KARTEN'].map((k) => [k, tr('se_' + k)]));
+const STAND = Object.fromEntries(['AKTIV', 'EINGESCHRAENKT', 'FEHLT_SENSOR', 'GEPLANT'].map((k) => [k, tr('sd_' + k)]));
 const EFFECT = { BEGRUENDET: '●', VERSTAERKT: '▲', ABGESCHWAECHT: '▼', HINWEIS: 'i' };
-const EFFECT_TITLE = { BEGRUENDET: 'grounds the suspicion', VERSTAERKT: 'amplifies', ABGESCHWAECHT: 'attenuates', HINWEIS: 'note' };
+const EFFECT_TITLE = Object.fromEntries(['BEGRUENDET', 'VERSTAERKT', 'ABGESCHWAECHT', 'HINWEIS'].map((k) => [k, tr('ef_' + k)]));
 const EVENT_COLOR = {
   FlightEnded: '#c27a12', AskPilot: '#c27a12', Siren: '#d9661f', Alarm: '#b8322a', AllContactsTried: '#b8322a',
   AllClear: '#2f7d4f', AlarmDelivered: '#2f7d4f', ContactAcknowledged: '#2f7d4f', PhaseChanged: '#3b6ea8',
@@ -22,7 +151,7 @@ let device = null;
 let records = new Map();   // seq -> record
 let lineCount = 0;
 let map, trackLine, posMarker, accuracyCircle, eventLayer, alertRing;
-const baseTitle = document.title;
+const baseTitle = tr('title');
 
 // --- Data -------------------------------------------------------------------------------------
 
@@ -49,7 +178,7 @@ async function checkHuman() {
   $('gate').hidden = false;
   await new Promise((resolve) => $('gateBtn').addEventListener('click', resolve, { once: true }));
   $('gateBtn').className = 'busy';
-  $('gateText').textContent = 'Checking…';
+  $('gateText').textContent = tr('gate_busy');
   const number = await solve(c);
   const v = await fetch('api/v1/verify', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -57,12 +186,12 @@ async function checkHuman() {
   });
   if (!v.ok) {
     $('gateBtn').className = '';
-    $('gateText').textContent = 'I am human';
-    $('gateMsg').textContent = 'The check did not work. Please try again.';
+    $('gateText').textContent = tr('gate_btn');
+    $('gateMsg').textContent = tr('gate_fail');
     return checkHuman();
   }
   $('gateBtn').className = 'done';
-  $('gateText').textContent = 'Confirmed';
+  $('gateText').textContent = tr('gate_done');
   $('gate').hidden = true;
 }
 
@@ -88,13 +217,13 @@ function showDevices() {
 }
 
 function selectDevice(name) {
-  if (!DEVICE_ID.test(name)) { askDevice('This is not a valid device ID.'); return; }
+  if (!DEVICE_ID.test(name)) { askDevice(tr('dev_invalid')); return; }
   device = name;
   localStorage.setItem('accidetect-devices', JSON.stringify([name, ...knownDevices().filter((d) => d !== name)].slice(0, 10)));
   const k = new URLSearchParams(location.search).get('kontakt');
-  history.replaceState(null, '', '?geraet=' + encodeURIComponent(name) + (k ? '&kontakt=' + encodeURIComponent(k) : ''));
+  history.replaceState(null, '', '?geraet=' + encodeURIComponent(name) + (k ? '&kontakt=' + encodeURIComponent(k) : '') + '&lang=' + LANG);
   showDevices();
-  $('timeline').innerHTML = '<li class="empty">No data received yet. Start monitoring or a simulation in the app.</li>';
+  $('timeline').innerHTML = `<li class="empty">${tr('no_data_app')}</li>`;
   records = new Map();
   lineCount = 0;
   eventLayer.clearLayers();
@@ -131,7 +260,7 @@ async function doRefresh(fit) {
 // --- Display ---------------------------------------------------------------------------------
 
 function sorted() { return [...records.values()].sort((a, b) => a.t - b.t || a.seq - b.seq); }
-const fmtTime = (t) => new Date(t).toLocaleTimeString();
+const fmtTime = (t) => new Date(t).toLocaleTimeString(LOCALE);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 function render(fit) {
@@ -159,7 +288,7 @@ function render(fit) {
     if (r.typ === 'ereignis' && EVENT_COLOR[r.art] && lp) {
       const where = r.lat != null ? r : lp;
       L.circleMarker([where.lat, where.lon], { radius: 7, color: '#fff', weight: 2, fillColor: EVENT_COLOR[r.art] || '#555', fillOpacity: 1 })
-        .bindPopup(`<b>${fmtTime(r.t)}</b><br>${esc(r.text)}`).addTo(eventLayer);
+        .bindPopup(`<b>${fmtTime(r.t)}</b><br>${esc(evText(r))}`).addTo(eventLayer);
     }
   }
 
@@ -170,12 +299,11 @@ function render(fit) {
   $('stages').innerHTML = STAGES.map(([k, label], i) =>
     `<div class="${i === idx ? 'now s-' + k : i < idx && state !== 'ERLEDIGT' ? 'done' : ''}">${label}</div>`).join('');
   $('phase').textContent = last ? last.phase : '–';
-  $('lastSeen').textContent = last ? `${fmtTime(last.t)} (${ago(last.t)} ago)` : '–';
+  $('lastSeen').textContent = last ? `${fmtTime(last.t)} (${tr('ago', ago(last.t))})` : '–';
   $('vario').textContent = last ? last.vario : '–';
-  $('pos').textContent = lastPos ? `${lastPos.lat.toFixed(5)}, ${lastPos.lon.toFixed(5)} ±${Math.round(lastPos.genauigkeit)} m` +
-    (lastPos.hoehe != null ? `, ${Math.round(lastPos.hoehe)} m` : '') : '–';
+  showPosition(lastPos);
   const deadline = last && (last.frist || last.rueckfrage);
-  $('deadline').textContent = deadline ? `${last.frist ? 'Alarm' : 'Check-back'} at ${fmtTime(deadline)}` : '–';
+  $('deadline').textContent = deadline ? tr(last.frist ? 'dl_alarm' : 'dl_ask', fmtTime(deadline)) : '–';
 
   // Sensors
   const sensorEvent = [...events].reverse().find((r) => r.art === 'SensorsChanged');
@@ -184,8 +312,8 @@ function render(fit) {
     .map(([k, label]) => `<span class="chip ${active.has(k) ? 'on' : 'off'}">${label}</span>`).join('');
   $('capSummary').textContent = sensorEvent ? sensorEvent.faehigkeiten : '';
   const mods = sensorEvent ? sensorEvent.module : [];
-  $('modCount').textContent = mods.length ? `${mods.filter((m) => m.stand === 'AKTIV' || m.stand === 'EINGESCHRAENKT').length} active, ` +
-    `${mods.filter((m) => m.stand === 'FEHLT_SENSOR').length} without sensor, ${mods.filter((m) => m.stand === 'GEPLANT').length} planned` : '';
+  $('modCount').textContent = mods.length ? tr('mods', mods.filter((m) => m.stand === 'AKTIV' || m.stand === 'EINGESCHRAENKT').length,
+    mods.filter((m) => m.stand === 'FEHLT_SENSOR').length, mods.filter((m) => m.stand === 'GEPLANT').length) : '';
   $('modules').innerHTML = mods.map((m) =>
     `<tr><td><span class="rid">${esc(m.id)}</span>${esc(m.name)}</td><td class="st st-${m.stand}">${STAND[m.stand] || m.stand}</td></tr>`).join('');
 
@@ -200,15 +328,15 @@ function render(fit) {
       prevState = r.eskalation;
     } else items.push(r);
   }
-  $('count').textContent = `${events.length} events, ${statuses.length} status messages`;
-  $('timeline').innerHTML = items.reverse().map(item).join('') || '<li class="empty">No entries.</li>';
+  $('count').textContent = tr('count', events.length, statuses.length);
+  $('timeline').innerHTML = items.reverse().map(item).join('') || `<li class="empty">${tr('no_entries')}</li>`;
 }
 
 // Confirmation by an alerted contact: the alarm SMS links to ?geraet=<ID>&kontakt=<N>.
 function setupAck() {
   const n = parseInt(new URLSearchParams(location.search).get('kontakt'), 10);
   if (!(n >= 1 && n <= 9)) return;
-  $('ackNo').textContent = n;
+  $('ackText').innerHTML = tr('ack_p', n);
   $('ackPanel').hidden = false;
   $('ackBtn').addEventListener('click', async () => {
     $('ackBtn').disabled = true;
@@ -216,12 +344,12 @@ function setupAck() {
       await ensureHuman();
       const res = await fetch(`api/v1/ack?geraet=${encodeURIComponent(device)}&kontakt=${n}`, { method: 'POST' });
       if (!res.ok) throw new Error(res.status + ' ' + await res.text());
-      $('ackBtn').textContent = 'Confirmed – thank you';
-      $('ackMsg').textContent = 'The pilot\'s phone stops alerting further contacts as soon as it has network.';
+      $('ackBtn').textContent = tr('ack_done');
+      $('ackMsg').textContent = tr('ack_msg');
       refresh();
     } catch (e) {
       $('ackBtn').disabled = false;
-      $('ackMsg').textContent = 'Sending failed (' + e.message + '). Please try again.';
+      $('ackMsg').textContent = tr('ack_fail', e.message);
     }
   });
 }
@@ -231,37 +359,37 @@ function updateBanner(all, last, lastPos) {
   const events = all.filter((r) => r.typ === 'ereignis');
   const lastOf = (...arts) => { for (let i = events.length - 1; i >= 0; i--) if (arts.includes(events[i].art)) return events[i]; return null; };
   const at = (t) => (t ? fmtTime(t) : '?');
-  const contact = (r) => (r && r.kontakt != null ? `contact ${r.kontakt + 1}` : 'the broadcast channels');
+  const contact = (r) => (r && r.kontakt != null ? tr('contact', r.kontakt + 1) : tr('broadcast'));
   let cls = 'none';
-  let text = all.length ? 'No event – monitoring, no suspicion.' : 'No data received yet.';
+  let text = all.length ? tr('b_none') : tr('no_data');
   const state = last ? last.eskalation : null;
   const q = all.filter((r) => r.typ === 'quittung').pop();
   if (q && (state === 'ALARM' || state === 'ALLE_KONTAKTE')) {
-    cls = 'bad'; text = `ALARM – contact ${q.kontakt + 1} confirmed on the map at ${at(q.t)}; waiting for the pilot's phone`;
+    cls = 'bad'; text = tr('b_quitt', tr('contact', q.kontakt + 1), at(q.t));
   } else if (state === 'BESTAETIGT') {
     const c = lastOf('ContactAcknowledged');
-    cls = 'bad'; text = `ALARM – ${contact(c)} confirmed at ${at(c && c.t)} and is trying to reach the pilot`;
+    cls = 'bad'; text = tr('b_confirmed', contact(c), at(c && c.t));
   } else if (state === 'ALLE_KONTAKTE') {
-    cls = 'bad'; text = `ALARM – all contacts alerted, nobody has confirmed (since ${at((lastOf('AllContactsTried') || {}).t)})`;
+    cls = 'bad'; text = tr('b_all', at((lastOf('AllContactsTried') || {}).t));
   } else if (state === 'ALARM') {
     const a = lastOf('Alarm');
-    cls = 'bad'; text = `ALARM since ${at(a && a.t)} – ${contact(a)} alerted, not yet confirmed`;
+    cls = 'bad'; text = tr('b_alarm', at(a && a.t), contact(a));
   } else if (state === 'SIRENE') {
-    cls = 'warn2'; text = `Siren on the phone – alarm at ${at(last.frist)} unless the pilot answers`;
+    cls = 'warn2'; text = tr('b_siren', at(last.frist));
   } else if (state === 'RUECKFRAGE') {
-    cls = 'warn2'; text = `Check-back "Are you OK?" – alarm at ${at(last.frist)} unless the pilot answers`;
+    cls = 'warn2'; text = tr('b_ask', at(last.frist));
   } else if (state === 'WARTEN') {
     const f = lastOf('FlightEnded');
-    cls = 'warn'; text = `Suspicion after the end of flight at ${at(f && (f.flugende || f.t))} – check-back at ${at(last.rueckfrage)}`;
+    cls = 'warn'; text = tr('b_wait', at(f && (f.flugende || f.t)), at(last.rueckfrage));
   } else {
     const p = lastOf('AllClear', 'AllContactsTried', 'ContactAcknowledged', 'Alarm', 'AskPilot', 'FlightEnded');
-    if (p && p.art === 'AllClear') { cls = p.widerruf ? 'past' : 'ok'; text = `All-clear at ${at(p.t)}: ${esc(p.text)}`; }
-    else if (p) { cls = 'past'; text = `Last event at ${at(p.t)}: ${esc(p.text)}`; }
+    if (p && p.art === 'AllClear') { cls = p.widerruf ? 'past' : 'ok'; text = tr('b_clear', at(p.t), esc(evText(p))); }
+    else if (p) { cls = 'past'; text = tr('b_last', at(p.t), esc(evText(p))); }
   }
-  const stale = last && Date.now() - last.t > 120000 ? `<small>last message ${ago(last.t)} ago</small>` : '';
+  const stale = last && Date.now() - last.t > 120000 ? `<small>${tr('b_stale', ago(last.t))}</small>` : '';
   const n = events.filter((r) => EVENT_COLOR[r.art] && r.art !== 'PhaseChanged').length;
   $('alertBar').className = 'bar ' + cls;
-  $('alertBar').innerHTML = text + stale + (n ? `<small>${n} events in the history</small>` : '');
+  $('alertBar').innerHTML = text + stale + (n ? `<small>${tr('b_count', n)}</small>` : '');
   document.title = (cls === 'bad' ? '🔴 ALARM – ' : cls === 'warn' || cls === 'warn2' ? '🟠 ' : '') + baseTitle;
   if ((cls === 'bad' || cls === 'warn2') && lastPos) alertRing.setLatLng([lastPos.lat, lastPos.lon]).addTo(map);
   else alertRing.remove();
@@ -270,22 +398,42 @@ function updateBanner(all, last, lastPos) {
 function item(r) {
   const attrs = r.lat != null ? ` data-lat="${r.lat}" data-lon="${r.lon}"` : '';
   if (r.typ === 'status') {
-    return `<li class="k-status"${attrs}><span class="t">${fmtTime(r.t)}</span>${esc(r.phase)} · ${esc(r.eskalation)} · ${(r.sensoren || []).length} sensors</li>`;
+    return `<li class="k-status"${attrs}><span class="t">${fmtTime(r.t)}</span>${esc(r.phase)} · ${esc(r.eskalation)} · ${tr('sensors_n', (r.sensoren || []).length)}</li>`;
   }
   if (r.typ === 'stufe') {
-    return `<li class="k-status"${attrs}><span class="t">${fmtTime(r.t)}</span>Level according to status: ${esc(r.eskalation)}</li>`;
+    return `<li class="k-status"${attrs}><span class="t">${fmtTime(r.t)}</span>${tr('level', esc(r.eskalation))}</li>`;
   }
   if (r.typ === 'quittung') {
-    return `<li class="k-ContactAcknowledged"><span class="t">${fmtTime(r.t)}</span>${esc(r.text)}</li>`;
+    return `<li class="k-ContactAcknowledged"><span class="t">${fmtTime(r.t)}</span>${esc(evText(r))}</li>`;
   }
   if (r.typ === 'notiz') {
-    return `<li class="k-notiz"><span class="t">${fmtTime(r.t)}</span>App: ${esc(r.text)}</li>`;
+    return `<li class="k-notiz"><span class="t">${fmtTime(r.t)}</span>${tr('note', esc(r.text))}</li>`;
   }
   const reasons = (r.gruende || []).map((g) =>
     `<li title="${EFFECT_TITLE[g.wirkung] || ''}"><span class="eff eff-${g.wirkung}">${EFFECT[g.wirkung] || '·'}</span><span class="rid">${esc(g.id)}</span>${esc(g.text)}</li>`).join('');
   return `<li class="k-${esc(r.art)}"${attrs}><span class="t">${fmtTime(r.t)}</span>${esc(r.text)}` +
     (reasons ? `<ul class="reasons">${reasons}</ul>` : '') + '</li>';
 }
+
+// Position with links to what3words and OpenStreetMap; the three words themselves only if the
+// tracker has a what3words API key (hosted version, optional).
+let w3wKey = null;
+function showPosition(p) {
+  if (!p) { $('pos').textContent = '–'; return; }
+  const lat = p.lat.toFixed(5), lon = p.lon.toFixed(5);
+  $('pos').innerHTML = `${lat}, ${lon} ±${Math.round(p.genauigkeit)} m` + (p.hoehe != null ? `, ${Math.round(p.hoehe)} m` : '') +
+    `<br><a href="https://what3words.com/${lat},${lon}" target="_blank" rel="noopener" title="${esc(tr('w3w_title'))}">what3words</a>` +
+    `<span id="w3w"></span> · <a href="https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=16/${lat}/${lon}" target="_blank" rel="noopener" title="${esc(tr('osm_title'))}">OpenStreetMap</a>`;
+  const key = `${p.lat.toFixed(4)},${p.lon.toFixed(4)}`;
+  if (key === w3wKey && w3wWords) { $('w3w').textContent = ' ///' + w3wWords; return; }
+  if (key === w3wKey) return;
+  w3wKey = key; w3wWords = null;
+  fetch(`api/v1/w3w?geraet=${encodeURIComponent(device)}&lat=${p.lat}&lon=${p.lon}&lang=${LANG}`)
+    .then((r) => (r.ok ? r.text() : null))
+    .then((w) => { if (w && key === w3wKey) { w3wWords = w.trim(); const el = $('w3w'); if (el) el.textContent = ' ///' + w3wWords; } })
+    .catch(() => {});
+}
+let w3wWords = null;
 
 function ago(t) {
   const s = Math.max(0, Math.round((Date.now() - t) / 1000));
@@ -301,6 +449,9 @@ function askDevice(message) {
 }
 
 function init() {
+  document.documentElement.lang = LANG;
+  document.title = tr('title');
+  document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = tr(el.dataset.i18n); });
   map = L.map('map').setView([46.8, 8.2], 8);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',

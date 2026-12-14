@@ -177,6 +177,7 @@
     <form class="trackform" action="../tracking/" method="get">
       <label for="geraet">Device ID (shown in the app under “Test tracking”)</label>
       <input id="geraet" name="geraet" required pattern="[A-Za-z0-9_\-]{16,64}" autocomplete="off" spellcheck="false" placeholder="3f9c2a…">
+      <input type="hidden" name="lang" value="en">
       <button type="submit">Open map</button>
       <p class="note">Before the map opens you confirm with one click that you are a person. The check runs in your browser, without third parties. For tests only – not an alerting service.</p>
     </form>

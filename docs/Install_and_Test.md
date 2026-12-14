@@ -56,7 +56,8 @@ Without SMS the app still works; alarms then only appear in the tracking.
 | Field | Content |
 |---|---|
 | Name | Appears in the alarm SMS |
-| Phone number contact 1–3 | Test contacts, alerted one after another. Only use people who know about the test. |
+| Your language | German, French or English: prompts on your phone ("Are you OK?", "I'm OK", "Help!") and your own map link |
+| Phone number contact 1–3 and language | Test contacts, alerted one after another, each with their own language for the SMS and the map. Only use people who know about the test. |
 | Really send alarm SMS | Off by default. When off, alarms are only shown in the app and the tracking. SMS are marked as TEST. |
 | Discipline | Selects the discipline profile of the core (e.g. `GLEITSCHIRM` = paraglider) |
 | Tracker address | Pre-filled with the project's test tracking `https://accidetect.zagboom.ch/tracking`. Change it only for your own tracker (see section 9). |
@@ -83,7 +84,7 @@ Do the first tests at home, with tracking on and SMS off.
    - alarm to contact 1, then the next contacts.
    Tap "I'm OK" at any stage to give the all-clear. "Contact confirmed (test)" simulates a contact who has answered.
 3. Tap **"Simulation: walking"**. After a normal landing the simulated pilot walks away; there must be no check-back.
-4. Then switch "Really send alarm SMS" on, enter the number of a second phone as contact 1 and repeat the impact simulation. Check the SMS text, the link to the position and the link to the live map.
+4. Then switch "Really send alarm SMS" on, enter the number of a second phone as contact 1 and repeat the impact simulation. Check the SMS: it is in the contact's language and contains the coordinates, a what3words link (or the three words, if the tracker has a what3words API key), an OpenStreetMap link and the personal link to the live map.
 5. On the second phone open the link in the alarm SMS. Above the map it says "You were alerted as contact 1"; tap **"I will try to reach the pilot and send help if that fails"**. The test phone checks for confirmations every 10 seconds while an alarm runs. It then shows "Contact 1 has confirmed", alerts no further contacts and sends the contact a short SMS with what to do next. The map shows "ALARM – contact 1 confirmed".
 
    The app deliberately does not read SMS replies: the permission to receive SMS makes Google Play Protect block apps installed from outside the Play Store.

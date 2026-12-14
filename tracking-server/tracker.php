@@ -13,6 +13,7 @@
  *   GET    api/v1/geraete              list of devices (admin token only)
  *   POST   api/v1/ack?geraet=ID&kontakt=N  an alerted contact (1-based) confirms the alarm
  *   GET    api/v1/acks?geraet=ID       confirmations only (polled by the app, no human check)
+ *   GET    api/v1/w3w?geraet=ID&lat=&lon=&lang=  what3words address (only if a key is stored)
  *   GET    api/v1/challenge            proof-of-work task for the human check
  *   POST   api/v1/verify               solved task → cookie, valid for HUMAN_HOURS
  *
@@ -120,6 +121,22 @@ function route(string $dir, bool $admin, string $secret): void
             'expires' => $expires, 'path' => '/tracking/', 'secure' => true, 'httponly' => true, 'samesite' => 'Strict',
         ]);
         reply(200, 'application/json', '{"ok":true}');
+    }
+    if ($method === 'GET' && $route === 'v1/w3w') {
+        // Optional: the what3words API key lives in tracking-data/w3w.key (never in the repository).
+        $keyFile = "$dir/w3w.key";
+        if (!$validDevice || !is_file($keyFile)) reply(404, 'text/plain', 'what3words not available');
+        $lat = filter_var($_GET['lat'] ?? '', FILTER_VALIDATE_FLOAT);
+        $lon = filter_var($_GET['lon'] ?? '', FILTER_VALIDATE_FLOAT);
+        $lang = in_array($_GET['lang'] ?? '', ['de', 'fr', 'en'], true) ? $_GET['lang'] : 'en';
+        if ($lat === false || $lon === false || abs($lat) > 90 || abs($lon) > 180) reply(400, 'text/plain', 'Invalid position');
+        $url = 'https://api.what3words.com/v3/convert-to-3wa?' . http_build_query([
+            'coordinates' => sprintf('%.6F,%.6F', $lat, $lon), 'language' => $lang, 'key' => trim((string)file_get_contents($keyFile)),
+        ]);
+        $ctx = stream_context_create(['http' => ['timeout' => 4, 'ignore_errors' => true]]);
+        $res = json_decode((string)@file_get_contents($url, false, $ctx), true);
+        if (!is_array($res) || empty($res['words'])) reply(502, 'text/plain', 'what3words lookup failed');
+        reply(200, 'text/plain', (string)$res['words']);
     }
     if ($method === 'GET' && $route === 'v1/acks') {
         if (!$validDevice) reply(400, 'text/plain', 'Parameter geraet (device ID) missing or invalid');

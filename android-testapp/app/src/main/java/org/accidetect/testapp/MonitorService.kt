@@ -115,6 +115,11 @@ class MonitorService : Service() {
     private var wakeLock: PowerManager.WakeLock? = null
     private var player: MediaPlayer? = null
     private var contacts: List<String> = emptyList()
+    private var contactLangs: List<String> = emptyList()
+    private val smsExecutor = java.util.concurrent.Executors.newSingleThreadExecutor()
+    private fun langOf(idx: Int) = contactLangs.getOrNull(idx) ?: settings.pilotLang
+    private fun pilotName(lang: String) = settings.pilotName.ifBlank { Texts.get(lang, "pilot_default") }
+    private fun tp(key: String, vararg args: Pair<String, Any>) = Texts.get(settings.pilotLang, key, *args)
     private val alarmedContacts = mutableSetOf<Int>()
     private var simulation = false
 
@@ -167,6 +172,7 @@ class MonitorService : Service() {
         eventLog.clear()
         status = null
         contacts = settings.activeContacts
+        contactLangs = settings.activeContactLangs
         alarmedContacts.clear()
         lastAlarmContact = null
         nextStatusMs = 0L
@@ -348,20 +354,20 @@ class MonitorService : Service() {
         log(e)
         when (e) {
             is DetectionEvent.SensorsChanged -> capabilitySummary = e.report.summary()
-            is DetectionEvent.AskPilot -> mainHandler.post { showAlert("Are you OK?", "Please confirm, otherwise the alarm is raised.", e.reasons) }
+            is DetectionEvent.AskPilot -> mainHandler.post { showAlert(tp("ask_title"), tp("ask_text"), e.reasons) }
             is DetectionEvent.Siren -> mainHandler.post { startSiren() }
             is DetectionEvent.Alarm -> {
                 alarmActive = true
                 lastAlarmContact = e.contactIndex
                 e.contactIndex?.let { alarmedContacts += it }
                 mainHandler.post {
-                    showAlert("ALARM being raised", "Contact ${(e.contactIndex ?: -1) + 1} is being alerted.", e.reasons)
+                    showAlert(tp("alarm_title"), e.contactIndex?.let { tp("alarm_text", "n" to it + 1) } ?: tp("alarm_text_none"), e.reasons)
                     sendAlarmSms(e)
                 }
             }
             is DetectionEvent.AlarmDelivered -> mainHandler.post {
                 stopSiren()
-                showAlert("Alarm raised", "Help has been informed. Stay calm and move as little as possible.", emptyList(), silent = true)
+                showAlert(tp("delivered_title"), tp("delivered_text"), emptyList(), silent = true)
             }
             is DetectionEvent.ContactAcknowledged -> alarmActive = false
             is DetectionEvent.AllClear -> mainHandler.post {
@@ -436,18 +442,29 @@ class MonitorService : Service() {
 
     // --- Alerting (test) ---------------------------------------------------------------------
 
-    private fun sendAlarmSms(e: DetectionEvent.Alarm) {
+    /**
+     * Alarm SMS in the contact's language: position as coordinates, what3words and OpenStreetMap,
+     * and the personal link to the live map where the contact confirms. The reasons are on the map.
+     * Runs on [smsExecutor] because the what3words address may be fetched from the tracker.
+     */
+    private fun sendAlarmSms(e: DetectionEvent.Alarm) = smsExecutor.execute { sendAlarmSmsNow(e) }
+
+    private fun sendAlarmSmsNow(e: DetectionEvent.Alarm) {
         val idx = e.contactIndex ?: return note("No contacts entered – tracking only")
         val number = contacts.getOrNull(idx) ?: return
+        val lang = langOf(idx)
         val pos = e.position
-        val where = if (pos != null) String.format(Locale.ROOT,
-            "Position: https://www.openstreetmap.org/?mlat=%.5f&mlon=%.5f#map=16/%.5f/%.5f (±%.0f m)",
-            pos.lat, pos.lon, pos.lat, pos.lon, pos.accuracyM) else "Position unknown"
-        val name = settings.pilotName.ifBlank { "Pilot" }
-        val reasons = e.reasons.filter { it.effect != Effect.HINWEIS }.joinToString("; ") { "[${it.scenarioId}] ${it.text}" }
-        val confirm = "${settings.mapUrl()}&kontakt=${idx + 1}"
-        val text = "AcciDetect TEST: possible accident of $name. $where. Reasons: $reasons. " +
-            "Live map, and confirm there that you will try to reach $name and send help if you cannot: $confirm"
+        val where = if (pos != null) {
+            val lat = String.format(Locale.ROOT, "%.5f", pos.lat)
+            val lon = String.format(Locale.ROOT, "%.5f", pos.lon)
+            val words = uploader?.fetchW3w(pos.lat, pos.lon, lang)
+            Texts.get(lang, "sms_pos", "lat" to lat, "lon" to lon, "acc" to pos.accuracyM.toInt(),
+                "w3w" to (words?.let { "///$it" } ?: "https://what3words.com/$lat,$lon"),
+                "osm" to "https://www.openstreetmap.org/?mlat=$lat&mlon=$lon#map=16/$lat/$lon")
+        } else Texts.get(lang, "sms_pos_unknown")
+        val name = pilotName(lang)
+        val confirm = "${settings.mapUrl(lang)}&kontakt=${idx + 1}"
+        val text = Texts.get(lang, "sms_alarm", "name" to name, "pos" to where, "link" to confirm)
         if (!settings.smsEnabled) {
             note("SMS off – alarm to contact ${idx + 1} in tracking only")
             return
@@ -475,9 +492,10 @@ class MonitorService : Service() {
     private fun sendAllClearSms() {
         if (!settings.smsEnabled || checkSelfPermission(Manifest.permission.SEND_SMS) != PackageManager.PERMISSION_GRANTED) return
         val sms = if (Build.VERSION.SDK_INT >= 31) getSystemService(SmsManager::class.java) else @Suppress("DEPRECATION") SmsManager.getDefault()
-        val name = settings.pilotName.ifBlank { "Pilot" }
-        alarmedContacts.mapNotNull { contacts.getOrNull(it) }.forEach {
-            runCatching { sms.sendTextMessage(it, null, "AcciDetect TEST: all-clear, $name is OK.", null, null) }
+        alarmedContacts.forEach { idx ->
+            val number = contacts.getOrNull(idx) ?: return@forEach
+            val lang = langOf(idx)
+            runCatching { sms.sendTextMessage(number, null, Texts.get(lang, "sms_allclear", "name" to pilotName(lang)), null, null) }
         }
         note("All-clear SMS to ${alarmedContacts.size} contact(s)")
     }
@@ -502,14 +520,10 @@ class MonitorService : Service() {
                 core?.onActionResult(ActionResult.ContactAcknowledged(idx))
             }
             note("Contact ${idx + 1} confirmed on the map: tries to reach the pilot and sends help otherwise")
-            val name = settings.pilotName.ifBlank { "the pilot" }
-            contacts.getOrNull(idx)?.let {
-                sendSms(it, "AcciDetect TEST: Thank you, your confirmation has been received. " +
-                    "No further contacts will be alerted. Please try to reach $name now. If you cannot reach them, " +
-                    "call the rescue service (Switzerland: Rega 1414, Europe: 112) and give the position from the map.")
-            }
+            val lang = langOf(idx)
+            contacts.getOrNull(idx)?.let { sendSms(it, Texts.get(lang, "sms_thanks", "name" to pilotName(lang))) }
             mainHandler.post {
-                showAlert("Contact ${idx + 1} has confirmed", "Help is on the way. The contact is trying to reach you.", emptyList(), silent = true)
+                showAlert(tp("acked_title", "n" to idx + 1), tp("acked_text"), emptyList(), silent = true)
             }
         }
     }

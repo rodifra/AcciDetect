@@ -115,6 +115,8 @@ private fun api(ex: HttpExchange, path: String, query: Map<String, String>, stor
                 """"text":"Contact $contact confirmed on the map: tries to reach the pilot and sends help if that fails"}"""))
             send(ex, 200, "application/json", """{"ok":true}""")
         }
+        // what3words needs an API key; only the hosted PHP version offers it.
+        ex.requestMethod == "GET" && path == "/api/v1/w3w" -> send(ex, 404, "text/plain", "what3words not available")
         ex.requestMethod == "GET" && path == "/api/v1/acks" -> {
             val device = query["geraet"]?.takeIf { pattern.matches(it) }
                 ?: return send(ex, 400, "text/plain", "Parameter geraet (device ID) missing or invalid")

@@ -177,6 +177,7 @@
     <form class="trackform" action="../tracking/" method="get">
       <label for="geraet">Identifiant de l'appareil (affiché dans l'application sous « Test tracking »)</label>
       <input id="geraet" name="geraet" required pattern="[A-Za-z0-9_\-]{16,64}" autocomplete="off" spellcheck="false" placeholder="3f9c2a…">
+      <input type="hidden" name="lang" value="fr">
       <button type="submit">Ouvrir la carte</button>
       <p class="note">Avant la carte, vous confirmez d'un clic que vous êtes une personne. La vérification se fait dans votre navigateur, sans tiers. Uniquement pour des tests – pas un service d'alerte.</p>
     </form>

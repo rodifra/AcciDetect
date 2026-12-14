@@ -48,6 +48,10 @@ class MainActivity : Activity() {
 
     private lateinit var nameEdit: EditText
     private lateinit var contactEdits: List<EditText>
+    private lateinit var contactLangSpinners: List<Spinner>
+    private lateinit var langSpinner: Spinner
+    private lateinit var okButton: Button
+    private lateinit var helpButton: Button
     private lateinit var smsCheck: CheckBox
     private lateinit var urlEdit: EditText
     private lateinit var deviceView: TextView
@@ -116,8 +120,10 @@ class MainActivity : Activity() {
         root += stateView; root += countdownView; root += infoView
 
         alertButtons = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        alertButtons += button("I'm OK", Color.rgb(47, 125, 79)) { MonitorService.send(this, MonitorService.ACTION_OK) }
-        alertButtons += button("Help!", Color.rgb(184, 50, 42)) { MonitorService.send(this, MonitorService.ACTION_HELP) }
+        okButton = button("I'm OK", Color.rgb(47, 125, 79)) { MonitorService.send(this, MonitorService.ACTION_OK) }
+        helpButton = button("Help!", Color.rgb(184, 50, 42)) { MonitorService.send(this, MonitorService.ACTION_HELP) }
+        alertButtons += okButton
+        alertButtons += helpButton
         root += alertButtons
 
         startButton = button("Start monitoring") { toggle() }
@@ -138,8 +144,18 @@ class MainActivity : Activity() {
         root += header("Pilot and contacts")
         nameEdit = edit("Name (appears in the SMS)")
         root += nameEdit
+        root += text("Your language (prompts on this phone, your map link)", 12f, Color.DKGRAY)
+        langSpinner = langSpinner()
+        root += langSpinner
+        root += text("Contacts and their language (SMS and map link)", 12f, Color.DKGRAY)
         contactEdits = (1..3).map { edit("Phone number contact $it", InputType.TYPE_CLASS_PHONE) }
-        contactEdits.forEach { root += it }
+        contactLangSpinners = (1..3).map { langSpinner() }
+        contactEdits.indices.forEach { i ->
+            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            row.addView(contactEdits[i], LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 2f))
+            row.addView(contactLangSpinners[i], LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            root += row
+        }
         smsCheck = CheckBox(this).apply {
             text = "Really send alarm SMS (otherwise tracking only)"
             setOnCheckedChangeListener { _, on -> if (on) ensureSmsPermission() }
@@ -190,7 +206,7 @@ class MainActivity : Activity() {
         val target = s?.deadlineMs ?: s?.askAtMs
         countdownView.text = if (running && target != null && s != null) {
             val left = ((target - s.tMs) / 1000).coerceAtLeast(0)
-            (if (s.deadlineMs != null) "Alarm in " else "Check-back in ") + "$left s"
+            Texts.get(settings.pilotLang, if (s.deadlineMs != null) "countdown_alarm" else "countdown_ask", "s" to left)
         } else ""
 
         infoView.text = buildString {
@@ -253,6 +269,9 @@ class MainActivity : Activity() {
     private fun loadSettings() {
         nameEdit.setText(settings.pilotName)
         settings.contacts.forEachIndexed { i, c -> contactEdits[i].setText(c) }
+        settings.contactLangs.forEachIndexed { i, l -> contactLangSpinners[i].setSelection(Texts.LANGS.indexOf(l)) }
+        langSpinner.setSelection(Texts.LANGS.indexOf(settings.pilotLang))
+        applyPilotLang()
         smsCheck.isChecked = settings.smsEnabled
         urlEdit.setText(settings.trackerUrl)
         deviceView.text = "Device ID: ${settings.deviceName}"
@@ -263,11 +282,23 @@ class MainActivity : Activity() {
     private fun saveSettings() {
         settings.pilotName = nameEdit.text.toString()
         settings.contacts = contactEdits.map { it.text.toString() }
+        settings.pilotLang = Texts.LANGS[langSpinner.selectedItemPosition]
+        settings.contactLangs = contactLangSpinners.map { Texts.LANGS[it.selectedItemPosition] }
+        applyPilotLang()
         settings.smsEnabled = smsCheck.isChecked
         settings.trackerUrl = urlEdit.text.toString()
         settings.discipline = Discipline.entries[disciplineSpinner.selectedItemPosition]
         settings.recordRaw = rawCheck.isChecked
         if (settings.smsEnabled) ensureSmsPermission()
+    }
+
+    private fun langSpinner() = Spinner(this).apply {
+        adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, Texts.LANG_NAMES)
+    }
+
+    private fun applyPilotLang() {
+        okButton.text = Texts.get(settings.pilotLang, "btn_ok")
+        helpButton.text = Texts.get(settings.pilotLang, "btn_help")
     }
 
     private fun ensureSmsPermission() {

@@ -177,6 +177,7 @@
     <form class="trackform" action="tracking/" method="get">
       <label for="geraet">Geräte-ID (steht in der App unter «Test tracking»)</label>
       <input id="geraet" name="geraet" required pattern="[A-Za-z0-9_\-]{16,64}" autocomplete="off" spellcheck="false" placeholder="3f9c2a…">
+      <input type="hidden" name="lang" value="de">
       <button type="submit">Karte öffnen</button>
       <p class="note">Vor der Karte bestätigen Sie mit einem Klick, dass Sie ein Mensch sind. Die Prüfung läuft im Browser, ohne Drittanbieter. Nur für Tests – kein Alarmierungsdienst.</p>
     </form>

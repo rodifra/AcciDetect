@@ -165,6 +165,7 @@
     <form class="trackform" action="{{root}}tracking/" method="get">
       <label for="geraet">{{track_label}}</label>
       <input id="geraet" name="geraet" required pattern="[A-Za-z0-9_\-]{16,64}" autocomplete="off" spellcheck="false" placeholder="3f9c2a…">
+      <input type="hidden" name="lang" value="{{lang}}">
       <button type="submit">{{track_btn}}</button>
       <p class="note">{{track_note}}</p>
     </form>

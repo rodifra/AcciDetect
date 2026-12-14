@@ -73,6 +73,8 @@ The map web app runs at **https://accidetect.zagboom.ch/tracking/**. Its server 
 - **App:** the address `https://accidetect.zagboom.ch/tracking` is pre-filled. Each installation creates a random device ID of 32 characters; the ID is the key to the data of that device, so app and map need no token. The map opens a device with `tracking/?geraet=<ID>`.
 - **Limits:** without a token only IDs of 16–64 characters are accepted; at most 500 devices and 20 MB per device log. Logs are deleted after 30 days without new data.
 - **Human check:** reading a log (the map) needs a cookie that the browser gets after solving a small proof-of-work task (`api/v1/challenge`, `api/v1/verify`, ALTCHA style, no third party). The signing key is created on first use as `tracking-data/.secret`. Uploads from the app need no check.
+- **what3words (optional):** the SMS and the map always link to `what3words.com/<lat>,<lon>`, which shows the three words without any key. To have the words themselves in the SMS and on the map, store a what3words API key in `tracking-data/w3w.key` (one line, not in the repo). The tracker then answers `api/v1/w3w`.
+- **Languages:** the map follows `?lang=de|fr|en` (set by the app and the website), otherwise the browser language.
 - **Admin token:** only needed for the device list (`api/v1/geraete`) and for short device names (e.g. `tools-replay --device demo`). Stored locally in `tracking-token.txt` (not in the repo). New token: create the hash with
   `printf %s NEWTOKEN | sha256sum`, put it into `config.php`, commit and push.
 - **Retention:** logs and archives are deleted once a device has sent nothing for 30 days.

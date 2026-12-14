@@ -22,6 +22,19 @@ class Settings(context: Context) {
 
     val activeContacts: List<String> get() = contacts.filter { it.isNotBlank() }
 
+    /** Language (de, fr, en) of each of the three contacts, for SMS and the map link. */
+    var contactLangs: List<String>
+        get() = (0 until 3).map { prefs.getString("kontaktSprache$it", null)?.takeIf { l -> l in Texts.LANGS } ?: pilotLang }
+        set(v) = prefs.edit().apply { (0 until 3).forEach { putString("kontaktSprache$it", v.getOrElse(it) { pilotLang }) } }.apply()
+
+    /** Languages in the same order as [activeContacts]. */
+    val activeContactLangs: List<String> get() = contacts.indices.filter { contacts[it].isNotBlank() }.map { contactLangs[it] }
+
+    /** The pilot's own language: prompts on the phone and the own map link. */
+    var pilotLang: String
+        get() = prefs.getString("sprache", null)?.takeIf { it in Texts.LANGS } ?: Texts.defaultLang()
+        set(v) = prefs.edit().putString("sprache", v).apply()
+
     var smsEnabled: Boolean
         get() = prefs.getBoolean("sms", false)
         set(v) = prefs.edit().putBoolean("sms", v).apply()
@@ -38,7 +51,7 @@ class Settings(context: Context) {
     val deviceName: String
         get() = prefs.getString("geraetId", null) ?: newDeviceId().also { prefs.edit().putString("geraetId", it).apply() }
 
-    fun mapUrl(): String = "$trackerUrl/?geraet=$deviceName"
+    fun mapUrl(lang: String = pilotLang): String = "$trackerUrl/?geraet=$deviceName&lang=$lang"
 
     var discipline: Discipline
         get() = runCatching { Discipline.valueOf(prefs.getString("disziplin", "") ?: "") }.getOrDefault(Discipline.GLEITSCHIRM)

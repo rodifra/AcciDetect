@@ -94,6 +94,27 @@ class TrackingUploader(
         }.onFailure { Log.w("AcciDetect", "Pending tracking data", it) }
     }
 
+    /**
+     * what3words address of a position, from the tracker (which holds the what3words API key).
+     * Null if the tracker has no key, there is no network or it takes longer than 4 s.
+     */
+    fun fetchW3w(lat: Double, lon: Double, lang: String): String? {
+        if (!enabled) return null
+        return runCatching {
+            val url = URL(baseUrl.trimEnd('/') + "/api/v1/w3w?geraet=" + URLEncoder.encode(device, "UTF-8") +
+                "&lat=$lat&lon=$lon&lang=$lang")
+            val conn = url.openConnection() as HttpURLConnection
+            try {
+                conn.connectTimeout = 4000
+                conn.readTimeout = 4000
+                if (conn.responseCode != 200) return null
+                conn.inputStream.bufferedReader().readText().trim().takeIf { Regex("^[^\\s/.]+\\.[^\\s/.]+\\.[^\\s/.]+$").matches(it) }
+            } finally {
+                conn.disconnect()
+            }
+        }.getOrNull()
+    }
+
     /** Contacts (0-based) who confirmed the alarm on the tracking map. Blocks; empty on any error. */
     fun fetchAcks(): List<Int> {
         if (!enabled) return emptyList()
