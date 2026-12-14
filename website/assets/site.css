@@ -9,7 +9,10 @@
 --m1:light-dark(#c9d8e4,#24324a);--m2:light-dark(#9fb2c3,#1b2638);--m2s:light-dark(#8ca0b3,#151e2d);
 --m3:light-dark(#6d8296,#141c29);--m3s:light-dark(#5b6f83,#0f1520);
 --snow:light-dark(#ffffff,#c9d4e2);--forest:light-dark(#2f5a43,#14261c);
---meadow:light-dark(#8cbf5f,#2d4a25);--meadow2:light-dark(#a9d17a,#36572c);--canopy:#e2674a}
+--meadow:light-dark(#8cbf5f,#2d4a25);--meadow2:light-dark(#a9d17a,#36572c);--canopy:#e2674a;
+--logoline:light-dark(#13213a,#c9d4e2)}
+/* Logo: dark outline of the phone and lines becomes light in dark mode */
+.logo [stroke="#13213a"]{stroke:var(--logoline)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:72px}

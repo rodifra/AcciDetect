@@ -33,7 +33,7 @@
       `<text x="${x0 + 12}" y="${y + 21}" font-size="16" font-weight="700" fill="${c}">${t}</text>` +
       `<text x="${x0 + 58}" y="${y + 21}" font-size="16" fill="${c}">${l}</text>`;
   });
-  g += `<text x="340" y="232" font-size="16" font-weight="700" fill="var(--bg)">${T.start}</text>`;
+  g += `<text x="340" y="232" font-size="16" font-weight="700" fill="#fff" stroke="#000" stroke-opacity=".45" stroke-width="3" paint-order="stroke">${T.start}</text>`;
   document.getElementById('tags').innerHTML = g;
 
   // Escalation levels
