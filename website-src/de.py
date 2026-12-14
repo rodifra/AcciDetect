@@ -76,12 +76,6 @@ T = {
     "tool2_p": "Kleiner Server mit Web-Ansicht: Karte, Spur, aktuelle Alarmstufe, Sensoren und jede Statusänderung mit Grund. Funklöcher puffert die App und sendet später nach.",
     "tool3_h": "Replay",
     "tool3_p": "Spielt aufgezeichnete Flüge mit anderen Parametern erneut ab. Gleiche Daten, gleiches Ergebnis, weil der Kern nur die Zeitstempel der Messwerte nutzt.",
-    "copy": "Kopieren",
-    "cmds": """./gradlew :core:jvmTest                                  # Tests des Kerns
-./gradlew :tools-replay:run --args="--demo --with-baro"  # Demo im Terminal
-./gradlew :tools-replay:run --args="--sensors"           # Übersicht Sensorstufen
-./gradlew :tools-tracker:run --args="--port 8080"        # Tracking mit Web-Ansicht
-./gradlew -p android-testapp :app:assembleDebug          # Test-App (Android-SDK nötig)""",
 
     "join_h2": "Mitmachen",
     "join_p": "AcciDetect ist ein Gemeinschaftsprojekt für alle interessierten App-Entwicklerinnen und -Entwickler. Der Kern steht unter der Mozilla Public License 2.0: einbauen ist frei, Änderungen am Kern fliessen zurück.",
@@ -145,5 +139,4 @@ ACCI = {
              ["H2", "Handy verloren", "Szenario"], ["E2", "Flugende über Grund", "nur Verstärker"],
              ["E3", "Nicht landbares Gelände", "Verstärker"], ["E4", "Wasser", "Verstärker"],
              ["M2", "Bekannter Landeplatz", "Abschwächer"], ["H1", "Handy abgelegt", "Abschwächer"]],
-    "copy": ["Kopieren", "Kopiert", "Nicht möglich"],
 }

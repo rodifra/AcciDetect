@@ -94,9 +94,6 @@ tr.sep td{border-bottom:2px solid var(--ink)}
 .tool{border:1px solid var(--line);border-radius:12px;padding:18px;display:grid;gap:8px;align-content:start}
 .tool svg{width:48px;height:48px}
 .tool p{margin:0;font-size:16px}
-.cmd{position:relative;margin-top:24px}
-.cmd button{position:absolute;top:8px;right:8px;min-height:44px;padding:0 14px;font:600 14px "Instrument Sans",sans-serif;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:6px;cursor:pointer}
-.cmd pre{padding-right:100px}
 .dark{background:#121417;color:#eef0f2;position:relative;overflow:hidden}
 .dark .wrap{position:relative}
 .dark svg.glider{position:absolute;right:-20px;top:-30px;width:min(340px,45vw);pointer-events:none}

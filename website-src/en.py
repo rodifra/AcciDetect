@@ -76,12 +76,6 @@ T = {
     "tool2_p": "Small server with a web view: map, track, current alarm stage, sensors and every status change with its reason. The app buffers data through coverage gaps and sends it later.",
     "tool3_h": "Replay",
     "tool3_p": "Replays recorded flights with different parameters. Same data, same result, because the core only uses the timestamps of the measurements.",
-    "copy": "Copy",
-    "cmds": """./gradlew :core:jvmTest                                  # core tests
-./gradlew :tools-replay:run --args="--demo --with-baro"  # demo in the terminal
-./gradlew :tools-replay:run --args="--sensors"           # sensor tier overview
-./gradlew :tools-tracker:run --args="--port 8080"        # tracking with web view
-./gradlew -p android-testapp :app:assembleDebug          # test app (Android SDK required)""",
 
     "join_h2": "Get involved",
     "join_p": "AcciDetect is a community project for all interested app developers. The core is licensed under the Mozilla Public License 2.0: building it in is free, changes to the core flow back.",
@@ -145,5 +139,4 @@ ACCI = {
              ["H2", "Phone lost", "scenario"], ["E2", "Flight ends above ground", "amplifier only"],
              ["E3", "Unlandable terrain", "amplifier"], ["E4", "Water", "amplifier"],
              ["M2", "Known landing field", "attenuator"], ["H1", "Phone put down", "attenuator"]],
-    "copy": ["Copy", "Copied", "Not possible"],
 }

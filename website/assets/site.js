@@ -74,11 +74,4 @@
     }).join('') + '</tbody>';
   labelCells();
 
-  // Copy commands
-  const [copy, copied, failed] = T.copy;
-  document.getElementById('copy').addEventListener('click', async (e) => {
-    try { await navigator.clipboard.writeText(document.getElementById('cmds').textContent); e.target.textContent = copied; }
-    catch { e.target.textContent = failed; }
-    setTimeout(() => { e.target.textContent = copy; }, 1800);
-  });
 })();

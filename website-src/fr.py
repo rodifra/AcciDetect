@@ -76,12 +76,6 @@ T = {
     "tool2_p": "Petit serveur avec vue web : carte, trace, niveau d'alerte actuel, capteurs et chaque changement d'état avec sa raison. L'application met les données en mémoire pendant les zones sans réseau et les envoie plus tard.",
     "tool3_h": "Rejeu",
     "tool3_p": "Rejoue des vols enregistrés avec d'autres paramètres. Mêmes données, même résultat, car le noyau n'utilise que l'horodatage des mesures.",
-    "copy": "Copier",
-    "cmds": """./gradlew :core:jvmTest                                  # tests du noyau
-./gradlew :tools-replay:run --args="--demo --with-baro"  # démo dans le terminal
-./gradlew :tools-replay:run --args="--sensors"           # aperçu des niveaux de capteurs
-./gradlew :tools-tracker:run --args="--port 8080"        # suivi avec vue web
-./gradlew -p android-testapp :app:assembleDebug          # application de test (SDK Android requis)""",
 
     "join_h2": "Participer",
     "join_p": "AcciDetect est un projet communautaire ouvert à tous les développeurs et développeuses d'applications intéressés. Le noyau est publié sous Mozilla Public License 2.0 : l'intégrer est libre, les modifications du noyau sont partagées.",
@@ -145,5 +139,4 @@ ACCI = {
              ["H2", "Téléphone perdu", "scénario"], ["E2", "Fin de vol au-dessus du sol", "amplificateur seul"],
              ["E3", "Terrain non atterrissable", "amplificateur"], ["E4", "Eau", "amplificateur"],
              ["M2", "Atterrissage connu", "atténuateur"], ["H1", "Téléphone posé", "atténuateur"]],
-    "copy": ["Copier", "Copié", "Impossible"],
 }

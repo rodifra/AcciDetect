@@ -157,14 +157,6 @@
         <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="19" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M24 11v13l9 6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><path d="M5 18l2 7 6-4" fill="none" stroke="var(--red)" stroke-width="2.5" stroke-linejoin="round"/></svg>
         <h3>Rejeu</h3><p>Rejoue des vols enregistrés avec d'autres paramètres. Mêmes données, même résultat, car le noyau n'utilise que l'horodatage des mesures.</p></div>
     </div>
-    <div class="cmd">
-      <button type="button" id="copy">Copier</button>
-      <pre class="log" id="cmds">./gradlew :core:jvmTest                                  # tests du noyau
-./gradlew :tools-replay:run --args="--demo --with-baro"  # démo dans le terminal
-./gradlew :tools-replay:run --args="--sensors"           # aperçu des niveaux de capteurs
-./gradlew :tools-tracker:run --args="--port 8080"        # suivi avec vue web
-./gradlew -p android-testapp :app:assembleDebug          # application de test (SDK Android requis)</pre>
-    </div>
   </div>
 </section>
 
@@ -239,7 +231,7 @@
   <span><a href="#hinweise">Avertissement et exclusion de responsabilité</a> · <a href="#datenschutz">Protection des données</a> · <a href="mailto:accidetect@zagboom.ch">Contact</a></span>
 </div></footer>
 
-<script>window.ACCI = {"start": "Décollage 0:15", "tags": [["3:06", "Impact 8 g", 1], ["3:26", "« Tout va bien ? »", 0], ["4:06", "Sirène, plein volume", 1], ["4:26", "Alerte au contact 1", 1], ["7:26", "Alerte au contact 2", 1]], "steps": [["w", "Attendre", "Marche, course, vol ?", 20, "20 s"], ["q", "Confirmation", "« Tout va bien ? » avec vibration", 40, "40 s"], ["s", "Sirène", "plein volume", 20, "20 s"], ["c", "Contact 1", "alerte avec position", 180, "3 min"], ["c", "Contact 2 …", "sans confirmation", 180, "3 min"]], "tiers": [["Minimum", "GNSS + capteur de mouvement"], ["+ Baromètre", "vario, atterrissage"], ["+ Cartes", "terrain, atterrissages"], ["+ Trafic", "FLARM, FANET, OGN"]], "head": "Module", "planned": ", prévu", "rows": [["P1", "Phase de vol", "fonction de base"], ["P2", "Vario", "fonction de base"], ["C1", "Marche ou course", "levée d'alerte"], ["C2", "Nouveau vol", "levée d'alerte"], ["E1", "Impact violent", "scénario"], ["N1", "Longtemps sans déplacement", "scénario"], ["M1", "Comportement à l'atterrissage", "amplificateur / atténuateur"], ["E5", "Accident au décollage", "scénario"], ["F1", "Spirale, autorotation", "scénario"], ["F2", "Fermeture près du sol", "scénario"], ["F3", "Sous le parachute de secours", "scénario"], ["F4", "Collision", "scénario"], ["H2", "Téléphone perdu", "scénario"], ["E2", "Fin de vol au-dessus du sol", "amplificateur seul"], ["E3", "Terrain non atterrissable", "amplificateur"], ["E4", "Eau", "amplificateur"], ["M2", "Atterrissage connu", "atténuateur"], ["H1", "Téléphone posé", "atténuateur"]], "copy": ["Copier", "Copié", "Impossible"]};</script>
+<script>window.ACCI = {"start": "Décollage 0:15", "tags": [["3:06", "Impact 8 g", 1], ["3:26", "« Tout va bien ? »", 0], ["4:06", "Sirène, plein volume", 1], ["4:26", "Alerte au contact 1", 1], ["7:26", "Alerte au contact 2", 1]], "steps": [["w", "Attendre", "Marche, course, vol ?", 20, "20 s"], ["q", "Confirmation", "« Tout va bien ? » avec vibration", 40, "40 s"], ["s", "Sirène", "plein volume", 20, "20 s"], ["c", "Contact 1", "alerte avec position", 180, "3 min"], ["c", "Contact 2 …", "sans confirmation", 180, "3 min"]], "tiers": [["Minimum", "GNSS + capteur de mouvement"], ["+ Baromètre", "vario, atterrissage"], ["+ Cartes", "terrain, atterrissages"], ["+ Trafic", "FLARM, FANET, OGN"]], "head": "Module", "planned": ", prévu", "rows": [["P1", "Phase de vol", "fonction de base"], ["P2", "Vario", "fonction de base"], ["C1", "Marche ou course", "levée d'alerte"], ["C2", "Nouveau vol", "levée d'alerte"], ["E1", "Impact violent", "scénario"], ["N1", "Longtemps sans déplacement", "scénario"], ["M1", "Comportement à l'atterrissage", "amplificateur / atténuateur"], ["E5", "Accident au décollage", "scénario"], ["F1", "Spirale, autorotation", "scénario"], ["F2", "Fermeture près du sol", "scénario"], ["F3", "Sous le parachute de secours", "scénario"], ["F4", "Collision", "scénario"], ["H2", "Téléphone perdu", "scénario"], ["E2", "Fin de vol au-dessus du sol", "amplificateur seul"], ["E3", "Terrain non atterrissable", "amplificateur"], ["E4", "Eau", "amplificateur"], ["M2", "Atterrissage connu", "atténuateur"], ["H1", "Téléphone posé", "atténuateur"]]};</script>
 <script src="../assets/site.js"></script>
 </body>
 </html>
