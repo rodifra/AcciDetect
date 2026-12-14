@@ -13,7 +13,7 @@ T = {
     "nav_privacy": "Confidentialité",
     "lang_label": "Langue",
 
-    "h1": "Si personne ne se relève après le vol, le téléphone s'en aperçoit",
+    "h1": "Utiliser les capteurs existants pour plus de sécurité",
     "lead": "AcciDetect est un noyau ouvert que les applications de vol sur Android et iPhone peuvent intégrer. Il lit le GNSS, le capteur de mouvement et, s'il existe, le baromètre. Après une fin de vol suspecte, il interroge le pilote et donne l'alerte si personne ne répond. Qui s'en va en marchant ou en courant va bien.",
     "status_note": "État décembre 2026 : ébauche et phase de test. Les seuils sont des premières hypothèses, pas encore vérifiées sur de vrais vols. Pas pour les situations d'urgence réelles.",
     "scene_label": "Paysage alpin dessiné. Un parapente décolle d'une crête à gauche, la trace descend jusqu'à un pré. Là, un impact de 8 g, suivi d'une demande de confirmation, d'une sirène et d'alertes à deux contacts.",

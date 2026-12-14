@@ -13,7 +13,7 @@ T = {
     "nav_privacy": "Datenschutz",
     "lang_label": "Sprache",
 
-    "h1": "Wenn nach dem Flug niemand aufsteht, merkt es das Handy",
+    "h1": "Die vorhandenen Sensoren für mehr Sicherheit nutzen",
     "lead": "AcciDetect ist ein offener Kern, den Flug-Apps auf Android und iPhone einbauen. Er liest GNSS, Bewegungssensor und, wenn vorhanden, Barometer. Nach einem auffälligen Flugende fragt er nach und alarmiert, wenn niemand antwortet. Wer weggeht oder wegrennt, ist ok.",
     "status_note": "Stand Dezember 2026: Entwurf und Testphase. Die Schwellwerte sind erste Annahmen, noch nicht mit echten Flügen geprüft. Nicht für den Ernstfall.",
     "scene_label": "Gezeichnete Alpenlandschaft. Ein Gleitschirm startet links auf einem Grat, die Flugspur führt hinunter auf eine Wiese. Dort Aufprall mit 8 g, danach folgen Rückfrage, Sirene und Alarm an zwei Kontakte.",
