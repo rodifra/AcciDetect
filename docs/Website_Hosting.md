@@ -1,12 +1,22 @@
 # Website auf accidetect.zagboom.ch
 
-Die Website besteht aus einer einzigen Datei, `website/index.html`. Plesk bei Metanet holt das Repo von GitHub und stellt den Ordner `website/` unter der Subdomain bereit. Nach jedem `git push` ist die Seite automatisch aktuell.
+Die Website gibt es auf Deutsch (`/`), Englisch (`/en/`) und Französisch (`/fr/`). Plesk bei Metanet holt das Repo von GitHub und stellt den Ordner `website/` unter der Subdomain bereit. Nach jedem `git push` ist die Seite automatisch aktuell.
 
 ```
 GitHub (privat)  --push-->  Webhook  -->  Plesk holt das Repo  -->  /accidetect.zagboom.ch/website  = Document Root
 ```
 
 Die übrigen Ordner (Kern, App, Doku) liegen auf dem Server ausserhalb des Document Root und sind nicht über das Web erreichbar.
+
+## Texte ändern
+
+Die Seiten in `website/` werden erzeugt, bitte nicht direkt bearbeiten:
+
+- `website-src/template.html`: Aufbau und Grafik, für alle Sprachen gleich
+- `website-src/de.py`, `en.py`, `fr.py`: alle Texte je Sprache
+- `website/assets/site.css`, `site.js`: gemeinsames Aussehen und Skript
+
+Nach einer Änderung im Projektordner `python website-src/build.py` ausführen. Das Skript prüft, dass alle drei Sprachen dieselben Felder haben. Danach committen und pushen; Plesk übernimmt den Rest.
 
 ## 1. GitHub-Repo
 

@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="{{lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{title}}</title>
+<meta name="description" content="{{description}}">
+<link rel="alternate" hreflang="de" href="https://accidetect.zagboom.ch/">
+<link rel="alternate" hreflang="en" href="https://accidetect.zagboom.ch/en/">
+<link rel="alternate" hreflang="fr" href="https://accidetect.zagboom.ch/fr/">
+<link rel="alternate" hreflang="x-default" href="https://accidetect.zagboom.ch/">
+<link rel="preload" href="{{root}}fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{{root}}assets/site.css">
+</head>
+<body>
+<!-- Erzeugt aus website-src/ mit build.py. Nicht direkt bearbeiten. -->
+<header><div class="wrap">
+  <b><svg width="26" height="18" viewBox="0 0 26 18" aria-hidden="true"><path d="M1 9 Q13 -4 25 9 Q13 3 1 9Z" fill="var(--red)"/><path d="M4 8 L12 17 M22 8 L14 17" stroke="currentColor" stroke-width="1.3" fill="none"/></svg>Acci<span>Detect</span></b>
+  <nav class="scroll" aria-label="{{nav_label}}">
+    <a href="#warum">{{nav_why}}</a><a href="#ablauf">{{nav_flow}}</a><a href="#sensoren">{{nav_sensors}}</a><a href="#grenzen">{{nav_limits}}</a><a href="#testen">{{nav_test}}</a><a href="#mitmachen">{{nav_join}}</a><a href="#hinweise">{{nav_disclaimer}}</a><a href="#datenschutz">{{nav_privacy}}</a>
+  </nav>
+  <nav class="lang" aria-label="{{lang_label}}">{{lang_links}}</nav>
+</div></header>
+
+<section class="hero">
+  <div class="band text"><div class="wrap">
+    <div>
+      <h1>{{h1}}</h1>
+      <p class="lead">{{lead}}</p>
+    </div>
+    <p class="note">{{status_note}}</p>
+  </div></div>
+  <svg id="scene" viewBox="0 0 1440 560" preserveAspectRatio="xMidYMax slice" role="img"
+       aria-label="{{scene_label}}">
+    <defs>
+      <linearGradient id="hz" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--sky2)" stop-opacity="0"/><stop offset="1" stop-color="var(--sky2)"/></linearGradient>
+      <clipPath id="c3"><path d="M0 380 L120 300 L230 330 L330 230 L400 182 L470 240 L560 300 L640 270 L720 330 L760 360 L780 560 L0 560Z"/></clipPath>
+    </defs>
+    <circle cx="1210" cy="70" r="46" fill="#fff6d6" opacity=".9"/>
+    <path d="M0 300 L90 250 L170 270 L260 190 L330 225 L420 160 L500 210 L590 175 L680 230 L760 150 L840 205 L930 170 L1010 215 L1100 140 L1180 200 L1270 165 L1350 210 L1440 180 L1440 560 L0 560Z" fill="var(--m1)"/>
+    <path d="M760 150 L790 168 L775 172 L762 166 L748 176 L740 165Z M1100 140 L1128 158 L1112 160 L1100 155 L1088 163 L1080 154Z M420 160 L444 176 L430 178 L420 172 L408 180 L401 172Z" fill="var(--snow)"/>
+    <rect y="240" width="1440" height="320" fill="url(#hz)" opacity=".55"/>
+    <path d="M520 560 L700 330 L780 270 L870 300 L960 240 L1040 290 L1150 250 L1260 300 L1350 270 L1440 300 L1440 560Z" fill="var(--m2)"/>
+    <path d="M960 240 L1040 290 L1150 250 L1100 560 L980 560 L1000 330Z" fill="var(--m2s)"/>
+    <path d="M960 240 L985 258 L970 262 L958 254 L946 262 L940 254Z M780 270 L800 284 L788 286 L780 281 L770 288 L764 281Z" fill="var(--snow)"/>
+    <path d="M0 380 L120 300 L230 330 L330 230 L400 182 L470 240 L560 300 L640 270 L720 330 L760 360 L780 560 L0 560Z" fill="var(--m3)"/>
+    <g clip-path="url(#c3)"><path d="M400 182 L470 240 L560 300 L640 270 L720 330 L760 360 L780 560 L430 560 L420 300Z" fill="var(--m3s)"/></g>
+    <path d="M400 182 L420 196 L408 199 L400 194 L390 200 L384 193Z" fill="var(--snow)"/>
+    <path d="M372 200 L402 200" stroke="var(--ink)" stroke-width="3" stroke-linecap="round" opacity=".55"/>
+    <path id="forest" fill="var(--forest)" d=""/>
+    <path d="M560 470 Q760 420 1000 440 Q1220 456 1440 430 L1440 560 L520 560Z" fill="var(--meadow)"/>
+    <path d="M640 470 Q820 446 1040 462 Q1240 476 1440 456 L1440 560 L600 560Z" fill="var(--meadow2)"/>
+    <ellipse cx="830" cy="453" rx="34" ry="5" fill="#000" opacity=".12"/>
+    <path d="M392 196 C470 150 560 180 610 250 S700 380 760 420 S815 446 828 450" fill="none" stroke="var(--red)" stroke-width="3.5" stroke-dasharray="2 9" stroke-linecap="round"/>
+    <g transform="translate(520 168) rotate(12)">
+      <path d="M-46 0 Q0 -30 46 0 Q0 -12 -46 0Z" fill="var(--canopy)"/>
+      <path d="M-46 0 Q0 -12 46 0" fill="none" stroke="#000" stroke-opacity=".18" stroke-width="2"/>
+      <path d="M-40 1 L-3 44 M40 1 L3 44 M-18 -5 L-2 44 M18 -5 L2 44" stroke="var(--ink)" stroke-width="1" opacity=".6"/>
+      <circle cx="0" cy="48" r="5" fill="var(--ink)"/>
+    </g>
+    <circle cx="828" cy="450" r="9" fill="var(--bg)" stroke="var(--ink)" stroke-width="3"/>
+    <circle cx="828" cy="450" r="22" fill="none" stroke="var(--red)" stroke-width="2.5" opacity=".7"/>
+    <circle cx="828" cy="450" r="36" fill="none" stroke="var(--red)" stroke-width="2" opacity=".35"/>
+    <g id="tags"></g>
+  </svg>
+  <div class="cap">{{scene_caption}}</div>
+</section>
+
+<section class="band" id="warum">
+  <div class="wrap">
+    <h2>{{why_h2}}</h2>
+    <p>{{why_intro}}</p>
+    <div class="tools reasons">
+      <div class="tool">
+        <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="13" y="11" width="22" height="26" rx="7" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M17 11l2-8h10l2 8M17 37l2 8h10l2-8" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/><path d="M20 24h3l2-4 2 8 2-4h1" fill="none" stroke="var(--red)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <h3>{{why1_h}}</h3><p>{{why1_p}}</p></div>
+      <div class="tool">
+        <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M3 40l10-16 7 9 8-14 17 21z" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/><path d="M9 40l5-6 4 5M30 40l3-5 3 5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="36" cy="10" r="5" fill="none" stroke="var(--red)" stroke-width="2.5"/><path d="M36 7v3.5M36 12.5v.1" stroke="var(--red)" stroke-width="2.5" stroke-linecap="round"/></svg>
+        <h3>{{why2_h}}</h3><p>{{why2_p}}</p></div>
+      <div class="tool">
+        <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 44V5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><path d="M8 6h28l-6 8 6 8H8" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/><path d="M14 10h6v4h-6zM20 14h6v4h-6z" fill="var(--red)"/><path d="M28 34l5 5 10-11" fill="none" stroke="var(--red)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <h3>{{why3_h}}</h3><p>{{why3_p}}</p></div>
+    </div>
+    <p class="closing">{{why_closing}}</p>
+  </div>
+</section>
+
+<section class="band tint" id="ablauf">
+  <div class="wrap split">
+    <div>
+      <h2>{{flow_h2}}</h2>
+      <p>{{flow_p}}</p>
+      <pre class="log">{{log}}</pre>
+      <p class="soft" style="margin-top:10px;font-size:14px">{{log_caption}}</p>
+    </div>
+    <div class="phone" role="img" aria-label="{{phone_label}}">
+      <div class="screen">
+        <div class="bar"><span>13:24</span><span>GPS · 78 %</span></div>
+        <div class="warn">{{phone_warn}}</div>
+        <div class="body">
+          <div class="st">{{phone_state}}</div>
+          <div class="cd">{{phone_countdown}}</div>
+          <div class="why">{{phone_reasons}}</div>
+          <div class="sens">{{phone_sensors}}</div>
+          <div class="btns"><span style="background:#1d7a46">{{phone_ok}}</span><span style="background:#d9573b">{{phone_help}}</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band red">
+  <div class="wrap">
+    <h2>{{chain_h2}}</h2>
+    <p>{{chain_p}}</p>
+    <div class="steps" id="steps"></div>
+    <p class="soft" style="margin-top:14px">{{chain_note}}</p>
+    <div class="cols" style="margin-top:30px">
+      <p>{{chain_c1}}</p>
+      <p>{{chain_c2}}</p>
+      <p>{{chain_c3}}</p>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="sensoren">
+  <div class="wrap">
+    <h2>{{sens_h2}}</h2>
+    <p>{{sens_p}}</p>
+    <div class="tiers" id="tiers"></div>
+    <div class="scroll"><table class="stack" id="matrix"></table></div>
+    <p class="soft" style="margin-top:12px">{{sens_legend}}</p>
+  </div>
+</section>
+
+<section class="band tint" id="grenzen">
+  <div class="wrap">
+    <h2>{{lim_h2}}</h2>
+    <div class="split" style="align-items:start">
+      <div>
+        <h3>{{tree_h}}</h3>
+        <p>{{tree_p}}</p>
+      </div>
+      <div class="errs" role="img" aria-label="{{errs_label}}">
+        <div class="err"><b>{{err_ground}}</b><div class="rail" id="e1"></div></div>
+        <div class="err"><b>{{err_tree}}</b><div class="rail" id="e2"></div></div>
+        <div class="scale"><span></span><div><span>−20 m</span><span>0</span><span>+20 m</span><span>+40 m</span></div></div>
+        <p class="soft" style="font-size:14px;margin:12px 0 0">{{err_caption}}</p>
+      </div>
+    </div>
+    <div class="limits">
+      <div><h3>{{lim1_h}}</h3><p>{{lim1_p}}</p></div>
+      <div><h3>{{lim2_h}}</h3><p>{{lim2_p}}</p></div>
+      <div><h3>{{lim3_h}}</h3><p>{{lim3_p}}</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="testen">
+  <div class="wrap">
+    <h2>{{test_h2}}</h2>
+    <p>{{test_p}}</p>
+    <div class="tools">
+      <div class="tool">
+        <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="13" y="3" width="22" height="42" rx="5" fill="none" stroke="currentColor" stroke-width="2.5"/><rect x="18" y="12" width="12" height="7" rx="1.5" fill="var(--red)"/><path d="M18 25h12M18 30h8" stroke="currentColor" stroke-width="2"/><circle cx="24" cy="39" r="2" fill="currentColor"/></svg>
+        <h3>{{tool1_h}}</h3><p>{{tool1_p}}</p></div>
+      <div class="tool">
+        <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="3" y="7" width="42" height="34" rx="4" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M8 34 C14 20 20 30 26 18 S36 14 40 12" fill="none" stroke="var(--red)" stroke-width="2.5" stroke-dasharray="1 4" stroke-linecap="round"/><circle cx="40" cy="12" r="3.5" fill="var(--red)"/></svg>
+        <h3>{{tool2_h}}</h3><p>{{tool2_p}}</p></div>
+      <div class="tool">
+        <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="19" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M24 11v13l9 6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><path d="M5 18l2 7 6-4" fill="none" stroke="var(--red)" stroke-width="2.5" stroke-linejoin="round"/></svg>
+        <h3>{{tool3_h}}</h3><p>{{tool3_p}}</p></div>
+    </div>
+    <div class="cmd">
+      <button type="button" id="copy">{{copy}}</button>
+      <pre class="log" id="cmds">{{cmds}}</pre>
+    </div>
+  </div>
+</section>
+
+<section class="band dark" id="mitmachen">
+  <svg class="glider" viewBox="0 0 340 260" aria-hidden="true">
+    <path d="M20 70 Q170 -10 320 70 Q170 30 20 70Z" fill="#d9573b"/>
+    <path d="M20 70 Q170 30 320 70" fill="none" stroke="#000" stroke-opacity=".25" stroke-width="5"/>
+    <path d="M70 52 Q75 40 80 40 M120 38 Q123 30 128 28 M170 34 V24 M220 38 Q217 30 212 28 M270 52 Q265 40 260 40" stroke="#000" stroke-opacity=".18" stroke-width="3" fill="none"/>
+    <path d="M30 70 L162 214 M310 70 L178 214 M100 44 L165 214 M240 44 L175 214 M170 34 L170 214" stroke="#eef0f2" stroke-width="1.2" opacity=".5"/>
+    <rect x="156" y="212" width="28" height="22" rx="6" fill="#eef0f2"/>
+  </svg>
+  <div class="wrap cols">
+    <div>
+      <h2>{{join_h2}}</h2>
+      <p>{{join_p}}</p>
+    </div>
+    <div>
+      <p>{{join_pilots}}</p>
+      <p>{{join_apps}}</p>
+    </div>
+  </div>
+</section>
+
+<section class="band tint" id="hinweise">
+  <div class="wrap">
+    <h2>{{disc_h2}}</h2>
+    <p>{{disc_p}}</p>
+    <div class="disc">
+      <div><h3>{{disc1_h}}</h3><p>{{disc1_p}}</p></div>
+      <div><h3>{{disc2_h}}</h3><ul>{{disc2_list}}</ul></div>
+      <div><h3>{{disc3_h}}</h3><p>{{disc3_p}}</p></div>
+      <div><h3>{{disc4_h}}</h3><p>{{disc4_p}}</p></div>
+      <div><h3>{{disc5_h}}</h3><p>{{disc5_p}}</p></div>
+      <div><h3>{{disc6_h}}</h3><p>{{disc6_p}}</p></div>
+      <div><h3>{{disc7_h}}</h3><p>{{disc7_p}} <a href="mailto:accidetect@zagboom.ch">accidetect@zagboom.ch</a>.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="datenschutz">
+  <div class="wrap">
+    <h2>{{priv_h2}}</h2>
+    <div class="disc">
+      <div><h3>{{priv1_h}}</h3><p>Roman di Francesco, {{country}}<br><a href="mailto:accidetect@zagboom.ch">accidetect@zagboom.ch</a></p></div>
+      <div><h3>{{priv2_h}}</h3><p>{{priv2_p}}</p></div>
+      <div><h3>{{priv3_h}}</h3><p>{{priv3_p}}</p></div>
+      <div><h3>{{priv4_h}}</h3><p>{{priv4_p}}</p></div>
+      <div><h3>{{priv5_h}}</h3><p>{{priv5_p}}</p></div>
+    </div>
+  </div>
+</section>
+
+<footer class="band"><div class="wrap">
+  <span>{{footer_left}}</span>
+  <span><a href="#hinweise">{{disc_h2}}</a> · <a href="#datenschutz">{{priv_h2}}</a> · <a href="mailto:accidetect@zagboom.ch">{{contact}}</a></span>
+</div></footer>
+
+<script>window.ACCI = {{acci_json}};</script>
+<script src="{{root}}assets/site.js"></script>
+</body>
+</html>

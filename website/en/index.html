@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AcciDetect – accident detection for paragliding apps</title>
+<meta name="description" content="Open core for detecting paragliding accidents in Android and iPhone apps: after a suspicious end of flight it asks the pilot and raises the alarm if nobody answers. Non-commercial, in development.">
+<link rel="alternate" hreflang="de" href="https://accidetect.zagboom.ch/">
+<link rel="alternate" hreflang="en" href="https://accidetect.zagboom.ch/en/">
+<link rel="alternate" hreflang="fr" href="https://accidetect.zagboom.ch/fr/">
+<link rel="alternate" hreflang="x-default" href="https://accidetect.zagboom.ch/">
+<link rel="preload" href="../fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<!-- Erzeugt aus website-src/ mit build.py. Nicht direkt bearbeiten. -->
+<header><div class="wrap">
+  <b><svg width="26" height="18" viewBox="0 0 26 18" aria-hidden="true"><path d="M1 9 Q13 -4 25 9 Q13 3 1 9Z" fill="var(--red)"/><path d="M4 8 L12 17 M22 8 L14 17" stroke="currentColor" stroke-width="1.3" fill="none"/></svg>Acci<span>Detect</span></b>
+  <nav class="scroll" aria-label="Contents">
+    <a href="#warum">Why</a><a href="#ablauf">How it works</a><a href="#sensoren">Sensors</a><a href="#grenzen">Limits</a><a href="#testen">Testing</a><a href="#mitmachen">Get involved</a><a href="#hinweise">Disclaimer</a><a href="#datenschutz">Privacy</a>
+  </nav>
+  <nav class="lang" aria-label="Language"><a href="/" hreflang="de" lang="de" title="Deutsch">DE</a><a href="/en/" hreflang="en" lang="en" title="English" aria-current="page">EN</a><a href="/fr/" hreflang="fr" lang="fr" title="Français">FR</a></nav>
+</div></header>
+
+<section class="hero">
+  <div class="band text"><div class="wrap">
+    <div>
+      <h1>If nobody gets up after the flight, the phone notices</h1>
+      <p class="lead">AcciDetect is an open core that flight apps on Android and iPhone can build in. It reads GNSS, the motion sensor and, if available, the barometer. After a suspicious end of flight it asks the pilot and raises the alarm if nobody answers. Anyone who walks or runs away is fine.</p>
+    </div>
+    <p class="note">Status December 2026: draft and test phase. The thresholds are first assumptions, not yet checked against real flights. Not for real emergencies.</p>
+  </div></div>
+  <svg id="scene" viewBox="0 0 1440 560" preserveAspectRatio="xMidYMax slice" role="img"
+       aria-label="Drawn alpine landscape. A paraglider takes off from a ridge on the left, the track leads down to a meadow. There an impact of 8 g, followed by a check-in prompt, a siren and alarms to two contacts.">
+    <defs>
+      <linearGradient id="hz" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--sky2)" stop-opacity="0"/><stop offset="1" stop-color="var(--sky2)"/></linearGradient>
+      <clipPath id="c3"><path d="M0 380 L120 300 L230 330 L330 230 L400 182 L470 240 L560 300 L640 270 L720 330 L760 360 L780 560 L0 560Z"/></clipPath>
+    </defs>
+    <circle cx="1210" cy="70" r="46" fill="#fff6d6" opacity=".9"/>
+    <path d="M0 300 L90 250 L170 270 L260 190 L330 225 L420 160 L500 210 L590 175 L680 230 L760 150 L840 205 L930 170 L1010 215 L1100 140 L1180 200 L1270 165 L1350 210 L1440 180 L1440 560 L0 560Z" fill="var(--m1)"/>
+    <path d="M760 150 L790 168 L775 172 L762 166 L748 176 L740 165Z M1100 140 L1128 158 L1112 160 L1100 155 L1088 163 L1080 154Z M420 160 L444 176 L430 178 L420 172 L408 180 L401 172Z" fill="var(--snow)"/>
+    <rect y="240" width="1440" height="320" fill="url(#hz)" opacity=".55"/>
+    <path d="M520 560 L700 330 L780 270 L870 300 L960 240 L1040 290 L1150 250 L1260 300 L1350 270 L1440 300 L1440 560Z" fill="var(--m2)"/>
+    <path d="M960 240 L1040 290 L1150 250 L1100 560 L980 560 L1000 330Z" fill="var(--m2s)"/>
+    <path d="M960 240 L985 258 L970 262 L958 254 L946 262 L940 254Z M780 270 L800 284 L788 286 L780 281 L770 288 L764 281Z" fill="var(--snow)"/>
+    <path d="M0 380 L120 300 L230 330 L330 230 L400 182 L470 240 L560 300 L640 270 L720 330 L760 360 L780 560 L0 560Z" fill="var(--m3)"/>
+    <g clip-path="url(#c3)"><path d="M400 182 L470 240 L560 300 L640 270 L720 330 L760 360 L780 560 L430 560 L420 300Z" fill="var(--m3s)"/></g>
+    <path d="M400 182 L420 196 L408 199 L400 194 L390 200 L384 193Z" fill="var(--snow)"/>
+    <path d="M372 200 L402 200" stroke="var(--ink)" stroke-width="3" stroke-linecap="round" opacity=".55"/>
+    <path id="forest" fill="var(--forest)" d=""/>
+    <path d="M560 470 Q760 420 1000 440 Q1220 456 1440 430 L1440 560 L520 560Z" fill="var(--meadow)"/>
+    <path d="M640 470 Q820 446 1040 462 Q1240 476 1440 456 L1440 560 L600 560Z" fill="var(--meadow2)"/>
+    <ellipse cx="830" cy="453" rx="34" ry="5" fill="#000" opacity=".12"/>
+    <path d="M392 196 C470 150 560 180 610 250 S700 380 760 420 S815 446 828 450" fill="none" stroke="var(--red)" stroke-width="3.5" stroke-dasharray="2 9" stroke-linecap="round"/>
+    <g transform="translate(520 168) rotate(12)">
+      <path d="M-46 0 Q0 -30 46 0 Q0 -12 -46 0Z" fill="var(--canopy)"/>
+      <path d="M-46 0 Q0 -12 46 0" fill="none" stroke="#000" stroke-opacity=".18" stroke-width="2"/>
+      <path d="M-40 1 L-3 44 M40 1 L3 44 M-18 -5 L-2 44 M18 -5 L2 44" stroke="var(--ink)" stroke-width="1" opacity=".6"/>
+      <circle cx="0" cy="48" r="5" fill="var(--ink)"/>
+    </g>
+    <circle cx="828" cy="450" r="9" fill="var(--bg)" stroke="var(--ink)" stroke-width="3"/>
+    <circle cx="828" cy="450" r="22" fill="none" stroke="var(--red)" stroke-width="2.5" opacity=".7"/>
+    <circle cx="828" cy="450" r="36" fill="none" stroke="var(--red)" stroke-width="2" opacity=".35"/>
+    <g id="tags"></g>
+  </svg>
+  <div class="cap">Drawn from the project's replay demo: a synthetic test flight with a hard impact, evaluated by the core. Times from the start of recording.</div>
+</section>
+
+<section class="band" id="warum">
+  <div class="wrap">
+    <h2>Why AcciDetect is needed</h2>
+    <p>Paragliding accidents often happen where nobody is looking: in a forest, in a gully, behind the next ridge. What matters then is how quickly someone finds out.</p>
+    <div class="tools reasons">
+      <div class="tool">
+        <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="13" y="11" width="22" height="26" rx="7" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M17 11l2-8h10l2 8M17 37l2 8h10l2-8" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/><path d="M20 24h3l2-4 2 8 2-4h1" fill="none" stroke="var(--red)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <h3>Watches and phones are not built for flying</h3><p>Crash and fall detection on smartwatches and smartphones is designed for car accidents and everyday falls. In flight, accelerations, altitudes and speeds are completely different, so these features are of very limited use: they can trigger falsely in flight or miss an accident without a hard impact, such as a tree landing. An SOS button only helps if you can still press it.</p></div>
+      <div class="tool">
+        <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M3 40l10-16 7 9 8-14 17 21z" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/><path d="M9 40l5-6 4 5M30 40l3-5 3 5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="36" cy="10" r="5" fill="none" stroke="var(--red)" stroke-width="2.5"/><path d="M36 7v3.5M36 12.5v.1" stroke="var(--red)" stroke-width="2.5" stroke-linecap="round"/></svg>
+        <h3>Flying alone means nobody notices</h3><p>Many pilots fly alone, especially cross-country. Anyone who can no longer call for help after an accident may not be found at all, or only once someone notices they are missing or happens to pass by. Hours can go by, and with serious injuries those are the hours that count.</p></div>
+      <div class="tool">
+        <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 44V5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><path d="M8 6h28l-6 8 6 8H8" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/><path d="M14 10h6v4h-6zM20 14h6v4h-6z" fill="var(--red)"/><path d="M28 34l5 5 10-11" fill="none" stroke="var(--red)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <h3>Safer competitions</h3><p>After every task, organisers have to establish who has landed and who is fine: checking trackers, matching reports, making phone calls. An automatic status such as “landed and moving” or “suspected accident” substantially improves the safety of participants and saves a lot of manual cross-checking and follow-up calls.</p></div>
+    </div>
+    <p class="closing">AcciDetect is an open core that any flight app can build in. That way no app has to close this gap on its own, and everyone benefits from the same tested rules.</p>
+  </div>
+</section>
+
+<section class="band tint" id="ablauf">
+  <div class="wrap split">
+    <div>
+      <h2>The core always says why</h2>
+      <p>Every decision comes with its reasons: which module, which measurement, which threshold. The app shows them and the tracking records them. That way every alarm and every all-clear can be understood afterwards, and the thresholds can be tuned deliberately.</p>
+      <pre class="log">00:00:15  Phase: FLIGHT
+00:03:21  End of flight detected, <span class="r">suspicion HIGH</span>
+          ● [E1] Impact peak 8.0 g (threshold 6.0 g),
+                 1.0 s before end of flight
+00:03:26  CHECK-IN “Are you OK?”, deadline 60 s
+          ● [N1] No movement for 0.3 min
+00:04:06  <span class="r">SIREN</span> at full volume
+00:04:26  <span class="r">ALARM to contact 1</span>, position ±5 m
+00:07:26  ALARM to contact 2</pre>
+      <p class="soft" style="margin-top:10px;font-size:14px">Output of the replay demo, sensor messages omitted. The core itself logs in German; translated here.</p>
+    </div>
+    <div class="phone" role="img" aria-label="Phone showing the test app's check-in: alarm in 42 seconds, buttons I'm OK and Help">
+      <div class="screen">
+        <div class="bar"><span>13:24</span><span>GPS · 78 %</span></div>
+        <div class="warn">Test app – not a substitute for emergency alerting</div>
+        <div class="body">
+          <div class="st">AFTER_FLIGHT · CHECK-IN</div>
+          <div class="cd">Alarm in 42 s</div>
+          <div class="why"><b>●</b> [E1] Impact peak 8.0 g (threshold 6.0 g)<br><b>●</b> [N1] No movement for 0.3 min</div>
+          <div class="sens"><i>gnss</i><i>accelerometer</i><i>gyroscope</i><i>barometer</i></div>
+          <div class="btns"><span style="background:#1d7a46">I'm OK</span><span style="background:#d9573b">Help!</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band red">
+  <div class="wrap">
+    <h2>After the flight: wait, ask, then alert</h2>
+    <p>How long the core waits depends on the suspicion. Walking, running, a new take-off or “I'm OK” ends the chain at any time.</p>
+    <div class="steps" id="steps"></div>
+    <p class="soft" style="margin-top:14px">Bar length: defaults for suspicion HIGH. With suspicion ELEVATED the core waits 2 min, without suspicion 5 min, after a soft touchdown 10 min. All times are parameters.</p>
+    <div class="cols" style="margin-top:30px">
+      <p><b>Contacts one after another.</b> If a contact does not confirm within 3 min, the next one is alerted. Once the alarm with coordinates has been delivered, the siren stops and the phone says: help has been informed.</p>
+      <p><b>Better one check-in too many.</b> A missed accident weighs more than a false alarm. After every end of flight without movement afterwards, the core eventually asks.</p>
+      <p><b>No server, no costs.</b> The core decides, the app acts. Which channels it uses (SMS, its own backend, FANET) is up to the app.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="sensoren">
+  <div class="wrap">
+    <h2>Runs on the minimum, gets better with every sensor</h2>
+    <p>The core detects by itself which sensors deliver data and reports which modules can run with them. If a sensor fails, it shows up immediately in the app and in the tracking.</p>
+    <div class="tiers" id="tiers"></div>
+    <div class="scroll"><table class="stack" id="matrix"></table></div>
+    <p class="soft" style="margin-top:12px">● full &nbsp; ◐ limited &nbsp; – not possible. Below the line: planned, not yet implemented. Each tier includes the previous one.</p>
+  </div>
+</section>
+
+<section class="band tint" id="grenzen">
+  <div class="wrap">
+    <h2>What the system cannot do</h2>
+    <div class="split" style="align-items:start">
+      <div>
+        <h3>Hanging in a tree cannot be measured directly</h3>
+        <p>Height above ground is GNSS altitude minus terrain. Both are imprecise, and a map only roughly knows where trees stand and how tall they are. The ranges overlap: whether someone is hanging 18 m above ground or lying on the ground cannot be told reliably this way. A tree landing without impact is therefore noticed mainly because nobody walks away afterwards.</p>
+      </div>
+      <div class="errs" role="img" aria-label="Error ranges of the measured height above ground: on the ground roughly minus 20 to plus 20 metres, in a tree at 18 metres roughly minus 2 to plus 38 metres. The ranges overlap heavily.">
+        <div class="err"><b>Pilot on the ground</b><div class="rail" id="e1"></div></div>
+        <div class="err"><b>Pilot in a tree, 18 m</b><div class="rail" id="e2"></div></div>
+        <div class="scale"><span></span><div><span>−20 m</span><span>0</span><span>+20 m</span><span>+40 m</span></div></div>
+        <p class="soft" style="font-size:14px;margin:12px 0 0">Measured height above ground, roughly estimated from GNSS altitude (about ±15 m) and terrain model (about ±5 m). Line = true value.</p>
+      </div>
+    </div>
+    <div class="limits">
+      <div><h3>No certainty without movement afterwards</h3><p>With the minimum sensors it takes 5 min after a quiet end of flight until the check-in. A barometer can detect a touchdown without a flare and shortens the wait.</p></div>
+      <div><h3>Collisions only with traffic data</h3><p>Without FLARM, FANET, OGN or ADS-L the phone does not know that another aircraft was nearby.</p></div>
+      <div><h3>iPhones need a way out</h3><p>iOS apps can neither send SMS without a tap nor place calls automatically. There the app needs a backend or FANET.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="testen">
+  <div class="wrap">
+    <h2>How we test</h2>
+    <p>Before any of this can help in a real emergency, it needs many real flights. The project has three tools for that.</p>
+    <div class="tools">
+      <div class="tool">
+        <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="13" y="3" width="22" height="42" rx="5" fill="none" stroke="currentColor" stroke-width="2.5"/><rect x="18" y="12" width="12" height="7" rx="1.5" fill="var(--red)"/><path d="M18 25h12M18 30h8" stroke="currentColor" stroke-width="2"/><circle cx="24" cy="39" r="2" fill="currentColor"/></svg>
+        <h3>Android test app</h3><p>Records raw data, shows state and reasons, all parameters are adjustable. Optionally sends real test SMS to stored contacts. Includes a simulation for dry runs on the ground.</p></div>
+      <div class="tool">
+        <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="3" y="7" width="42" height="34" rx="4" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M8 34 C14 20 20 30 26 18 S36 14 40 12" fill="none" stroke="var(--red)" stroke-width="2.5" stroke-dasharray="1 4" stroke-linecap="round"/><circle cx="40" cy="12" r="3.5" fill="var(--red)"/></svg>
+        <h3>Test tracking</h3><p>Small server with a web view: map, track, current alarm stage, sensors and every status change with its reason. The app buffers data through coverage gaps and sends it later.</p></div>
+      <div class="tool">
+        <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="19" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M24 11v13l9 6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><path d="M5 18l2 7 6-4" fill="none" stroke="var(--red)" stroke-width="2.5" stroke-linejoin="round"/></svg>
+        <h3>Replay</h3><p>Replays recorded flights with different parameters. Same data, same result, because the core only uses the timestamps of the measurements.</p></div>
+    </div>
+    <div class="cmd">
+      <button type="button" id="copy">Copy</button>
+      <pre class="log" id="cmds">./gradlew :core:jvmTest                                  # core tests
+./gradlew :tools-replay:run --args="--demo --mit-baro"   # demo in the terminal
+./gradlew :tools-replay:run --args="--sensoren"          # sensor tier overview
+./gradlew :tools-tracker:run --args="--port 8080"        # tracking with web view
+./gradlew -p android-testapp :app:assembleDebug          # test app (Android SDK required)</pre>
+    </div>
+  </div>
+</section>
+
+<section class="band dark" id="mitmachen">
+  <svg class="glider" viewBox="0 0 340 260" aria-hidden="true">
+    <path d="M20 70 Q170 -10 320 70 Q170 30 20 70Z" fill="#d9573b"/>
+    <path d="M20 70 Q170 30 320 70" fill="none" stroke="#000" stroke-opacity=".25" stroke-width="5"/>
+    <path d="M70 52 Q75 40 80 40 M120 38 Q123 30 128 28 M170 34 V24 M220 38 Q217 30 212 28 M270 52 Q265 40 260 40" stroke="#000" stroke-opacity=".18" stroke-width="3" fill="none"/>
+    <path d="M30 70 L162 214 M310 70 L178 214 M100 44 L165 214 M240 44 L175 214 M170 34 L170 214" stroke="#eef0f2" stroke-width="1.2" opacity=".5"/>
+    <rect x="156" y="212" width="28" height="22" rx="6" fill="#eef0f2"/>
+  </svg>
+  <div class="wrap cols">
+    <div>
+      <h2>Get involved</h2>
+      <p>AcciDetect is a community project for all interested app developers. The core is licensed under the Mozilla Public License 2.0: building it in is free, changes to the core flow back.</p>
+    </div>
+    <div>
+      <p><b>Pilots:</b> record flights with the test app and share the raw data. Tree landings, hard landings and aborted take-offs are especially valuable.</p>
+      <p><b>App teams and competitions:</b> build in the core and tell us what is missing. The interface is deliberately small: measurements in, events out. Contact: <a href="mailto:accidetect@zagboom.ch">accidetect@zagboom.ch</a></p>
+    </div>
+  </div>
+</section>
+
+<section class="band tint" id="hinweise">
+  <div class="wrap">
+    <h2>Notes and disclaimer</h2>
+    <p>AcciDetect is a <b>non-commercial community project</b> in its development and test phase. It is not for profit, sells nothing and collects no data.</p>
+    <div class="disc">
+      <div><h3>Use at your own risk</h3><p>Any use of the core, the test app and the tracking is at your own risk. The software is provided as is, without warranty. To the extent permitted by law, the contributors accept no liability for damage arising from use or non-use. The MPL-2.0 licence also applies.</p></div>
+      <div><h3>No guarantee that an accident is detected</h3><ul><li>The thresholds are untested assumptions.</li><li>Sensors may be missing or throttled.</li><li>Battery, phone or mobile network may fail.</li><li>Some accidents look like a normal landing to the sensors, for example hanging in a tree without impact.</li></ul></div>
+      <div><h3>No guarantee against false alarms</h3><p>AcciDetect may raise an alarm although nothing has happened, and deliberately accepts this. Anyone who stores contacts should tell them in advance that test alarms are possible and agree on how they should respond.</p></div>
+      <div><h3>Not a substitute for emergency calls</h3><p>If you can, call for help yourself: <b>112</b> (Europe), in Switzerland Rega <b>1414</b>. AcciDetect does not replace a reserve parachute, emergency beacon, live tracking, radio or a flying companion. It is not a certified emergency, protective or medical product. Please do not take more risks because of AcciDetect.</p></div>
+      <div><h3>Test app</h3><p>A tool for collecting data, not for real emergencies. SMS are only sent when enabled, are marked TEST and may incur costs. The siren is very loud.</p></div>
+      <div><h3>Data and privacy</h3><p>The core computes only on the phone. The test app only sends data to a tracking server that you enter yourself. Shared flight data is used only for development, anonymised before publication, and accident data is handled with respect for those affected.</p></div>
+      <div><h3>Contributions welcome</h3><p>Bug reports, flight data, experience from rescue missions, notes on thresholds and code are explicitly welcome: <a href="mailto:accidetect@zagboom.ch">accidetect@zagboom.ch</a>.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="datenschutz">
+  <div class="wrap">
+    <h2>Privacy</h2>
+    <div class="disc">
+      <div><h3>Responsible</h3><p>Roman di Francesco, Switzerland<br><a href="mailto:accidetect@zagboom.ch">accidetect@zagboom.ch</a></p></div>
+      <div><h3>What this website collects</h3><p>Nothing. There are no cookies, no tracking, no analytics and no third-party content. Fonts and graphics are served from the same server.</p></div>
+      <div><h3>Server logs</h3><p>The hosting provider (Metanet AG, Switzerland) stores technically necessary data such as IP address, time and requested page in log files to ensure operation and security. They are not analysed and are deleted after the provider's retention period.</p></div>
+      <div><h3>Email</h3><p>If you write an email, your details are used only to reply and for collaboration in the project, and are not passed on.</p></div>
+      <div><h3>Your rights</h3><p>Under the Swiss Federal Act on Data Protection (FADP) you can request access to, correction and deletion of your data. An email to the address above is enough.</p></div>
+    </div>
+  </div>
+</section>
+
+<footer class="band"><div class="wrap">
+  <span>AcciDetect · non-commercial · MPL-2.0 licence · draft, not for real emergencies</span>
+  <span><a href="#hinweise">Notes and disclaimer</a> · <a href="#datenschutz">Privacy</a> · <a href="mailto:accidetect@zagboom.ch">Contact</a></span>
+</div></footer>
+
+<script>window.ACCI = {"start": "Take-off 0:15", "tags": [["3:06", "Impact 8 g", 1], ["3:26", "Check-in “Are you OK?”", 0], ["4:06", "Siren, full volume", 1], ["4:26", "Alarm to contact 1", 1], ["7:26", "Alarm to contact 2", 1]], "steps": [["w", "Wait", "Walking, running, flying?", 20, "20 s"], ["q", "Check-in", "“Are you OK?” with vibration", 40, "40 s"], ["s", "Siren", "full volume", 20, "20 s"], ["c", "Contact 1", "alarm with position", 180, "3 min"], ["c", "Contact 2 …", "if not confirmed", 180, "3 min"]], "tiers": [["Minimum", "GNSS + motion sensor"], ["+ Barometer", "vario, touchdown behaviour"], ["+ Maps", "terrain, landing fields"], ["+ Traffic", "FLARM, FANET, OGN"]], "head": "Module", "planned": ", planned", "rows": [["P1", "Flight phase", "core function"], ["P2", "Vario", "core function"], ["C1", "Walking or running", "all-clear"], ["C2", "New flight", "all-clear"], ["E1", "Hard impact", "scenario"], ["N1", "No movement for a long time", "scenario"], ["M1", "Touchdown behaviour", "amplifier / attenuator"], ["E5", "Take-off accident", "scenario"], ["F1", "Spiral, autorotation", "scenario"], ["F2", "Collapse near the ground", "scenario"], ["F3", "Under the reserve", "scenario"], ["F4", "Collision", "scenario"], ["H2", "Phone lost", "scenario"], ["E2", "Flight ends above ground", "amplifier only"], ["E3", "Unlandable terrain", "amplifier"], ["E4", "Water", "amplifier"], ["M2", "Known landing field", "attenuator"], ["H1", "Phone put down", "attenuator"]], "copy": ["Copy", "Copied", "Not possible"]};</script>
+<script src="../assets/site.js"></script>
+</body>
+</html>
