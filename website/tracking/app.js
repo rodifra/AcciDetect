@@ -411,7 +411,7 @@ function item(r) {
   }
   const reasons = (r.gruende || []).map((g) =>
     `<li title="${EFFECT_TITLE[g.wirkung] || ''}"><span class="eff eff-${g.wirkung}">${EFFECT[g.wirkung] || '·'}</span><span class="rid">${esc(g.id)}</span>${esc(g.text)}</li>`).join('');
-  return `<li class="k-${esc(r.art)}"${attrs}><span class="t">${fmtTime(r.t)}</span>${esc(r.text)}` +
+  return `<li class="k-${esc(r.art)}"${attrs}><span class="t">${fmtTime(r.t)}</span>${esc(evText(r))}` +
     (reasons ? `<ul class="reasons">${reasons}</ul>` : '') + '</li>';
 }
 
