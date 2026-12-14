@@ -23,7 +23,7 @@ T = {
     "lead": "AcciDetect est un noyau ouvert que les applications de vol sur Android et iPhone peuvent intégrer. Il lit le GNSS, le capteur de mouvement et, s'il existe, le baromètre. Après une fin de vol suspecte, il interroge le pilote et donne l'alerte si personne ne répond. Qui s'en va en marchant ou en courant va bien.",
     "status_note": "État décembre 2026 : ébauche et phase de test. Les seuils sont des premières hypothèses, pas encore vérifiées sur de vrais vols. Pas pour les situations d'urgence réelles.",
     "scene_label": "Paysage alpin dessiné. Un parapente décolle d'une crête à gauche, la trace descend jusqu'à un pré. Là, un impact de 8 g, suivi d'une demande de confirmation, d'une sirène et d'alertes à deux contacts.",
-    "scene_caption": "Dessiné d'après la démo de rejeu du projet : vol d'essai synthétique avec un impact violent, évalué par le noyau. Temps depuis le début de l'enregistrement.",
+    "scene_caption": "Vol d'essai fictif ; temps depuis le début de l'enregistrement.",
 
     "why_h2": "Pourquoi AcciDetect est nécessaire",
     "why_intro": "Les accidents de parapente se produisent souvent là où personne ne regarde : en forêt, dans un couloir, derrière la prochaine crête. Ce qui compte alors, c'est la rapidité avec laquelle quelqu'un l'apprend.",

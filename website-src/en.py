@@ -23,7 +23,7 @@ T = {
     "lead": "AcciDetect is an open core that flight apps on Android and iPhone can build in. It reads GNSS, the motion sensor and, if available, the barometer. After a suspicious end of flight it asks the pilot and raises the alarm if nobody answers. Anyone who walks or runs away is fine.",
     "status_note": "Status December 2026: draft and test phase. The thresholds are first assumptions, not yet checked against real flights. Not for real emergencies.",
     "scene_label": "Drawn alpine landscape. A paraglider takes off from a ridge on the left, the track leads down to a meadow. There an impact of 8 g, followed by a check-in prompt, a siren and alarms to two contacts.",
-    "scene_caption": "Drawn from the project's replay demo: a synthetic test flight with a hard impact, evaluated by the core. Times from the start of recording.",
+    "scene_caption": "Fictional test flight; times from the start of recording.",
 
     "why_h2": "Why AcciDetect is needed",
     "why_intro": "Paragliding accidents often happen where nobody is looking: in a forest, in a gully, behind the next ridge. What matters then is how quickly someone finds out.",

@@ -23,7 +23,7 @@ T = {
     "lead": "AcciDetect ist ein offener Kern, den Flug-Apps auf Android und iPhone einbauen können. Er liest GNSS, Bewegungssensor und, wenn vorhanden, Barometer. Nach einem auffälligen Flugende fragt er nach und alarmiert, wenn niemand antwortet. Wer weggeht oder wegrennt, ist ok.",
     "status_note": "Stand Dezember 2026: Entwurf und Testphase. Die Schwellwerte sind erste Annahmen, noch nicht mit echten Flügen geprüft. Nicht für den Ernstfall.",
     "scene_label": "Gezeichnete Alpenlandschaft. Ein Gleitschirm startet links auf einem Grat, die Flugspur führt hinunter auf eine Wiese. Dort Aufprall mit 8 g, danach folgen Rückfrage, Sirene und Alarm an zwei Kontakte.",
-    "scene_caption": "Gezeichnet nach der Replay-Demo des Projekts: synthetischer Testflug mit hartem Aufprall, ausgewertet vom Kern. Zeiten ab Aufzeichnungsbeginn.",
+    "scene_caption": "Fiktiver Testflug; Zeiten ab Aufzeichnungsbeginn.",
 
     "why_h2": "Warum es AcciDetect braucht",
     "why_intro": "Gleitschirmunfälle passieren oft dort, wo niemand hinsieht: im Wald, in einer Rinne, hinter der nächsten Krete. Entscheidend ist dann, wie schnell jemand davon erfährt.",
