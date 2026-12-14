@@ -1,0 +1,13 @@
+# Beispiel für ein Parameterprofil (Speedflying).
+# ACHTUNG: Platzhalterwerte zur Veranschaulichung des Formats, NICHT validiert.
+# Nicht aufgeführte Parameter behalten ihren Standardwert.
+# Alle Parameter mit Beschreibung:  accidetect-replay --parameter
+
+# Höhere Geschwindigkeiten: Start erst ab grösserer Geschwindigkeit erkennen
+flug.start.geschwindigkeit = 8.0
+
+# Speedflying-Landungen sind härter: Aufprallschwelle höher
+e1.aufprall.schwelle = 7.5
+
+# Nach der Landung oft Skifahren statt Gehen (eigenes Muster folgt): Frist bis zur Rückfrage kürzer halten
+n1.keine_fortbewegung = 180

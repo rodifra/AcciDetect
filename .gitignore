@@ -1,0 +1,14 @@
+.gradle/
+.kotlin/
+build/
+.idea/
+*.iml
+local.properties
+.DS_Store
+build-log.txt
+tracking-daten/
+android-build-log.txt
+
+# Unfall-IGC-Dateien: Daten Dritter, nur lokal (Liste daten/unfall-igc/README.md wird versioniert)
+daten/unfall-igc/**/*.igc
+daten/unfall-igc/**/*.IGC
