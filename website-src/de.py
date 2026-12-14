@@ -85,7 +85,7 @@ T = {
 
     "join_h2": "Mitmachen",
     "join_p": "AcciDetect ist ein Gemeinschaftsprojekt für alle interessierten App-Entwicklerinnen und -Entwickler. Der Kern steht unter der Mozilla Public License 2.0: einbauen ist frei, Änderungen am Kern fliessen zurück.",
-    "join_pilots": "<b>Pilotinnen und Piloten:</b> Flüge mit der Test-App aufzeichnen und die Rohdaten teilen. Besonders wertvoll sind Baumlandungen, harte Landungen und Startabbrüche.",
+    "join_pilots": "<b>Pilotinnen und Piloten:</b> Flüge mit der Test-App aufzeichnen und die Rohdaten teilen. Wertvoll sind schon normale Flüge, denn sie zeigen, wie oft Fehlalarme auftreten. Besonders gesucht sind Aufzeichnungen aus Sicherheitstrainings über Wasser: Spiralen, Klapper, Strömungsabrisse und Retterwürfe unter Aufsicht. Bitte provozieren Sie dafür keine Unfälle wie Baumlandungen.",
     "join_apps": "<b>App-Teams und Wettbewerbe:</b> Den Kern einbinden und rückmelden, was fehlt. Die Schnittstelle ist bewusst klein: Messwerte rein, Ereignisse raus. Kontakt: <a href=\"mailto:accidetect@zagboom.ch\">accidetect@zagboom.ch</a>",
 
     "disc_h2": "Hinweise und Haftungsausschluss",

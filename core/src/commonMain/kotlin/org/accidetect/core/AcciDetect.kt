@@ -24,6 +24,7 @@ import org.accidetect.core.model.Position
 import org.accidetect.core.model.Reason
 import org.accidetect.core.model.Sample
 import org.accidetect.core.model.SensorKind
+import org.accidetect.core.model.Suspicion
 import org.accidetect.core.model.Tick
 import org.accidetect.core.model.TrafficSample
 import org.accidetect.core.model.UserAction
@@ -32,6 +33,7 @@ import org.accidetect.core.params.ParameterSet
 import org.accidetect.core.params.Params
 import org.accidetect.core.scenarios.FlightEndContext
 import org.accidetect.core.scenarios.assessFlightEnd
+import org.accidetect.core.scenarios.reasonE5Launch
 import org.accidetect.core.util.fmt
 
 /** Snapshot for display and tracking. */
@@ -76,6 +78,9 @@ class AcciDetect(
     private var nowMs: Long? = null
     private var lastGnss: GnssSample? = null
     private var lastVarioSource = VarioSource.KEINE
+    private var takeoffMs: Long? = null
+    private var lastRunMs: Long? = null
+    private var handledLaunchImpactMs: Long? = null
 
     val phase: FlightPhase get() = tracker.phase
 
@@ -122,6 +127,7 @@ class AcciDetect(
             is TrafficSample, is Tick -> Unit
         }
 
+        checkLaunchAccident(now)
         checkLocomotion(now)
         escalation.onTime(now, position())
     }
@@ -158,17 +164,47 @@ class AcciDetect(
     private fun handle(transition: FlightPhaseTracker.Transition, now: Long) {
         when (transition) {
             is FlightPhaseTracker.Transition.Takeoff -> {
+                takeoffMs = transition.tMs
+                lastRunMs = null
                 escalation.flightResumed(now)
                 escalation.reset()
                 listener.onEvent(DetectionEvent.PhaseChanged(now, FlightPhase.FLUG))
             }
             is FlightPhaseTracker.Transition.Landing -> {
                 listener.onEvent(DetectionEvent.PhaseChanged(now, FlightPhase.NACH_DEM_FLUG))
-                val ctx = FlightEndContext(now, transition.flightEndMs, motion, vario, params, sensors.available)
+                val ctx = FlightEndContext(now, transition.flightEndMs, takeoffMs, motion, vario, params, sensors.available)
                 val result = assessFlightEnd(ctx)
                 escalation.startPostFlight(now, transition.flightEndMs, result.base, result.final, result.reasons)
             }
         }
+    }
+
+    /**
+     * E5 before a detected launch: a take-off run followed by an impact. The impact is treated as the
+     * end of flight; walking, running or flying afterwards gives the all-clear as usual.
+     */
+    private fun checkLaunchAccident(now: Long) {
+        if (tracker.phase == FlightPhase.FLUG || escalation.isMonitoring) return
+        val window = params.ms(Params.STEP_WINDOW)
+        motion.locomotion(now, now - window, params[Params.E5_RUN_STEPS].toInt())
+            ?.takeIf { it.running }
+            ?.let { lastRunMs = now }
+        val run = lastRunMs ?: return
+        if (now - run > params.ms(Params.E5_WINDOW)) {
+            lastRunMs = null
+            return
+        }
+        val threshold = params[Params.E5_IMPACT_G]
+        val impact = motion.maxImpact(run - window, now) ?: return
+        if (impact.g < threshold || impact.tMs <= (handledLaunchImpactMs ?: Long.MIN_VALUE)) return
+        handledLaunchImpactMs = impact.tMs
+        lastRunMs = null
+        val reason = reasonE5Launch(impact, threshold, run)
+        val wasPhase = tracker.phase
+        tracker.land(impact.tMs)
+        if (wasPhase != FlightPhase.NACH_DEM_FLUG) listener.onEvent(DetectionEvent.PhaseChanged(now, FlightPhase.NACH_DEM_FLUG))
+        escalation.reset()
+        escalation.startPostFlight(now, impact.tMs, Suspicion.HOCH, Suspicion.HOCH, listOf(reason))
     }
 
     /** Principle G4: walking or running after the flight means "no accident". */

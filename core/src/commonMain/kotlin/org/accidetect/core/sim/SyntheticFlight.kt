@@ -37,13 +37,13 @@ class SyntheticFlight(
     private val lon = 7.86
     private var altM = 1500.0
 
-    private fun segment(seconds: Double, speedMs: Double, verticalMs: Double, accel: (Double) -> Double) {
+    private fun segment(seconds: Double, speedMs: Double, verticalMs: Double, turnRadS: Double = 0.0, accel: (Double) -> Double) {
         val stepMs = 1000L / imuHz
         val segmentStart = tMs
         val end = tMs + (seconds * 1000).toLong()
         while (tMs < end) {
             val relS = (tMs - segmentStart) / 1000.0
-            out += if (gyro) ImuSample(tMs, 0.0, 0.0, accel(relS), 0.0, 0.0, 0.0) else ImuSample(tMs, 0.0, 0.0, accel(relS))
+            out += if (gyro) ImuSample(tMs, 0.0, 0.0, accel(relS), 0.0, 0.0, turnRadS) else ImuSample(tMs, 0.0, 0.0, accel(relS))
             if (tMs >= nextGnssMs) {
                 out += GnssSample(tMs, lat, lon, altM, speedMs, if (doppler) verticalMs else null, 5.0)
                 nextGnssMs += 1000
@@ -71,6 +71,17 @@ class SyntheticFlight(
     /** Walking or running at the given step frequency. */
     fun walk(seconds: Double, cadenceHz: Double = 1.8, speedMs: Double = 1.2) = apply {
         segment(seconds, speedMs, 0.0) { G + 3.0 * sin(2 * PI * cadenceHz * it) }
+    }
+
+    /** Running, e.g. a take-off run (step frequency 3 Hz). */
+    fun run(seconds: Double, cadenceHz: Double = 3.0, speedMs: Double = 3.5) = walk(seconds, cadenceHz, speedMs)
+
+    /**
+     * Spiral or rotation: constant turn rate [turnRateDegS] at load factor [loadG] (e.g. 1.0 for an
+     * uncontrolled rotation without centripetal load).
+     */
+    fun spiral(seconds: Double, turnRateDegS: Double = 150.0, loadG: Double = 3.0, speedMs: Double = 15.0, verticalMs: Double = -15.0) = apply {
+        segment(seconds, speedMs, verticalMs, turnRateDegS * PI / 180.0) { loadG * G + 0.3 * sin(2 * PI * 0.5 * it) }
     }
 
     /** Slow swinging, e.g. hanging in a tree. */

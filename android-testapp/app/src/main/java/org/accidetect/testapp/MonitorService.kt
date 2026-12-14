@@ -73,6 +73,9 @@ class MonitorService : Service() {
         const val ACTION_START = "start"
         const val ACTION_SIM_IMPACT = "sim_aufprall"
         const val ACTION_SIM_WALK = "sim_gehen"
+        const val ACTION_SIM_SPIRAL = "sim_spirale"
+        const val ACTION_SIM_LAUNCH = "sim_start"
+        val SIM_ACTIONS = setOf(ACTION_SIM_IMPACT, ACTION_SIM_WALK, ACTION_SIM_SPIRAL, ACTION_SIM_LAUNCH)
         const val ACTION_STOP = "stop"
         const val ACTION_OK = "ok"
         const val ACTION_HELP = "hilfe"
@@ -97,7 +100,7 @@ class MonitorService : Service() {
 
         fun send(context: Context, action: String) {
             val intent = Intent(context, MonitorService::class.java).setAction(action)
-            if (action == ACTION_START || action == ACTION_SIM_IMPACT || action == ACTION_SIM_WALK) {
+            if (action == ACTION_START || action in SIM_ACTIONS) {
                 context.startForegroundService(intent)
             } else if (running) {
                 context.startService(intent)
@@ -144,7 +147,7 @@ class MonitorService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
-            ACTION_START, ACTION_SIM_IMPACT, ACTION_SIM_WALK -> if (!running) start(intent.action!!)
+            ACTION_START, ACTION_SIM_IMPACT, ACTION_SIM_WALK, ACTION_SIM_SPIRAL, ACTION_SIM_LAUNCH -> if (!running) start(intent.action!!)
             ACTION_STOP -> stopMonitoring()
             ACTION_OK -> userAction(UserAction.ImOk, "IM_OK")
             ACTION_HELP -> userAction(UserAction.NeedHelp, "NEED_HELP")
@@ -207,10 +210,12 @@ class MonitorService : Service() {
             val modeText = when (mode) {
                 ACTION_SIM_IMPACT -> " (simulation impact: flight 10x speed, real time from the end of flight)"
                 ACTION_SIM_WALK -> " (simulation walking: flight 10x speed, real time from the end of flight)"
+                ACTION_SIM_SPIRAL -> " (simulation spiral not recovered: flight 10x speed, real time from the end of flight)"
+                ACTION_SIM_LAUNCH -> " (simulation launch accident: take-off run, fall, lying still)"
                 else -> ""
             }
             note("Monitoring started$modeText, ${contacts.size} contact(s), SMS ${if (settings.smsEnabled) "on" else "off"}")
-            if (simulation) startSimulation(mode == ACTION_SIM_IMPACT) else startSensors()
+            if (simulation) startSimulation(mode) else startSensors()
             scheduleTick()
         }
         changed()
@@ -324,12 +329,15 @@ class MonitorService : Service() {
      * Plays an artificial flight through the same chain: the flight ten times faster, from the end of
      * flight in real time, so that check-back, siren and countdown run as in a real emergency.
      */
-    private fun startSimulation(impact: Boolean) {
+    private fun startSimulation(mode: String) {
         val start = System.currentTimeMillis()
-        val flight = SyntheticFlight(startMs = start, baro = true, doppler = false)
-            .still(10.0).fly(150.0)
-        val samples = if (impact) flight.impact(8.0).still(900.0).samples()
-        else flight.fly(15.0, verticalMs = -0.5).still(40.0).walk(60.0).still(60.0).samples()
+        val synthetic = SyntheticFlight(startMs = start, baro = true, doppler = false).still(10.0)
+        val samples = when (mode) {
+            ACTION_SIM_LAUNCH -> synthetic.run(6.0).impact(5.0).still(900.0).samples()
+            ACTION_SIM_SPIRAL -> synthetic.fly(150.0).spiral(12.0).still(900.0).samples()
+            ACTION_SIM_IMPACT -> synthetic.fly(150.0).impact(8.0).still(900.0).samples()
+            else -> synthetic.fly(150.0).fly(15.0, verticalMs = -0.5).still(40.0).walk(60.0).still(60.0).samples()
+        }
         var index = 0
         var simNow = start
         var lastReal = SystemClock.elapsedRealtime()

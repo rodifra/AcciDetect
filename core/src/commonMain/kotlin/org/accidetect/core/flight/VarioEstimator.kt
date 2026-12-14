@@ -28,6 +28,7 @@ internal class VarioEstimator {
     private var baroVs: Double? = null
     private var lastBaroVsT: Long? = null
     private val baroHistory = ArrayDeque<Pair<Long, Double>>()
+    private val altitudeHistory = ArrayDeque<Pair<Long, Double>>()
 
     private var gnssRefAlt: Double? = null
     private var gnssRefT: Long? = null
@@ -47,6 +48,10 @@ internal class VarioEstimator {
             lastBaroVsT = s.tMs
             baroHistory.addLast(s.tMs to smoothed)
             while (baroHistory.isNotEmpty() && s.tMs - baroHistory.first().first > HISTORY_MS) baroHistory.removeFirst()
+        }
+        if (altitudeHistory.isEmpty() || s.tMs - altitudeHistory.last().first >= ALTITUDE_STEP_MS) {
+            altitudeHistory.addLast(s.tMs to altitude)
+            while (s.tMs - altitudeHistory.first().first > ALTITUDE_HISTORY_MS) altitudeHistory.removeFirst()
         }
         lastBaroAlt = altitude
         lastBaroT = s.tMs
@@ -88,11 +93,23 @@ internal class VarioEstimator {
         return if (values.isEmpty()) null else values.average()
     }
 
+    /** Mean barometric altitude in the 2 s up to [tMs], or null without data. */
+    fun baroAltitudeAt(tMs: Long): Double? {
+        val values = altitudeHistory.filter { it.first in (tMs - 2_000)..tMs }.map { it.second }
+        return if (values.isEmpty()) null else values.average()
+    }
+
+    /** Lowest barometric altitude in the period, or null without data. */
+    fun minBaroAltitude(fromMs: Long, toMs: Long): Double? =
+        altitudeHistory.filter { it.first in fromMs..toMs }.minOfOrNull { it.second }
+
     private companion object {
         const val BARO_SMOOTHING_S = 1.0
         const val GNSS_SMOOTHING_S = 4.0
         const val GNSS_MIN_SPAN_S = 2.0
         const val STALE_MS = 5_000L
         const val HISTORY_MS = 60_000L
+        const val ALTITUDE_STEP_MS = 200L
+        const val ALTITUDE_HISTORY_MS = 600_000L
     }
 }

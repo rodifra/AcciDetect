@@ -108,8 +108,8 @@ No end of flight goes without a check-back: even at LOW the core asks if no loco
 | C3 Phone use | All-clear | implemented | ● | ● | ● | ● |
 | E1 Hard impact | Scenario | implemented | ● | ● | ● | ● |
 | N1 No locomotion for a long time | Scenario | implemented | ● | ● | ● | ● |
-| E5 Launch accident | Scenario | planned | ● | ● | ● | ● |
-| F1 Spiral, autorotation, twist | Scenario | planned | ◐ | ◐ | ● | ● |
+| E5 Launch accident | Scenario | implemented | ● | ● | ● | ● |
+| F1 Spiral, autorotation, twist | Scenario | implemented | ◐ | ◐ | ● | ● |
 | F2 Collapse or stall close to the ground | Scenario | planned | ◐ | ◐ | ● | ● |
 | F3 Descent under the reserve | Scenario | planned | ◐ | ● | ● | ● |
 | F4 Collision | Scenario | planned | – | – | – | ● |
@@ -157,7 +157,7 @@ Landings are only possible where there are no obstacles. A precomputed map asses
 
 | ID | Scenario | Short logic | Old |
 |---|---|---|---|
-| **F1** | Spiral, autorotation, twist | High turn rate + load factor or uncoordinated rotation, without recovery down to near the ground | S4 |
+| **F1** | Spiral, autorotation, twist | High turn rate + load factor or uncoordinated rotation, without recovery down to near the ground (see 4.6) | S4 |
 | **F2** | Collapse or stall close to the ground | Jerk or yaw signature, disturbed flight state, little height above ground | S5 |
 | **F3** | Descent under the reserve | Chain A + B + C (document 01, section 2.2.1), **without** a sensor on the reserve handle | S3 |
 | **F4** | **Collision or near miss** | Very close encounter according to traffic data, then an anomaly (see 4.2) | new |
@@ -165,7 +165,7 @@ Landings are only possible where there are no obstacles. A precomputed map asses
 | **E2** | End of flight above ground (tree, cable, rock face) | Flight ends at a clearly positive height above ground or within canopy height. **Amplifier only**, because the error ranges overlap (2.1) | S2 |
 | **E3** | End of flight in unlandable terrain | Landability map (section 3) | S7 |
 | **E4** | Water | End of flight on a water surface, GNSS drops out | S8 |
-| **E5** | Launch accident | Take-off run, short flight, abrupt end | S6 |
+| **E5** | Launch accident | Take-off run or short flight, then an impact and no walking, running or flying (see 4.7) | S6 |
 | **N1** | **No locomotion for a long time after the flight** | Independent of height (see 4.3) | new |
 | **N2** | Device goes silent | Only for partner apps with their own live-tracking backend: last message suspicious, then silence. The core provides the rule, the app's backend runs it | S9 |
 | **H1** | **Landed safely, phone put down** | Special case against false alarms (see 4.4) | new |
@@ -209,7 +209,7 @@ Dropped: S10 (merged into N1) and S11 (sensor on the reserve handle, no addition
 
 Without a countermeasure, N1 would trigger wrongly here.
 
-1. **The most common case resolves itself:** after a landing the pilot almost always takes steps while the cockpit is still attached to the harness. G4 applies and monitoring of this flight ends.
+1. **The most common case resolves itself:** after a landing the pilot almost always takes steps while the cockpit is still attached to the harness. G4 applies and monitoring of this flight ends. According to the project owner (14.12.2026) the phone often stays on the cockpit for a while before it goes into a pocket; the **steps between landing and taking off wing and harness** are therefore the central signal. Detecting these irregular steps (gathering the wing) reliably has priority over a put-down signature.
 2. **"End flight" in the app** (stopping the track) also acts as all-clear. Many pilots do that anyway.
 3. **Put-down signature** as an attenuator, not as all-clear: the phone is first moved as if by a hand, then lies *completely* still in a stable position. No micro-tremor and no breathing pattern, as would occur on a body or on a hanging pilot. Whether this breathing or body signal can be measured reliably must be checked with data.
 4. **The shrill alarm** brings back a pilot who is packing their wing nearby.
@@ -232,7 +232,31 @@ Without a countermeasure, N1 would trigger wrongly here.
 - If the partner app has its own backend, the pilot can give the all-clear remotely (e.g. from a borrowed phone). Otherwise they call their contacts.
 - The same logic applies to a phone that falls out of a pocket on the ground (short fall, about 1 m) *after* walking has already been detected. Monitoring has ended by then anyway.
 
-### 4.6 All-clear (G4 in detail)
+### 4.6 F1 – Spiral, autorotation, twist (implemented in a first version)
+
+Decided with the project owner on 14.12.2026:
+
+- **Without terrain model and without barometer:** a rotation counts as an accident if the flight ends **without the spiral having been recovered**. "Not recovered" means: less than `f1.ausleitung` (15 s) of normal flight lie between the end of the rotation and the end of flight.
+- **With barometer (and later the terrain model):** a spiral below **15 m** above ground is unintended, even if it was recovered. Without a terrain model the barometer only gives the height above the **landing point**; the comparison is therefore limited to rotations in the last 60 s before the end of flight (`f1.hoehe.fenster`). With the terrain model this becomes the real height above ground everywhere.
+- **Ground spirals** (deliberate spirals close to the terrain, a dangerous manoeuvre flown by few pilots) can cause false alarms. The reason text says so; the pilot then answers the check-back with "OK".
+- **Detection:** turn rate from the gyroscope (magnitude, independent of how the phone lies) of at least `f1.drehrate` (90 °/s) for at least `f1.dauer.min` (3 s). With a mean load factor of at least `f1.lastvielfaches` (2 g) the episode is called a spiral, below that an uncontrolled rotation (autorotation, twist).
+- **Without gyroscope** F1 is not evaluated; the reasons contain a note.
+- **Open:** the thresholds are assumptions and must be checked with real recordings, in particular wingovers and acro manoeuvres. A pre-alarm during the rotation (level 1) is not implemented yet.
+
+### 4.7 E5 – Launch accident (implemented in a first version)
+
+Decided with the project owner on 14.12.2026: the app may well already be running during the launch, launch accidents are detected mainly with the accelerometer, and it is only an accident if **no walking, running or flight follows**.
+
+- **Before a detected launch:** running steps (take-off run, at least `e5.anlauf.schritte` steps at running cadence), then within `e5.fenster` (20 s) an impact peak of at least `e5.aufprall.schwelle` (4 g). The impact is treated as the end of flight with suspicion HIGH.
+- **After a short flight:** a flight of at most `e5.flugdauer.max` (60 s) that ends with an impact of at least 4 g.
+- In both cases the normal sequence follows: walking, running or flying gives the all-clear, otherwise the check-back starts after the short waiting time.
+- **Open:** whether 4 g separates a fall on launch from hard steps and from the phone being dropped must be checked with data.
+
+### 4.8 F3 – Descent under the reserve: data first
+
+Sink rates, pendulum and down-plane behaviour under round, cruciform and Rogallo canopies, and whether the wing is pulled in, can only be decided with real data. Recordings from safety training over water (reserve throws under supervision) are the source for this; the website asks for them. Nobody should provoke real accidents such as tree landings for data.
+
+### 4.9 All-clear (G4 in detail)
 
 | Signal | Condition (parameter) | Pitfalls |
 |---|---|---|

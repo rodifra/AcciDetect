@@ -19,6 +19,8 @@ import org.accidetect.core.util.fmt
 internal class FlightEndContext(
     val nowMs: Long,
     val flightEndMs: Long,
+    /** Start of the flight that just ended, if a launch was detected. */
+    val takeoffMs: Long?,
     val motion: MotionAnalyzer,
     val vario: VarioEstimator,
     val params: ParameterSet,
@@ -46,6 +48,7 @@ internal object ModuleE1 : FlightEndModule {
         val threshold = ctx.params[Params.IMPACT_G]
         val from = ctx.flightEndMs - ctx.params.ms(Params.IMPACT_WINDOW_BEFORE)
         val impact = ctx.motion.maxImpact(from, ctx.nowMs) ?: return null
+        if (impact.g < threshold) return null
         val deltaS = (ctx.flightEndMs - impact.tMs) / 1000.0
         val timing = if (deltaS >= 0) "${fmt(deltaS)} s before the end of flight" else "${fmt(-deltaS)} s after the end of flight"
         return Evidence(
@@ -54,6 +57,82 @@ internal object ModuleE1 : FlightEndModule {
         )
     }
 }
+
+/**
+ * F1 – spiral, autorotation or twist that is not recovered (scenario, needs gyroscope).
+ *
+ * Without terrain model: a rotation counts if the flight ends less than [Params.F1_RECOVERY] after it.
+ * With barometer: also a rotation that reached below [Params.F1_MIN_HEIGHT] above the landing point.
+ * Deliberate ground spirals close to the terrain can trigger false alarms.
+ */
+internal object ModuleF1 : FlightEndModule {
+    override val info = info("F1")
+    private const val GROUND_SPIRAL_NOTE = " – deliberate ground spirals can trigger this"
+
+    override fun evaluate(ctx: FlightEndContext): Evidence? {
+        val episodes = ctx.motion.rotations(ctx.nowMs).filter {
+            it.startMs >= (ctx.takeoffMs ?: Long.MIN_VALUE) && it.startMs <= ctx.flightEndMs + 2_000
+        }
+        if (episodes.isEmpty()) return null
+        val recovery = ctx.params.ms(Params.F1_RECOVERY)
+        val unrecovered = episodes.filter { (it.endMs ?: ctx.nowMs) >= ctx.flightEndMs - recovery }.maxByOrNull { it.maxRateDegS }
+        if (unrecovered != null) {
+            val gapS = (ctx.flightEndMs - (unrecovered.endMs ?: ctx.nowMs)).coerceAtLeast(0) / 1000.0
+            return Evidence(Reason("F1",
+                "${describe(unrecovered, ctx)} not recovered: flight ended ${fmt(gapS)} s later " +
+                    "(at least ${fmt(recovery / 1000.0)} s of normal flight expected)$GROUND_SPIRAL_NOTE", Effect.BEGRUENDET),
+                Suspicion.HOCH)
+        }
+        if (SensorKind.BAROMETER !in ctx.sensors) return null
+        val landing = ctx.vario.baroAltitudeAt(ctx.flightEndMs) ?: return null
+        val window = ctx.params.ms(Params.F1_LOW_WINDOW)
+        val minHeight = ctx.params[Params.F1_MIN_HEIGHT]
+        for (e in episodes.filter { (it.endMs ?: ctx.nowMs) >= ctx.flightEndMs - window }) {
+            val lowest = ctx.vario.minBaroAltitude(e.startMs, e.endMs ?: ctx.nowMs) ?: continue
+            val height = lowest - landing
+            if (height < minHeight) {
+                return Evidence(Reason("F1",
+                    "${describe(e, ctx)} down to ${fmt(height)} m above the landing point " +
+                        "(barometer, threshold ${fmt(minHeight)} m)$GROUND_SPIRAL_NOTE", Effect.BEGRUENDET),
+                    Suspicion.HOCH)
+            }
+        }
+        return null
+    }
+
+    private fun describe(r: MotionAnalyzer.Rotation, ctx: FlightEndContext): String {
+        val seconds = fmt(((r.endMs ?: ctx.nowMs) - r.startMs) / 1000.0)
+        return if (r.meanLoadG >= ctx.params[Params.F1_LOAD]) {
+            "Spiral (${fmt(r.maxRateDegS)} °/s, ${fmt(r.meanLoadG)} g, $seconds s)"
+        } else {
+            "Uncontrolled rotation, e.g. autorotation or twist (${fmt(r.maxRateDegS)} °/s at only ${fmt(r.meanLoadG)} g, $seconds s)"
+        }
+    }
+}
+
+/** E5 – launch accident: a short flight that ends with an impact (scenario). */
+internal object ModuleE5 : FlightEndModule {
+    override val info = info("E5")
+    override fun evaluate(ctx: FlightEndContext): Evidence? {
+        val takeoff = ctx.takeoffMs ?: return null
+        val duration = ctx.flightEndMs - takeoff
+        val maxFlight = ctx.params.ms(Params.E5_MAX_FLIGHT)
+        if (duration > maxFlight) return null
+        val threshold = ctx.params[Params.E5_IMPACT_G]
+        val impact = ctx.motion.maxImpact(takeoff, ctx.nowMs) ?: return null
+        if (impact.g < threshold) return null
+        return Evidence(Reason("E5",
+            "Short flight of ${fmt(duration / 1000.0)} s (at most ${fmt(maxFlight / 1000.0)} s) with impact peak " +
+                "${fmt(impact.g)} g (threshold ${fmt(threshold)} g)", Effect.BEGRUENDET),
+            Suspicion.HOCH)
+    }
+}
+
+/** E5 – reason for an impact after a take-off run without a detected flight. */
+internal fun reasonE5Launch(impact: MotionAnalyzer.Impact, threshold: Double, runEndMs: Long): Reason =
+    Reason("E5", "Take-off run, then impact peak ${fmt(impact.g)} g (threshold ${fmt(threshold)} g) " +
+        "${fmt(((impact.tMs - runEndMs).coerceAtLeast(0)) / 1000.0)} s after the last running steps, no flight detected",
+        Effect.BEGRUENDET)
 
 /** M1 – touchdown behaviour (amplifier or attenuator, needs barometer). */
 internal object ModuleM1 : FlightEndModule {
@@ -75,7 +154,7 @@ internal object ModuleM1 : FlightEndModule {
 }
 
 /** All modules evaluated at the end of flight. New modules are added here. */
-internal val flightEndModules: List<FlightEndModule> = listOf(ModuleE1, ModuleM1)
+internal val flightEndModules: List<FlightEndModule> = listOf(ModuleE1, ModuleE5, ModuleF1, ModuleM1)
 
 /**
  * Evaluates all modules and combines them:

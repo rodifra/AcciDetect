@@ -136,6 +136,10 @@ class MainActivity : Activity() {
         sim += button("Simulation: impact") { startSim(MonitorService.ACTION_SIM_IMPACT) }
         sim += button("Simulation: walking") { startSim(MonitorService.ACTION_SIM_WALK) }
         root += sim
+        val sim2 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        sim2 += button("Simulation: spiral") { startSim(MonitorService.ACTION_SIM_SPIRAL) }
+        sim2 += button("Simulation: launch accident") { startSim(MonitorService.ACTION_SIM_LAUNCH) }
+        root += sim2
 
         root += header("History")
         logView = text("", 12f, Color.BLACK).apply { typeface = Typeface.MONOSPACE }

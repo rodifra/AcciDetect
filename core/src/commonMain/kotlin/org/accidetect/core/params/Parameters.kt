@@ -57,6 +57,30 @@ object Params {
     val TOUCHDOWN_SOFT = p("m1.sinken.sanft", 0.8, "m/s",
         "Descent at touchdown below which a gentle touchdown is assumed (attenuator)")
 
+    // --- F1 Spiral, autorotation, twist (needs gyroscope) ---------------------------------
+    val F1_TURN_RATE = p("f1.drehrate", 90.0, "°/s",
+        "Turn rate from which a rotation episode (spiral, autorotation, twist) begins")
+    val F1_MIN_DURATION = p("f1.dauer.min", 3.0, "s",
+        "Minimum duration of a rotation episode")
+    val F1_LOAD = p("f1.lastvielfaches", 2.0, "g",
+        "Mean load factor from which a rotation counts as a spiral; below it as an uncontrolled rotation")
+    val F1_RECOVERY = p("f1.ausleitung", 15.0, "s",
+        "Normal flight needed between the end of a rotation and the end of flight; less means not recovered")
+    val F1_MIN_HEIGHT = p("f1.hoehe.min", 15.0, "m",
+        "With barometer: a rotation reaching below this height above the landing point counts as unintended")
+    val F1_LOW_WINDOW = p("f1.hoehe.fenster", 60.0, "s",
+        "With barometer: how long before the end of flight a rotation is compared with the landing altitude")
+
+    // --- E5 Launch accident ----------------------------------------------------------------
+    val E5_IMPACT_G = p("e5.aufprall.schwelle", 4.0, "g",
+        "Acceleration peak from which an impact during or shortly after the launch counts")
+    val E5_RUN_STEPS = p("e5.anlauf.schritte", 5.0, "",
+        "Steps at running cadence within the step window that count as a take-off run")
+    val E5_WINDOW = p("e5.fenster", 20.0, "s",
+        "How long after the take-off run an impact counts as a launch accident")
+    val E5_MAX_FLIGHT = p("e5.flugdauer.max", 60.0, "s",
+        "Flights up to this duration that end with an impact count as a launch accident")
+
     // --- All-clear by walking or running ---------------------------------------------------
     val STEP_PEAK = p("gehen.schritt.spitze", 2.0, "m/s²",
         "Minimum height of an acceleration peak (without gravity) that counts as a step")

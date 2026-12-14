@@ -270,4 +270,88 @@ class AcciDetectTest {
         val matrix = ModuleCatalog.matrixMarkdown()
         ModuleCatalog.all.forEach { assertTrue(matrix.contains("| ${it.id} "), it.id) }
     }
+
+    // --- F1 Spiral -------------------------------------------------------------------------
+
+    @Test
+    fun spiralNotRecovered_isF1High() {
+        val events = replay(SyntheticFlight().still(5.0).fly(60.0).spiral(10.0).still(400.0).samples())
+        val ended = events.ofType<FlightEnded>().single()
+        assertEquals(Suspicion.HOCH, ended.baseSuspicion)
+        val f1 = ended.reasons.single { it.scenarioId == "F1" && it.effect == Effect.BEGRUENDET }
+        assertTrue("Spiral" in f1.text && "ground spirals" in f1.text, f1.text)
+        assertTrue(events.ofType<AskPilot>().isNotEmpty())
+    }
+
+    @Test
+    fun uncontrolledRotationWithoutLoad_isNamedAsSuch() {
+        val events = replay(SyntheticFlight().still(5.0).fly(60.0).spiral(8.0, turnRateDegS = 200.0, loadG = 1.1).still(60.0).samples())
+        val f1 = events.ofType<FlightEnded>().single().reasons.single { it.scenarioId == "F1" }
+        assertTrue("Uncontrolled rotation" in f1.text, f1.text)
+    }
+
+    @Test
+    fun spiralRecovered_isNoSuspicion() {
+        val events = replay(SyntheticFlight().still(5.0).fly(60.0).spiral(10.0).fly(60.0).still(60.0).samples())
+        val ended = events.ofType<FlightEnded>().single()
+        assertEquals(Suspicion.KEINE, ended.baseSuspicion)
+        assertTrue(ended.reasons.none { it.scenarioId == "F1" })
+    }
+
+    @Test
+    fun withoutGyro_F1NotEvaluated_note() {
+        val events = replay(SyntheticFlight(gyro = false).still(5.0).fly(60.0).spiral(10.0).still(60.0).samples())
+        val ended = events.ofType<FlightEnded>().single()
+        assertEquals(Suspicion.KEINE, ended.baseSuspicion)
+        assertTrue(ended.reasons.any { it.scenarioId == "F1" && it.effect == Effect.HINWEIS })
+    }
+
+    @Test
+    fun withBarometer_recoveredSpiralCloseToLandingPoint_isF1() {
+        val flight = { baro: Boolean ->
+            SyntheticFlight(baro = baro).still(5.0).fly(60.0).spiral(8.0).fly(20.0, verticalMs = -0.5).still(60.0).samples()
+        }
+        val withBaro = replay(flight(true)).ofType<FlightEnded>().single()
+        assertEquals(Suspicion.HOCH, withBaro.baseSuspicion)
+        assertTrue(withBaro.reasons.any { it.scenarioId == "F1" && "above the landing point" in it.text })
+
+        val withoutBaro = replay(flight(false)).ofType<FlightEnded>().single()
+        assertEquals(Suspicion.KEINE, withoutBaro.baseSuspicion)
+    }
+
+    // --- E5 Launch accident ----------------------------------------------------------------
+
+    @Test
+    fun takeoffRunThenImpactAndLyingStill_isE5() {
+        val events = replay(SyntheticFlight().still(5.0).run(6.0).impact(5.0).still(200.0).samples())
+        val ended = events.ofType<FlightEnded>().single()
+        assertEquals(Suspicion.HOCH, ended.baseSuspicion)
+        assertTrue(ended.reasons.single().scenarioId == "E5")
+        assertTrue(events.ofType<AskPilot>().isNotEmpty())
+        assertTrue(events.ofType<Alarm>().isNotEmpty())
+    }
+
+    @Test
+    fun takeoffRunThenImpactThenWalking_clears() {
+        val events = replay(SyntheticFlight().still(5.0).run(6.0).impact(5.0).still(3.0).walk(20.0).samples())
+        assertTrue(events.ofType<FlightEnded>().single().reasons.any { it.scenarioId == "E5" })
+        assertEquals(ClearReason.GEHEN_ODER_RENNEN, events.ofType<AllClear>().single().reason)
+        assertTrue(events.ofType<AskPilot>().isEmpty())
+    }
+
+    @Test
+    fun takeoffRunThenNormalFlight_noE5() {
+        val events = replay(SyntheticFlight().still(5.0).run(6.0).fly(120.0).still(3.0).walk(30.0).samples())
+        assertTrue(events.ofType<FlightEnded>().none { r -> r.reasons.any { it.scenarioId == "E5" } })
+        assertTrue(events.ofType<AskPilot>().isEmpty())
+    }
+
+    @Test
+    fun shortFlightEndingWithImpact_isE5() {
+        val events = replay(SyntheticFlight().still(5.0).fly(30.0).impact(4.5).still(200.0).samples())
+        val ended = events.ofType<FlightEnded>().single()
+        assertEquals(Suspicion.HOCH, ended.baseSuspicion)
+        assertTrue(ended.reasons.any { it.scenarioId == "E5" && "Short flight" in it.text })
+        assertTrue(ended.reasons.none { it.scenarioId == "E1" && it.effect == Effect.BEGRUENDET }, "4.5 g is below the E1 threshold")
+    }
 }

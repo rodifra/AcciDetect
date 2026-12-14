@@ -7,6 +7,7 @@ import org.accidetect.core.model.ImuSample
 import org.accidetect.core.params.ParameterSet
 import org.accidetect.core.params.Params
 import org.accidetect.core.util.STANDARD_GRAVITY
+import kotlin.math.PI
 import kotlin.math.sqrt
 
 /**
@@ -19,6 +20,17 @@ internal class MotionAnalyzer(private val p: ParameterSet) {
 
     data class Impact(val tMs: Long, val g: Double)
 
+    /** A rotation episode: spiral, autorotation or twist. [endMs] is null while it is still running. */
+    data class Rotation(val startMs: Long, val endMs: Long?, val maxRateDegS: Double, val meanLoadG: Double)
+
+    private class OpenRotation(val startMs: Long) {
+        var lastMs = startMs
+        var maxRate = 0.0
+        var loadSum = 0.0
+        var count = 0
+        fun close(endMs: Long?) = Rotation(startMs, endMs, maxRate, if (count == 0) 1.0 else loadSum / count)
+    }
+
     data class Locomotion(val firstStepMs: Long, val steps: Int, val cadenceHz: Double, val running: Boolean)
 
     private var gravity = STANDARD_GRAVITY
@@ -27,17 +39,28 @@ internal class MotionAnalyzer(private val p: ParameterSet) {
     private var lastStepMs: Long? = null
     private val steps = ArrayDeque<Long>()
     private val impacts = ArrayDeque<Impact>()
+    private var turnRateDegS = 0.0
+    private var loadG = 1.0
+    private var openRotation: OpenRotation? = null
+    private val rotations = ArrayDeque<Rotation>()
 
     fun onImu(s: ImuSample) {
         val magnitude = sqrt(s.ax * s.ax + s.ay * s.ay + s.az * s.az)
 
         // Gravity component as a moving average (time constant GRAVITY_TAU_S).
         val previous = lastTMs
-        if (previous != null && s.tMs > previous) {
-            val dt = (s.tMs - previous) / 1000.0
-            gravity += dt / (GRAVITY_TAU_S + dt) * (magnitude - gravity)
-        }
+        val dt = if (previous != null && s.tMs > previous) (s.tMs - previous) / 1000.0 else 0.0
+        if (dt > 0.0) gravity += dt / (GRAVITY_TAU_S + dt) * (magnitude - gravity)
         lastTMs = s.tMs
+
+        if (s.gx != null && s.gy != null && s.gz != null) {
+            val rate = sqrt(s.gx * s.gx + s.gy * s.gy + s.gz * s.gz) * 180.0 / PI
+            if (dt > 0.0) {
+                turnRateDegS += dt / (ROTATION_TAU_S + dt) * (rate - turnRateDegS)
+                loadG += dt / (ROTATION_TAU_S + dt) * (magnitude / STANDARD_GRAVITY - loadG)
+            }
+            trackRotation(s.tMs)
+        }
 
         detectImpact(s.tMs, magnitude / STANDARD_GRAVITY)
         detectStep(s.tMs, magnitude - gravity)
@@ -45,10 +68,34 @@ internal class MotionAnalyzer(private val p: ParameterSet) {
         val window = p.ms(Params.STEP_WINDOW)
         while (steps.isNotEmpty() && s.tMs - steps.first() > window) steps.removeFirst()
         while (impacts.isNotEmpty() && s.tMs - impacts.first().tMs > IMPACT_MEMORY_MS) impacts.removeFirst()
+        while (rotations.isNotEmpty() && s.tMs - (rotations.first().endMs ?: s.tMs) > ROTATION_MEMORY_MS) rotations.removeFirst()
+    }
+
+    /** Opens a rotation episode above the threshold, closes it below 70 % of it (hysteresis). */
+    private fun trackRotation(tMs: Long) {
+        val threshold = p[Params.F1_TURN_RATE]
+        val open = openRotation
+        if (turnRateDegS >= threshold) {
+            val r = open ?: OpenRotation(tMs).also { openRotation = it }
+            r.lastMs = tMs
+            r.maxRate = maxOf(r.maxRate, turnRateDegS)
+            r.loadSum += loadG
+            r.count++
+        } else if (open != null && turnRateDegS < threshold * 0.7) {
+            openRotation = null
+            if (tMs - open.startMs >= p.ms(Params.F1_MIN_DURATION)) rotations.addLast(open.close(tMs))
+        }
+    }
+
+    /** Rotation episodes of at least the minimum duration, including one still running. */
+    fun rotations(nowMs: Long): List<Rotation> {
+        val open = openRotation
+        val running = if (open != null && nowMs - open.startMs >= p.ms(Params.F1_MIN_DURATION)) listOf(open.close(null)) else emptyList()
+        return rotations.toList() + running
     }
 
     private fun detectImpact(tMs: Long, g: Double) {
-        if (g < p[Params.IMPACT_G]) return
+        if (g < minOf(p[Params.IMPACT_G], p[Params.E5_IMPACT_G])) return
         val last = impacts.lastOrNull()
         if (last != null && tMs - last.tMs < IMPACT_MERGE_MS) {
             // Same impact: keep only the highest peak.
@@ -81,10 +128,10 @@ internal class MotionAnalyzer(private val p: ParameterSet) {
      * Returns walking or running if the time window contains enough regular steps with a matching
      * frequency. Steps before [notBeforeMs] do not count (e.g. before the end of flight).
      */
-    fun locomotion(nowMs: Long, notBeforeMs: Long): Locomotion? {
+    fun locomotion(nowMs: Long, notBeforeMs: Long, minSteps: Int = p[Params.STEP_MIN_COUNT].toInt()): Locomotion? {
         val window = p.ms(Params.STEP_WINDOW)
         val recent = steps.filter { it >= notBeforeMs && nowMs - it <= window }
-        if (recent.size < p[Params.STEP_MIN_COUNT].toInt() || recent.size < 2) return null
+        if (recent.size < minSteps || recent.size < 2) return null
 
         val intervals = recent.zipWithNext { a, b -> (b - a).toDouble() }
         val mean = intervals.average()
@@ -105,5 +152,7 @@ internal class MotionAnalyzer(private val p: ParameterSet) {
         const val GRAVITY_TAU_S = 2.0
         const val IMPACT_MERGE_MS = 1_000L
         const val IMPACT_MEMORY_MS = 120_000L
+        const val ROTATION_TAU_S = 0.5
+        const val ROTATION_MEMORY_MS = 600_000L
     }
 }

@@ -85,7 +85,7 @@ T = {
 
     "join_h2": "Participer",
     "join_p": "AcciDetect est un projet communautaire ouvert à tous les développeurs et développeuses d'applications intéressés. Le noyau est publié sous Mozilla Public License 2.0 : l'intégrer est libre, les modifications du noyau sont partagées.",
-    "join_pilots": "<b>Pilotes :</b> enregistrez vos vols avec l'application de test et partagez les données brutes. Les atterrissages dans les arbres, les atterrissages durs et les décollages interrompus sont particulièrement précieux.",
+    "join_pilots": "<b>Pilotes :</b> enregistrez vos vols avec l'application de test et partagez les données brutes. Les vols normaux sont déjà précieux, car ils montrent la fréquence des fausses alertes. Les enregistrements de stages de sécurité au-dessus de l'eau sont particulièrement recherchés : spirales, fermetures, décrochages et lancers de secours sous supervision. Ne provoquez pas d'accidents, comme des atterrissages dans les arbres, pour cela.",
     "join_apps": "<b>Équipes d'applications et compétitions :</b> intégrez le noyau et dites-nous ce qui manque. L'interface est volontairement réduite : des mesures en entrée, des événements en sortie. Contact : <a href=\"mailto:accidetect@zagboom.ch\">accidetect@zagboom.ch</a>",
 
     "disc_h2": "Avertissement et exclusion de responsabilité",
