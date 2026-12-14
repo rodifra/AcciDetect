@@ -91,7 +91,8 @@ function selectDevice(name) {
   if (!DEVICE_ID.test(name)) { askDevice('This is not a valid device ID.'); return; }
   device = name;
   localStorage.setItem('accidetect-devices', JSON.stringify([name, ...knownDevices().filter((d) => d !== name)].slice(0, 10)));
-  history.replaceState(null, '', '?geraet=' + encodeURIComponent(name));
+  const k = new URLSearchParams(location.search).get('kontakt');
+  history.replaceState(null, '', '?geraet=' + encodeURIComponent(name) + (k ? '&kontakt=' + encodeURIComponent(k) : ''));
   showDevices();
   $('timeline').innerHTML = '<li class="empty">No data received yet. Start monitoring or a simulation in the app.</li>';
   records = new Map();
@@ -203,6 +204,28 @@ function render(fit) {
   $('timeline').innerHTML = items.reverse().map(item).join('') || '<li class="empty">No entries.</li>';
 }
 
+// Confirmation by an alerted contact: the alarm SMS links to ?geraet=<ID>&kontakt=<N>.
+function setupAck() {
+  const n = parseInt(new URLSearchParams(location.search).get('kontakt'), 10);
+  if (!(n >= 1 && n <= 9)) return;
+  $('ackNo').textContent = n;
+  $('ackPanel').hidden = false;
+  $('ackBtn').addEventListener('click', async () => {
+    $('ackBtn').disabled = true;
+    try {
+      await ensureHuman();
+      const res = await fetch(`api/v1/ack?geraet=${encodeURIComponent(device)}&kontakt=${n}`, { method: 'POST' });
+      if (!res.ok) throw new Error(res.status + ' ' + await res.text());
+      $('ackBtn').textContent = 'Confirmed – thank you';
+      $('ackMsg').textContent = 'The pilot\'s phone stops alerting further contacts as soon as it has network.';
+      refresh();
+    } catch (e) {
+      $('ackBtn').disabled = false;
+      $('ackMsg').textContent = 'Sending failed (' + e.message + '). Please try again.';
+    }
+  });
+}
+
 // Banner above the map: what is going on, visible at a glance.
 function updateBanner(all, last, lastPos) {
   const events = all.filter((r) => r.typ === 'ereignis');
@@ -212,7 +235,10 @@ function updateBanner(all, last, lastPos) {
   let cls = 'none';
   let text = all.length ? 'No event – monitoring, no suspicion.' : 'No data received yet.';
   const state = last ? last.eskalation : null;
-  if (state === 'BESTAETIGT') {
+  const q = all.filter((r) => r.typ === 'quittung').pop();
+  if (q && (state === 'ALARM' || state === 'ALLE_KONTAKTE')) {
+    cls = 'bad'; text = `ALARM – contact ${q.kontakt + 1} confirmed on the map at ${at(q.t)}; waiting for the pilot's phone`;
+  } else if (state === 'BESTAETIGT') {
     const c = lastOf('ContactAcknowledged');
     cls = 'bad'; text = `ALARM – ${contact(c)} confirmed at ${at(c && c.t)} and is trying to reach the pilot`;
   } else if (state === 'ALLE_KONTAKTE') {
@@ -248,6 +274,9 @@ function item(r) {
   }
   if (r.typ === 'stufe') {
     return `<li class="k-status"${attrs}><span class="t">${fmtTime(r.t)}</span>Level according to status: ${esc(r.eskalation)}</li>`;
+  }
+  if (r.typ === 'quittung') {
+    return `<li class="k-ContactAcknowledged"><span class="t">${fmtTime(r.t)}</span>${esc(r.text)}</li>`;
   }
   if (r.typ === 'notiz') {
     return `<li class="k-notiz"><span class="t">${fmtTime(r.t)}</span>App: ${esc(r.text)}</li>`;
@@ -295,6 +324,7 @@ function init() {
   });
 
   ensureHuman().catch(() => {});
+  setupAck();
   const fromUrl = new URLSearchParams(location.search).get('geraet');
   const start = fromUrl || knownDevices()[0];
   if (start) selectDevice(start); else { showDevices(); askDevice(''); }

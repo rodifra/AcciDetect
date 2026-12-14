@@ -12,8 +12,6 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- Test app only (no Play Store distribution): alarm SMS to test contacts. -->
     <uses-permission android:name="android.permission.SEND_SMS" />
-    <!-- Replies of the contacts: "OK" confirms that they take care of it. -->
-    <uses-permission android:name="android.permission.RECEIVE_SMS" />
 
     <uses-feature android:name="android.hardware.telephony" android:required="false" />
     <uses-feature android:name="android.hardware.sensor.barometer" android:required="false" />

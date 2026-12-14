@@ -39,13 +39,13 @@ On the first start the app asks for:
 |---|---|---|
 | Location (precise) | GNSS position, speed and altitude | yes |
 | Notifications (Android 13+) | check-back, alarm and the running monitoring | strongly recommended |
-| SMS (send and receive) | alarm SMS to the test contacts and their replies "OK" | only if you switch SMS on |
+| SMS | alarm SMS to the test contacts | only if you switch SMS on |
 
 **SMS on Android 13 and newer.** Android blocks the SMS permission for apps that were not installed from the Play Store, often without showing a dialog. The app then explains the steps:
 
 1. Tap "Open app info".
 2. Top right ⋮ → "Allow restricted settings" (on Samsung possibly under "Permissions"). If the entry is missing, tap "Permissions → SMS" once; then it appears.
-3. Then "Permissions → SMS → Allow". This covers sending and receiving SMS.
+3. Then "Permissions → SMS → Allow".
 
 Without SMS the app still works; alarms then only appear in the tracking.
 
@@ -84,7 +84,9 @@ Do the first tests at home, with tracking on and SMS off.
    Tap "I'm OK" at any stage to give the all-clear. "Contact confirmed (test)" simulates a contact who has answered.
 3. Tap **"Simulation: walking"**. After a normal landing the simulated pilot walks away; there must be no check-back.
 4. Then switch "Really send alarm SMS" on, enter the number of a second phone as contact 1 and repeat the impact simulation. Check the SMS text, the link to the position and the link to the live map.
-5. Reply **OK** to the alarm SMS from the second phone. The contact thereby confirms that they will try to reach the pilot and send help if that fails. The app shows "Contact 1 has confirmed", no further contacts are alerted, the contact receives a short confirmation with what to do next, and the map shows "ALARM – contact 1 confirmed". JA, YES, OUI and SI work as well; other replies are only logged.
+5. On the second phone open the link in the alarm SMS. Above the map it says "You were alerted as contact 1"; tap **"I will try to reach the pilot and send help if that fails"**. The test phone checks for confirmations every 10 seconds while an alarm runs. It then shows "Contact 1 has confirmed", alerts no further contacts and sends the contact a short SMS with what to do next. The map shows "ALARM – contact 1 confirmed".
+
+   The app deliberately does not read SMS replies: the permission to receive SMS makes Google Play Protect block apps installed from outside the Play Store.
 
 The siren uses the alarm volume. Warn the people around you before you test it.
 

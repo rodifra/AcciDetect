@@ -9,6 +9,11 @@
 @keyframes blink { 50% { background: #8e1f19; } }
 .pulse { animation: pulse 1.4s ease-out infinite; transform-origin: center; transform-box: fill-box; }
 @keyframes pulse { 0% { transform: scale(.6); opacity: 1; } 100% { transform: scale(2.2); opacity: 0; } }
+#ackPanel { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; padding: .7rem 1rem; background: #fff4f2; border-bottom: 2px solid var(--bad); }
+#ackPanel[hidden] { display: none; }
+#ackPanel p { margin: 0; flex: 1 1 420px; }
+#ackBtn { background: var(--bad); color: #fff; border: 0; padding: .7rem 1rem; font-weight: 600; border-radius: 6px; font-size: 1rem; }
+#ackBtn:disabled { background: var(--ok); cursor: default; }
 #gate { position: fixed; inset: 0; z-index: 2000; background: rgba(244, 243, 239, .97); display: flex; align-items: center; justify-content: center; padding: 1rem; }
 #gate[hidden] { display: none; }
 .gateBox { max-width: 420px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 1.4rem; }

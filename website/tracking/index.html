@@ -20,6 +20,11 @@
 </header>
 
 <div id="alertBar" class="bar none" role="status" aria-live="polite">No data yet.</div>
+<div id="ackPanel" hidden>
+  <p><b>You were alerted as contact <span id="ackNo"></span>.</b> The pilot may have had an accident. Try to reach them now (call, message). If you cannot reach them, call the rescue service (Switzerland: Rega 1414, Europe: 112) and give the position shown on the map.</p>
+  <button id="ackBtn" type="button">I will try to reach the pilot and send help if that fails</button>
+  <span id="ackMsg"></span>
+</div>
 
 <main>
   <section id="mapWrap"><div id="map"></div></section>

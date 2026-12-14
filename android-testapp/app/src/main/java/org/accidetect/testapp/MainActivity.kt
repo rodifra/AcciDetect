@@ -271,7 +271,7 @@ class MainActivity : Activity() {
     }
 
     private fun ensureSmsPermission() {
-        val missing = listOf(Manifest.permission.SEND_SMS, Manifest.permission.RECEIVE_SMS)
+        val missing = listOf(Manifest.permission.SEND_SMS)
             .filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
         if (missing.isNotEmpty()) {
             requestPermissions(missing.toTypedArray(), REQ_SMS)
@@ -281,7 +281,7 @@ class MainActivity : Activity() {
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode != REQ_SMS) return
-        if (grantResults.isNotEmpty() && grantResults.all { it == PackageManager.PERMISSION_GRANTED }) { toast("SMS permissions granted"); return }
+        if (grantResults.isNotEmpty() && grantResults.all { it == PackageManager.PERMISSION_GRANTED }) { toast("SMS permission granted"); return }
         // Android 13+ blocks SEND_SMS for apps from outside the Play Store without a visible dialog.
         AlertDialog.Builder(this)
             .setTitle("SMS permission blocked")

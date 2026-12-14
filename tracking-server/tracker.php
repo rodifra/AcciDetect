@@ -11,6 +11,8 @@
  *   GET    api/v1/log?geraet=ID&ab=N   lines from number N
  *   DELETE api/v1/log?geraet=ID        archive the log
  *   GET    api/v1/geraete              list of devices (admin token only)
+ *   POST   api/v1/ack?geraet=ID&kontakt=N  an alerted contact (1-based) confirms the alarm
+ *   GET    api/v1/acks?geraet=ID       confirmations only (polled by the app, no human check)
  *   GET    api/v1/challenge            proof-of-work task for the human check
  *   POST   api/v1/verify               solved task → cookie, valid for HUMAN_HOURS
  *
@@ -119,8 +121,29 @@ function route(string $dir, bool $admin, string $secret): void
         ]);
         reply(200, 'application/json', '{"ok":true}');
     }
-    if (($method === 'GET' || $method === 'DELETE') && $route === 'v1/log' && !$admin && !is_human($secret)) {
+    if ($method === 'GET' && $route === 'v1/acks') {
+        if (!$validDevice) reply(400, 'text/plain', 'Parameter geraet (device ID) missing or invalid');
+        $file = "$dir/$device.ndjson";
+        $out = [];
+        if (is_file($file)) {
+            foreach (file($file, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [] as $line) {
+                if (str_contains($line, '"typ":"quittung"')) $out[] = $line;
+            }
+        }
+        reply(200, 'application/x-ndjson', implode("\n", $out));
+    }
+    if ((($method === 'GET' || $method === 'DELETE') && $route === 'v1/log' || $route === 'v1/ack') && !$admin && !is_human($secret)) {
         reply(403, 'text/plain', 'Human check required');
+    }
+    if ($method === 'POST' && $route === 'v1/ack') {
+        $contact = (int)($_GET['kontakt'] ?? 0);
+        if (!$validDevice || $contact < 1 || $contact > 9) reply(400, 'text/plain', 'Parameters geraet or kontakt invalid');
+        $file = "$dir/$device.ndjson";
+        if (!is_file($file)) reply(404, 'text/plain', 'Unknown device');
+        $line = json_encode(['geraet' => $device, 'typ' => 'quittung', 't' => (int)round(microtime(true) * 1000),
+            'kontakt' => $contact - 1, 'text' => "Contact $contact confirmed on the map: tries to reach the pilot and sends help if that fails"]);
+        file_put_contents($file, $line . "\n", FILE_APPEND | LOCK_EX);
+        reply(200, 'application/json', '{"ok":true}');
     }
     if ($method === 'GET' && $route === 'v1/log') {
         if (!$validDevice) reply(400, 'text/plain', 'Parameter geraet (device ID) missing or invalid');

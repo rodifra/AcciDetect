@@ -107,6 +107,19 @@ private fun api(ex: HttpExchange, path: String, query: Map<String, String>, stor
         }
         // The human check of the hosted PHP version is not needed for a local tracker.
         ex.requestMethod == "GET" && path == "/api/v1/challenge" -> send(ex, 200, "application/json", """{"required":false}""")
+        ex.requestMethod == "POST" && path == "/api/v1/ack" -> {
+            val device = query["geraet"]?.takeIf { pattern.matches(it) }
+            val contact = query["kontakt"]?.toIntOrNull()?.takeIf { it in 1..9 }
+            if (device == null || contact == null) return send(ex, 400, "text/plain", "Parameters geraet or kontakt invalid")
+            store.append(device, listOf("""{"geraet":"$device","typ":"quittung","t":${System.currentTimeMillis()},"kontakt":${contact - 1},""" +
+                """"text":"Contact $contact confirmed on the map: tries to reach the pilot and sends help if that fails"}"""))
+            send(ex, 200, "application/json", """{"ok":true}""")
+        }
+        ex.requestMethod == "GET" && path == "/api/v1/acks" -> {
+            val device = query["geraet"]?.takeIf { pattern.matches(it) }
+                ?: return send(ex, 400, "text/plain", "Parameter geraet (device ID) missing or invalid")
+            send(ex, 200, "application/x-ndjson", store.read(device, 0).lines().filter { "\"typ\":\"quittung\"" in it }.joinToString("\n"))
+        }
         ex.requestMethod == "GET" && path == "/api/v1/geraete" ->
             if (admin) send(ex, 200, "application/json", store.devicesJson())
             else send(ex, 401, "text/plain", "Admin token missing or wrong")

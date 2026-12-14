@@ -94,6 +94,24 @@ class TrackingUploader(
         }.onFailure { Log.w("AcciDetect", "Pending tracking data", it) }
     }
 
+    /** Contacts (0-based) who confirmed the alarm on the tracking map. Blocks; empty on any error. */
+    fun fetchAcks(): List<Int> {
+        if (!enabled) return emptyList()
+        return runCatching {
+            val url = URL(baseUrl.trimEnd('/') + "/api/v1/acks?geraet=" + URLEncoder.encode(device, "UTF-8"))
+            val conn = url.openConnection() as HttpURLConnection
+            try {
+                conn.connectTimeout = 8000
+                conn.readTimeout = 8000
+                if (conn.responseCode != 200) return emptyList()
+                val body = conn.inputStream.bufferedReader().readText()
+                Regex("\"kontakt\":(\\d+)").findAll(body).map { it.groupValues[1].toInt() }.distinct().toList()
+            } finally {
+                conn.disconnect()
+            }
+        }.getOrElse { emptyList() }
+    }
+
     /** true if a batch has arrived. */
     private fun flush(): Boolean {
         if (!enabled) return false
