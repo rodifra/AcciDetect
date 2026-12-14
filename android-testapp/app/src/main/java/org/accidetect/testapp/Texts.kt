@@ -61,9 +61,9 @@ object Texts {
             "fr" to "AcciDetect TEST : accident possible de {name}. {pos} Carte en direct – veuillez y confirmer que vous essayez de joindre {name} et, sinon, d'appeler les secours : {link}",
             "en" to "AcciDetect TEST: possible accident of {name}. {pos} Live map – please confirm there that you will try to reach {name} and call for help otherwise: {link}"),
         "sms_pos" to mapOf(
-            "de" to "Position: {lat}, {lon} (±{acc} m). what3words: {w3w}. Karte: {osm}.",
-            "fr" to "Position : {lat}, {lon} (±{acc} m). what3words : {w3w}. Carte : {osm}.",
-            "en" to "Position: {lat}, {lon} (±{acc} m). what3words: {w3w}. Map: {osm}."),
+            "de" to "Position: {lat}, {lon} (±{acc} m). what3words: {w3w}.",
+            "fr" to "Position : {lat}, {lon} (±{acc} m). what3words : {w3w}.",
+            "en" to "Position: {lat}, {lon} (±{acc} m). what3words: {w3w}."),
         "sms_pos_unknown" to mapOf("de" to "Position unbekannt.", "fr" to "Position inconnue.", "en" to "Position unknown."),
         "sms_thanks" to mapOf(
             "de" to "AcciDetect TEST: Danke, Ihre Bestätigung ist angekommen. Es werden keine weiteren Kontakte alarmiert. Bitte versuchen Sie jetzt, {name} zu erreichen. Gelingt das nicht, rufen Sie die Rettung (Schweiz: Rega 1414, Europa: 112) und nennen Sie die Position aus der Karte.",

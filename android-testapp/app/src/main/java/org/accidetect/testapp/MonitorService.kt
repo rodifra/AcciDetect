@@ -443,7 +443,7 @@ class MonitorService : Service() {
     // --- Alerting (test) ---------------------------------------------------------------------
 
     /**
-     * Alarm SMS in the contact's language: position as coordinates, what3words and OpenStreetMap,
+     * Alarm SMS in the contact's language: position as coordinates and what3words,
      * and the personal link to the live map where the contact confirms. The reasons are on the map.
      * Runs on [smsExecutor] because the what3words address may be fetched from the tracker.
      */
@@ -459,8 +459,7 @@ class MonitorService : Service() {
             val lon = String.format(Locale.ROOT, "%.5f", pos.lon)
             val words = uploader?.fetchW3w(pos.lat, pos.lon, lang)
             Texts.get(lang, "sms_pos", "lat" to lat, "lon" to lon, "acc" to pos.accuracyM.toInt(),
-                "w3w" to (words?.let { "///$it" } ?: "https://what3words.com/$lat,$lon"),
-                "osm" to "https://www.openstreetmap.org/?mlat=$lat&mlon=$lon#map=16/$lat/$lon")
+                "w3w" to (words?.let { "///$it" } ?: "https://what3words.com/$lat,$lon"))
         } else Texts.get(lang, "sms_pos_unknown")
         val name = pilotName(lang)
         val confirm = "${settings.mapUrl(lang)}&kontakt=${idx + 1}"

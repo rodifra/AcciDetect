@@ -84,7 +84,7 @@ Do the first tests at home, with tracking on and SMS off.
    - alarm to contact 1, then the next contacts.
    Tap "I'm OK" at any stage to give the all-clear. "Contact confirmed (test)" simulates a contact who has answered.
 3. Tap **"Simulation: walking"**. After a normal landing the simulated pilot walks away; there must be no check-back.
-4. Then switch "Really send alarm SMS" on, enter the number of a second phone as contact 1 and repeat the impact simulation. Check the SMS: it is in the contact's language and contains the coordinates, a what3words link (or the three words, if the tracker has a what3words API key), an OpenStreetMap link and the personal link to the live map.
+4. Then switch "Really send alarm SMS" on, enter the number of a second phone as contact 1 and repeat the impact simulation. Check the SMS: it is in the contact's language and contains the coordinates, a what3words link (or the three words, if the tracker has a what3words API key) and the personal link to the live map.
 5. On the second phone open the link in the alarm SMS. Above the map it says "You were alerted as contact 1"; tap **"I will try to reach the pilot and send help if that fails"**. The test phone checks for confirmations every 10 seconds while an alarm runs. It then shows "Contact 1 has confirmed", alerts no further contacts and sends the contact a short SMS with what to do next. The map shows "ALARM – contact 1 confirmed".
 
    The app deliberately does not read SMS replies: the permission to receive SMS makes Google Play Protect block apps installed from outside the Play Store.
