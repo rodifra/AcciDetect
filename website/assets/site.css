@@ -81,8 +81,8 @@ th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:center}
 th:first-child,td:first-child{text-align:left}
 th{font-weight:600;color:var(--soft);font-size:14px}
 td.on{font-weight:700;color:var(--red)}
-.dot{display:inline-block;width:12px;height:12px;border-radius:50%;border:2px solid var(--red);box-sizing:border-box;vertical-align:-1px}
-p .dot{margin-right:3px}.dot.on{background:var(--red)}.dot.half{background:linear-gradient(90deg,var(--red) 50%,transparent 50%)}
+.dot{display:inline-block;width:14px;height:14px;color:var(--red);vertical-align:-2px}
+p .dot{margin-right:3px}
 td.no{color:var(--soft);opacity:.5}
 tr.plan td:first-child{color:var(--soft)}
 tr.sep td{border-bottom:2px solid var(--ink)}

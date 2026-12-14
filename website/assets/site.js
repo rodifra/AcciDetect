@@ -63,7 +63,7 @@
     H2: [1, 2, 2, 2], E2: [0, 0, 2, 2], E3: [0, 0, 2, 2], E4: [0, 0, 2, 2], M2: [0, 0, 2, 2], H1: [2, 2, 2, 2],
   };
   const done = new Set(['P1', 'P2', 'C1', 'C2', 'E1', 'N1', 'M1', 'E5', 'F1']);
-  const sym = ['–', '<span class="dot half"></span>', '<span class="dot on"></span>'], cls = ['no', 'half', 'on'];
+  const sym = ['–', '<svg class="dot" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="5.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M7 1a6 6 0 0 0 0 12z" fill="currentColor"/></svg>', '<svg class="dot" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="6" fill="currentColor"/></svg>'], cls = ['no', 'half', 'on'];
   const rows = T.rows;
   document.getElementById('matrix').innerHTML =
     `<thead><tr><th>${T.head}</th>${T.tiers.map(([a]) => `<th>${a}</th>`).join('')}</tr></thead><tbody>` +

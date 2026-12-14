@@ -65,7 +65,7 @@ T = {
 
     "sens_h2": "Läuft mit dem Minimum, wird mit jedem Sensor besser",
     "sens_p": "Der Kern erkennt selbst, welche Sensoren Daten liefern, und meldet, welche Bausteine damit laufen. Fällt ein Sensor aus, sieht man das sofort in der App und im Tracking.",
-    "sens_legend": "<span class=\"dot on\" aria-hidden=\"true\"></span> voll &nbsp; <span class=\"dot half\" aria-hidden=\"true\"></span> eingeschränkt &nbsp; – nicht möglich. Unter dem Strich: geplant, noch nicht umgesetzt. Jede Stufe enthält die vorherige.",
+    "sens_legend": "<svg class=\"dot\" viewBox=\"0 0 14 14\" aria-hidden=\"true\"><circle cx=\"7\" cy=\"7\" r=\"6\" fill=\"currentColor\"/></svg> voll &nbsp; <svg class=\"dot\" viewBox=\"0 0 14 14\" aria-hidden=\"true\"><circle cx=\"7\" cy=\"7\" r=\"5.25\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\"/><path d=\"M7 1a6 6 0 0 0 0 12z\" fill=\"currentColor\"/></svg> eingeschränkt &nbsp; – nicht möglich. Unter dem Strich: geplant, noch nicht umgesetzt. Jede Stufe enthält die vorherige.",
 
 
     "test_h2": "So testen wir",

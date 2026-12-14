@@ -65,7 +65,7 @@ T = {
 
     "sens_h2": "Fonctionne avec le minimum, s'améliore avec chaque capteur",
     "sens_p": "Le noyau détecte lui-même quels capteurs fournissent des données et indique quels modules peuvent fonctionner avec. Si un capteur tombe en panne, on le voit immédiatement dans l'application et dans le suivi.",
-    "sens_legend": "<span class=\"dot on\" aria-hidden=\"true\"></span> complet &nbsp; <span class=\"dot half\" aria-hidden=\"true\"></span> limité &nbsp; – impossible. Sous le trait : prévu, pas encore réalisé. Chaque niveau inclut le précédent.",
+    "sens_legend": "<svg class=\"dot\" viewBox=\"0 0 14 14\" aria-hidden=\"true\"><circle cx=\"7\" cy=\"7\" r=\"6\" fill=\"currentColor\"/></svg> complet &nbsp; <svg class=\"dot\" viewBox=\"0 0 14 14\" aria-hidden=\"true\"><circle cx=\"7\" cy=\"7\" r=\"5.25\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\"/><path d=\"M7 1a6 6 0 0 0 0 12z\" fill=\"currentColor\"/></svg> limité &nbsp; – impossible. Sous le trait : prévu, pas encore réalisé. Chaque niveau inclut le précédent.",
 
 
     "test_h2": "Comment nous testons",
