@@ -17,7 +17,7 @@
 <header><div class="wrap">
   <b><svg width="26" height="18" viewBox="0 0 26 18" aria-hidden="true"><path d="M1 9 Q13 -4 25 9 Q13 3 1 9Z" fill="var(--red)"/><path d="M4 8 L12 17 M22 8 L14 17" stroke="currentColor" stroke-width="1.3" fill="none"/></svg>Acci<span>Detect</span></b>
   <nav class="scroll" aria-label="Contents">
-    <a href="#warum">Why</a><a href="#ablauf">How it works</a><a href="#sensoren">Sensors</a><a href="#grenzen">Limits</a><a href="#testen">Testing</a><a href="#mitmachen">Get involved</a><a href="#hinweise">Disclaimer</a><a href="#datenschutz">Privacy</a>
+    <a href="#warum">Why</a><a href="#ablauf">How it works</a><a href="#sensoren">Sensors</a><a href="#testen">Testing</a><a href="#mitmachen">Get involved</a><a href="#hinweise">Disclaimer</a><a href="#datenschutz">Privacy</a>
   </nav>
   <nav class="lang" aria-label="Language"><a href="/" hreflang="de" lang="de" title="Deutsch">DE</a><a href="/en/" hreflang="en" lang="en" title="English" aria-current="page">EN</a><a href="/fr/" hreflang="fr" lang="fr" title="Français">FR</a></nav>
 </div></header>
@@ -141,30 +141,7 @@
   </div>
 </section>
 
-<section class="band tint" id="grenzen">
-  <div class="wrap">
-    <h2>What the system cannot do</h2>
-    <div class="split" style="align-items:start">
-      <div>
-        <h3>Hanging in a tree cannot be measured directly</h3>
-        <p>Height above ground is GNSS altitude minus terrain. Both are imprecise, and a map only roughly knows where trees stand and how tall they are. The ranges overlap: whether someone is hanging 18 m above ground or lying on the ground cannot be told reliably this way. A tree landing without impact is therefore noticed mainly because nobody walks away afterwards.</p>
-      </div>
-      <div class="errs" role="img" aria-label="Error ranges of the measured height above ground: on the ground roughly minus 20 to plus 20 metres, in a tree at 18 metres roughly minus 2 to plus 38 metres. The ranges overlap heavily.">
-        <div class="err"><b>Pilot on the ground</b><div class="rail" id="e1"></div></div>
-        <div class="err"><b>Pilot in a tree, 18 m</b><div class="rail" id="e2"></div></div>
-        <div class="scale"><span></span><div><span>−20 m</span><span>0</span><span>+20 m</span><span>+40 m</span></div></div>
-        <p class="soft" style="font-size:14px;margin:12px 0 0">Measured height above ground, roughly estimated from GNSS altitude (about ±15 m) and terrain model (about ±5 m). Line = true value.</p>
-      </div>
-    </div>
-    <div class="limits">
-      <div><h3>No certainty without movement afterwards</h3><p>With the minimum sensors it takes 5 min after a quiet end of flight until the check-in. A barometer can detect a touchdown without a flare and shortens the wait.</p></div>
-      <div><h3>Collisions only with traffic data</h3><p>Without FLARM, FANET, OGN or ADS-L the phone does not know that another aircraft was nearby.</p></div>
-      <div><h3>iPhones need a way out</h3><p>iOS apps can neither send SMS without a tap nor place calls automatically. There the app needs a backend or FANET.</p></div>
-    </div>
-  </div>
-</section>
-
-<section class="band" id="testen">
+<section class="band tint" id="testen">
   <div class="wrap">
     <h2>How we test</h2>
     <p>Before any of this can help in a real emergency, it needs many real flights. The project has three tools for that.</p>

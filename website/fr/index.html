@@ -17,7 +17,7 @@
 <header><div class="wrap">
   <b><svg width="26" height="18" viewBox="0 0 26 18" aria-hidden="true"><path d="M1 9 Q13 -4 25 9 Q13 3 1 9Z" fill="var(--red)"/><path d="M4 8 L12 17 M22 8 L14 17" stroke="currentColor" stroke-width="1.3" fill="none"/></svg>Acci<span>Detect</span></b>
   <nav class="scroll" aria-label="Sommaire">
-    <a href="#warum">Pourquoi</a><a href="#ablauf">Fonctionnement</a><a href="#sensoren">Capteurs</a><a href="#grenzen">Limites</a><a href="#testen">Tests</a><a href="#mitmachen">Participer</a><a href="#hinweise">Avertissement</a><a href="#datenschutz">Confidentialité</a>
+    <a href="#warum">Pourquoi</a><a href="#ablauf">Fonctionnement</a><a href="#sensoren">Capteurs</a><a href="#testen">Tests</a><a href="#mitmachen">Participer</a><a href="#hinweise">Avertissement</a><a href="#datenschutz">Confidentialité</a>
   </nav>
   <nav class="lang" aria-label="Langue"><a href="/" hreflang="de" lang="de" title="Deutsch">DE</a><a href="/en/" hreflang="en" lang="en" title="English">EN</a><a href="/fr/" hreflang="fr" lang="fr" title="Français" aria-current="page">FR</a></nav>
 </div></header>
@@ -141,30 +141,7 @@
   </div>
 </section>
 
-<section class="band tint" id="grenzen">
-  <div class="wrap">
-    <h2>Ce que le système ne sait pas faire</h2>
-    <div class="split" style="align-items:start">
-      <div>
-        <h3>Être suspendu dans un arbre ne se mesure pas directement</h3>
-        <p>La hauteur sol, c'est l'altitude GNSS moins le terrain. Les deux sont imprécis, et une carte ne sait qu'approximativement où se trouvent les arbres et quelle est leur hauteur. Les plages se chevauchent : on ne peut pas dire de façon fiable si quelqu'un est suspendu à 18 m du sol ou couché par terre. Un atterrissage dans un arbre sans impact se remarque donc surtout parce que personne ne s'éloigne ensuite.</p>
-      </div>
-      <div class="errs" role="img" aria-label="Plages d'erreur de la hauteur sol mesurée : au sol environ moins 20 à plus 20 mètres, dans un arbre à 18 mètres environ moins 2 à plus 38 mètres. Les plages se chevauchent fortement.">
-        <div class="err"><b>Pilote au sol</b><div class="rail" id="e1"></div></div>
-        <div class="err"><b>Pilote dans un arbre, 18 m</b><div class="rail" id="e2"></div></div>
-        <div class="scale"><span></span><div><span>−20 m</span><span>0</span><span>+20 m</span><span>+40 m</span></div></div>
-        <p class="soft" style="font-size:14px;margin:12px 0 0">Hauteur sol mesurée, estimée grossièrement à partir de l'altitude GNSS (env. ±15 m) et du modèle de terrain (env. ±5 m). Trait = valeur réelle.</p>
-      </div>
-    </div>
-    <div class="limits">
-      <div><h3>Sans mouvement ensuite, pas de certitude</h3><p>Avec les capteurs minimaux, il faut 5 min après une fin de vol calme avant la demande de confirmation. Un baromètre peut reconnaître un atterrissage sans arrondi et raccourcit l'attente.</p></div>
-      <div><h3>Collisions seulement avec des données de trafic</h3><p>Sans FLARM, FANET, OGN ou ADS-L, le téléphone ne sait pas qu'un autre aéronef se trouvait à proximité.</p></div>
-      <div><h3>L'iPhone a besoin d'un canal vers l'extérieur</h3><p>Les applications iOS ne peuvent ni envoyer de SMS sans appui ni appeler automatiquement. Il faut alors un serveur de l'application ou FANET.</p></div>
-    </div>
-  </div>
-</section>
-
-<section class="band" id="testen">
+<section class="band tint" id="testen">
   <div class="wrap">
     <h2>Comment nous testons</h2>
     <p>Avant que quoi que ce soit puisse aider dans une vraie urgence, il faut beaucoup de vrais vols. Le projet dispose pour cela de trois outils.</p>

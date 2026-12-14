@@ -74,15 +74,6 @@
     }).join('') + '</tbody>';
   labelCells();
 
-  // Fehlerbereiche Höhe über Grund, Skala −20 … +40 m
-  const pos = (m) => ((m + 20) / 60 * 100).toFixed(1) + '%';
-  const range = (id, from, to, truth, col) => {
-    document.getElementById(id).innerHTML =
-      `<div class="rng" style="left:${pos(from)};width:calc(${pos(to)} - ${pos(from)});background:${col}"></div><div class="pt" style="left:${pos(truth)}"></div>`;
-  };
-  range('e1', -20, 20, 0, 'var(--ok)');
-  range('e2', -2, 38, 18, 'var(--red)');
-
   // Befehle kopieren
   const [copy, copied, failed] = T.copy;
   document.getElementById('copy').addEventListener('click', async (e) => {
