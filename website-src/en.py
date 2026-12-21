@@ -20,7 +20,7 @@ T = {
     "lang_label": "Language",
 
     "h1": "Using the sensors you already carry for more safety",
-    "lead": "AcciDetect is an open core that flight apps on Android and iPhone can build in. It reads GNSS, the motion sensor and, if available, the barometer. After a suspicious end of flight it asks the pilot and raises the alarm if nobody answers. Anyone who walks or runs away is fine.",
+    "lead": "AcciDetect is an open core that flight apps can build in, today on Android, later also on the iPhone. It uses GNSS, the motion sensor and, if available, the barometer. After a suspicious end of flight it asks the pilot and raises the alarm if nobody answers. Anyone who walks or runs away is fine.",
     "status_note": "Status December 2026: draft and test phase. The thresholds are first assumptions, not yet checked against real flights. Not for real emergencies.",
     "scene_label": "Drawn alpine landscape. A paraglider takes off from a ridge on the left, the track leads down to a meadow. There an impact of 8 g, followed by a check-in prompt, a siren and alarms to two contacts.",
     "scene_caption": "Fictional test flight; times from the start of recording.",
@@ -46,7 +46,7 @@ T = {
 00:04:06  <span class="r">SIREN</span> at full volume
 00:04:26  <span class="r">ALARM to contact 1</span>, position ±5 m
 00:07:26  ALARM to contact 2""",
-    "log_caption": "Output of the replay demo, sensor messages omitted. The core itself logs in German; translated here.",
+    "log_caption": "Output of the replay demo, sensor messages omitted. Wording slightly simplified.",
     "phone_label": "Phone showing the test app's check-in: alarm in 42 seconds, buttons I'm OK and Help",
     "phone_warn": "Test app – not a substitute for emergency alerting",
     "phone_state": "AFTER_FLIGHT · CHECK-IN",
@@ -80,12 +80,12 @@ T = {
     "tool2_h": "Test tracking",
     "tool2_p": "Small server with a web view: map, track, current alarm stage, sensors and every status change with its reason. The app buffers data through coverage gaps and sends it later.",
     "tool3_h": "Replay",
-    "tool3_p": "Replays recorded flights with different parameters. Same data, same result, because the core only uses the timestamps of the measurements.",
+    "tool3_p": "Replays recorded flights (IGC files of the test app) with different parameters. Same data, same result, because the core only uses the timestamps of the measurements.",
 
     "join_h2": "Get involved",
     "join_p": "AcciDetect is a community project for all interested app developers. The core is licensed under the Mozilla Public License 2.0: building it in is free, changes to the core flow back.",
-    "join_pilots": "<b>Pilots:</b> record flights with the test app and share the raw data. Normal flights are already valuable, because they show how often false alarms occur. Recordings from safety training over water are especially wanted: spirals, collapses, stalls and reserve throws under supervision. Please do not provoke accidents such as tree landings for this.",
-    "join_apps": "<b>App teams and competitions:</b> build in the core and tell us what is missing. The interface is deliberately small: measurements in, events out. Contact: <a href=\"mailto:accidetect@zagboom.ch\">accidetect@zagboom.ch</a>",
+    "join_pilots": "<b>Pilots:</b> record flights with the test app and share the IGC file. It also contains the acceleration data. Normal flights are already valuable, because they show how often false alarms occur. Recordings from safety training over water are especially wanted: spirals, collapses, stalls and reserve throws under supervision. Please do not provoke accidents such as tree landings for this.",
+    "join_apps": "<b>App teams and competitions:</b> build in AcciDetect and tell us what is missing. For Android there are three ready-made stages, each integrated with one line: detect, ask, alert. So far they have only been tested automatically and are not published yet. For the iPhone these stages do not exist yet. Contact: <a href=\"mailto:accidetect@zagboom.ch\">accidetect@zagboom.ch</a>",
 
     "disc_h2": "Notes and disclaimer",
     "disc_p": "AcciDetect is a <b>non-commercial community project</b> in its development and test phase. It is not for profit, sells nothing and collects no data.",
@@ -100,7 +100,7 @@ T = {
     "disc5_h": "Test app",
     "disc5_p": "A tool for collecting data, not for real emergencies. Every alarm is really sent as SMS to the contacts entered, also in a simulation. The SMS are marked TEST and may incur costs. The siren is very loud.",
     "disc6_h": "Data and privacy",
-    "disc6_p": "The core computes only on the phone. The test app only sends data to a tracking server that you enter yourself. Shared flight data is used only for development, anonymised before publication, and accident data is handled with respect for those affected.",
+    "disc6_p": "The core computes only on the phone. The test app always sends position and events to the test tracking of this project during monitoring, unless you enter a server of your own. Alarm SMS go to the contacts entered. Shared flight data is used only for development, anonymised before publication, and accident data is handled with respect for those affected.",
     "disc7_h": "Contributions welcome",
     "disc7_p": "Bug reports, flight data, experience from rescue missions, notes on thresholds and code are explicitly welcome:",
 
@@ -108,11 +108,11 @@ T = {
     "priv1_h": "Responsible",
     "country": "Switzerland",
     "priv2_h": "What this website collects",
-    "priv2_p": "Nothing. There are no cookies, no tracking, no analytics and no third-party content. Fonts and graphics are served from the same server.",
+    "priv2_p": "Nothing, except for the test tracking (see below). There are no cookies, no tracking, no analytics and no third-party content. Fonts and graphics are served from the same server.",
     "priv3_h": "Server logs",
     "priv3_p": "The hosting provider (Metanet AG, Switzerland) stores technically necessary data such as IP address, time and requested page in log files to ensure operation and security. They are not analysed and are deleted after the provider's retention period.",
     "priv6_h": "Test tracking",
-    "priv6_p": "If you use the Android test app with tracking switched on, it sends your location, flight status and events to this server. The data is stored at Metanet in Switzerland, can only be viewed through the link with the random device ID created by the app, and is used solely to test the detection. Before the map is shown, the browser confirms with a small computing task that a person is accessing it; the server then sets a technically necessary cookie (acci_human, valid for 12 hours, no personal data). No third party is involved in this check. It is deleted once a device has sent nothing for 30 days, or earlier on request. The tracking map loads the Leaflet map library from unpkg.com and map tiles from OpenStreetMap; your IP address is transmitted to these services.",
+    "priv6_p": "Anyone who starts monitoring or a simulation in the Android test app without entering a server of their own sends their location, flight status and events to this server. The data is stored at Metanet in Switzerland, can only be viewed through the link with the random device ID created by the app, and is used solely to test the detection. Before the map is shown, the browser confirms with a small computing task that a person is accessing it; the server then sets a technically necessary cookie (acci_human, valid for 12 hours, no personal data). No third party is involved in this check. It is deleted once a device has sent nothing for 30 days, or earlier on request. The tracking map loads the Leaflet map library from unpkg.com and map tiles from OpenStreetMap; your IP address is transmitted to these services.",
     "priv4_h": "Email",
     "priv4_p": "If you write an email, your details are used only to reply and for collaboration in the project, and are not passed on.",
     "priv5_h": "Your rights",

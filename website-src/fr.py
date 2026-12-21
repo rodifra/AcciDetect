@@ -20,7 +20,7 @@ T = {
     "lang_label": "Langue",
 
     "h1": "Utiliser les capteurs existants pour plus de sécurité",
-    "lead": "AcciDetect est un noyau ouvert que les applications de vol sur Android et iPhone peuvent intégrer. Il lit le GNSS, le capteur de mouvement et, s'il existe, le baromètre. Après une fin de vol suspecte, il interroge le pilote et donne l'alerte si personne ne répond. Qui s'en va en marchant ou en courant va bien.",
+    "lead": "AcciDetect est un noyau ouvert que les applications de vol peuvent intégrer, aujourd'hui sur Android, plus tard aussi sur iPhone. Il utilise le GNSS, le capteur de mouvement et, s'il existe, le baromètre. Après une fin de vol suspecte, il interroge le pilote et donne l'alerte si personne ne répond. Qui s'en va en marchant ou en courant va bien.",
     "status_note": "État décembre 2026 : ébauche et phase de test. Les seuils sont des premières hypothèses, pas encore vérifiées sur de vrais vols. Pas pour les situations d'urgence réelles.",
     "scene_label": "Paysage alpin dessiné. Un parapente décolle d'une crête à gauche, la trace descend jusqu'à un pré. Là, un impact de 8 g, suivi d'une demande de confirmation, d'une sirène et d'alertes à deux contacts.",
     "scene_caption": "Vol d'essai fictif ; temps depuis le début de l'enregistrement.",
@@ -46,7 +46,7 @@ T = {
 00:04:06  <span class="r">SIRÈNE</span> à plein volume
 00:04:26  <span class="r">ALERTE au contact 1</span>, position ±5 m
 00:07:26  ALERTE au contact 2""",
-    "log_caption": "Sortie de la démo de rejeu, sans les messages des capteurs. Le noyau journalise en allemand ; traduit ici.",
+    "log_caption": "Sortie de la démo de rejeu, sans les messages des capteurs. Le noyau journalise en anglais ; traduit ici.",
     "phone_label": "Téléphone affichant la demande de confirmation de l'application de test : alerte dans 42 secondes, boutons Tout va bien et À l'aide",
     "phone_warn": "Application de test – ne remplace pas une alerte d'urgence",
     "phone_state": "APRÈS_LE_VOL · CONFIRMATION",
@@ -80,12 +80,12 @@ T = {
     "tool2_h": "Suivi de test",
     "tool2_p": "Petit serveur avec vue web : carte, trace, niveau d'alerte actuel, capteurs et chaque changement d'état avec sa raison. L'application met les données en mémoire pendant les zones sans réseau et les envoie plus tard.",
     "tool3_h": "Rejeu",
-    "tool3_p": "Rejoue des vols enregistrés avec d'autres paramètres. Mêmes données, même résultat, car le noyau n'utilise que l'horodatage des mesures.",
+    "tool3_p": "Rejoue des vols enregistrés (fichiers IGC de l'application de test) avec d'autres paramètres. Mêmes données, même résultat, car le noyau n'utilise que l'horodatage des mesures.",
 
     "join_h2": "Participer",
     "join_p": "AcciDetect est un projet communautaire ouvert à tous les développeurs et développeuses d'applications intéressés. Le noyau est publié sous Mozilla Public License 2.0 : l'intégrer est libre, les modifications du noyau sont partagées.",
-    "join_pilots": "<b>Pilotes :</b> enregistrez vos vols avec l'application de test et partagez les données brutes. Les vols normaux sont déjà précieux, car ils montrent la fréquence des fausses alertes. Les enregistrements de stages de sécurité au-dessus de l'eau sont particulièrement recherchés : spirales, fermetures, décrochages et lancers de secours sous supervision. Ne provoquez pas d'accidents, comme des atterrissages dans les arbres, pour cela.",
-    "join_apps": "<b>Équipes d'applications et compétitions :</b> intégrez le noyau et dites-nous ce qui manque. L'interface est volontairement réduite : des mesures en entrée, des événements en sortie. Contact : <a href=\"mailto:accidetect@zagboom.ch\">accidetect@zagboom.ch</a>",
+    "join_pilots": "<b>Pilotes :</b> enregistrez vos vols avec l'application de test et partagez le fichier IGC. Il contient aussi les données d'accélération. Les vols normaux sont déjà précieux, car ils montrent la fréquence des fausses alertes. Les enregistrements de stages de sécurité au-dessus de l'eau sont particulièrement recherchés : spirales, fermetures, décrochages et lancers de secours sous supervision. Ne provoquez pas d'accidents, comme des atterrissages dans les arbres, pour cela.",
+    "join_apps": "<b>Équipes d'applications et compétitions :</b> intégrez AcciDetect et dites-nous ce qui manque. Pour Android, il existe trois niveaux prêts à l'emploi, chacun intégré en une ligne : détecter, interroger, alerter. Ils n'ont été testés qu'automatiquement et ne sont pas encore publiés. Pour l'iPhone, ces niveaux n'existent pas encore. Contact : <a href=\"mailto:accidetect@zagboom.ch\">accidetect@zagboom.ch</a>",
 
     "disc_h2": "Avertissement et exclusion de responsabilité",
     "disc_p": "AcciDetect est un <b>projet communautaire non commercial</b> en phase de développement et de test. Il ne poursuit aucun but lucratif, ne vend rien et ne collecte aucune donnée.",
@@ -100,7 +100,7 @@ T = {
     "disc5_h": "Application de test",
     "disc5_p": "Un outil de collecte de données, pas pour les situations d'urgence réelles. Chaque alerte est réellement envoyée par SMS aux contacts saisis, même en simulation. Les SMS portent la mention TEST et peuvent occasionner des frais. La sirène est très forte.",
     "disc6_h": "Données et vie privée",
-    "disc6_p": "Le noyau calcule uniquement sur le téléphone. L'application de test n'envoie des données qu'à un serveur de suivi que l'on saisit soi-même. Les données de vol partagées ne servent qu'au développement, sont anonymisées avant toute publication, et les données d'accidents sont traitées avec respect envers les personnes concernées.",
+    "disc6_p": "Le noyau calcule uniquement sur le téléphone. L'application de test envoie toujours, pendant la surveillance, la position et les événements au suivi de test de ce projet, sauf si l'on saisit son propre serveur. Les SMS d'alerte partent aux contacts saisis. Les données de vol partagées ne servent qu'au développement, sont anonymisées avant toute publication, et les données d'accidents sont traitées avec respect envers les personnes concernées.",
     "disc7_h": "Contributions bienvenues",
     "disc7_p": "Rapports d'erreurs, données de vol, expériences de sauvetage, remarques sur les seuils et code sont expressément bienvenus :",
 
@@ -108,11 +108,11 @@ T = {
     "priv1_h": "Responsable",
     "country": "Suisse",
     "priv2_h": "Ce que ce site collecte",
-    "priv2_p": "Rien. Pas de cookies, pas de suivi, pas d'outils d'analyse et aucun contenu de tiers. Polices et graphiques sont servis depuis le même serveur.",
+    "priv2_p": "Rien, sauf pour le suivi de test (voir ci-dessous). Pas de cookies, pas de suivi, pas d'outils d'analyse et aucun contenu de tiers. Polices et graphiques sont servis depuis le même serveur.",
     "priv3_h": "Journaux du serveur",
     "priv3_p": "L'hébergeur (Metanet AG, Suisse) enregistre lors de chaque accès des données techniquement nécessaires comme l'adresse IP, l'heure et la page consultée dans des fichiers journaux, afin d'assurer le fonctionnement et la sécurité. Elles ne sont pas analysées et sont supprimées après la durée de conservation de l'hébergeur.",
     "priv6_h": "Suivi de test",
-    "priv6_p": "Si vous utilisez l'application de test Android avec le suivi activé, elle envoie votre position, l'état du vol et les événements à ce serveur. Les données sont stockées chez Metanet en Suisse, ne sont consultables que par le lien contenant l'identifiant aléatoire de l'appareil créé par l'application, et servent uniquement à tester la détection. Avant l'affichage de la carte, le navigateur confirme par un petit calcul qu'une personne y accède ; le serveur pose ensuite un cookie techniquement nécessaire (acci_human, valable 12 heures, sans données personnelles). Aucun tiers n'intervient dans cette vérification. Elles sont supprimées dès qu'un appareil n'a plus rien envoyé pendant 30 jours, ou plus tôt sur demande. La carte du suivi charge la bibliothèque Leaflet depuis unpkg.com et les tuiles de carte d'OpenStreetMap ; votre adresse IP est alors transmise à ces services.",
+    "priv6_p": "Toute personne qui lance la surveillance ou une simulation dans l'application de test Android sans saisir son propre serveur envoie sa position, l'état du vol et les événements à ce serveur. Les données sont stockées chez Metanet en Suisse, ne sont consultables que par le lien contenant l'identifiant aléatoire de l'appareil créé par l'application, et servent uniquement à tester la détection. Avant l'affichage de la carte, le navigateur confirme par un petit calcul qu'une personne y accède ; le serveur pose ensuite un cookie techniquement nécessaire (acci_human, valable 12 heures, sans données personnelles). Aucun tiers n'intervient dans cette vérification. Elles sont supprimées dès qu'un appareil n'a plus rien envoyé pendant 30 jours, ou plus tôt sur demande. La carte du suivi charge la bibliothèque Leaflet depuis unpkg.com et les tuiles de carte d'OpenStreetMap ; votre adresse IP est alors transmise à ces services.",
     "priv4_h": "E-mail",
     "priv4_p": "Si vous écrivez un e-mail, vos données ne sont utilisées que pour répondre et pour la collaboration au projet, et ne sont pas transmises.",
     "priv5_h": "Vos droits",

@@ -27,7 +27,7 @@
   <div class="band text"><div class="wrap">
     <div>
       <h1>Utiliser les capteurs existants pour plus de sécurité</h1>
-      <p class="lead">AcciDetect est un noyau ouvert que les applications de vol sur Android et iPhone peuvent intégrer. Il lit le GNSS, le capteur de mouvement et, s'il existe, le baromètre. Après une fin de vol suspecte, il interroge le pilote et donne l'alerte si personne ne répond. Qui s'en va en marchant ou en courant va bien.</p>
+      <p class="lead">AcciDetect est un noyau ouvert que les applications de vol peuvent intégrer, aujourd'hui sur Android, plus tard aussi sur iPhone. Il utilise le GNSS, le capteur de mouvement et, s'il existe, le baromètre. Après une fin de vol suspecte, il interroge le pilote et donne l'alerte si personne ne répond. Qui s'en va en marchant ou en courant va bien.</p>
     </div>
     <p class="note">État décembre 2026 : ébauche et phase de test. Les seuils sont des premières hypothèses, pas encore vérifiées sur de vrais vols. Pas pour les situations d'urgence réelles.</p>
   </div></div>
@@ -95,7 +95,7 @@
 00:04:06  <span class="r">SIRÈNE</span> à plein volume
 00:04:26  <span class="r">ALERTE au contact 1</span>, position ±5 m
 00:07:26  ALERTE au contact 2</pre>
-      <p class="soft" style="margin-top:10px;font-size:14px">Sortie de la démo de rejeu, sans les messages des capteurs. Le noyau journalise en allemand ; traduit ici.</p>
+      <p class="soft" style="margin-top:10px;font-size:14px">Sortie de la démo de rejeu, sans les messages des capteurs. Le noyau journalise en anglais ; traduit ici.</p>
     </div>
     <div class="phone" role="img" aria-label="Téléphone affichant la demande de confirmation de l'application de test : alerte dans 42 secondes, boutons Tout va bien et À l'aide">
       <div class="screen">
@@ -157,7 +157,7 @@
         <h3>Suivi de test</h3><p>Petit serveur avec vue web : carte, trace, niveau d'alerte actuel, capteurs et chaque changement d'état avec sa raison. L'application met les données en mémoire pendant les zones sans réseau et les envoie plus tard.</p></div>
       <div class="tool">
         <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="19" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M24 11v13l9 6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><path d="M5 18l2 7 6-4" fill="none" stroke="var(--red)" stroke-width="2.5" stroke-linejoin="round"/></svg>
-        <h3>Rejeu</h3><p>Rejoue des vols enregistrés avec d'autres paramètres. Mêmes données, même résultat, car le noyau n'utilise que l'horodatage des mesures.</p></div>
+        <h3>Rejeu</h3><p>Rejoue des vols enregistrés (fichiers IGC de l'application de test) avec d'autres paramètres. Mêmes données, même résultat, car le noyau n'utilise que l'horodatage des mesures.</p></div>
     </div>
   </div>
 </section>
@@ -192,8 +192,8 @@
       <p>AcciDetect est un projet communautaire ouvert à tous les développeurs et développeuses d'applications intéressés. Le noyau est publié sous Mozilla Public License 2.0 : l'intégrer est libre, les modifications du noyau sont partagées.</p>
     </div>
     <div>
-      <p><b>Pilotes :</b> enregistrez vos vols avec l'application de test et partagez les données brutes. Les vols normaux sont déjà précieux, car ils montrent la fréquence des fausses alertes. Les enregistrements de stages de sécurité au-dessus de l'eau sont particulièrement recherchés : spirales, fermetures, décrochages et lancers de secours sous supervision. Ne provoquez pas d'accidents, comme des atterrissages dans les arbres, pour cela.</p>
-      <p><b>Équipes d'applications et compétitions :</b> intégrez le noyau et dites-nous ce qui manque. L'interface est volontairement réduite : des mesures en entrée, des événements en sortie. Contact : <a href="mailto:accidetect@zagboom.ch">accidetect@zagboom.ch</a></p>
+      <p><b>Pilotes :</b> enregistrez vos vols avec l'application de test et partagez le fichier IGC. Il contient aussi les données d'accélération. Les vols normaux sont déjà précieux, car ils montrent la fréquence des fausses alertes. Les enregistrements de stages de sécurité au-dessus de l'eau sont particulièrement recherchés : spirales, fermetures, décrochages et lancers de secours sous supervision. Ne provoquez pas d'accidents, comme des atterrissages dans les arbres, pour cela.</p>
+      <p><b>Équipes d'applications et compétitions :</b> intégrez AcciDetect et dites-nous ce qui manque. Pour Android, il existe trois niveaux prêts à l'emploi, chacun intégré en une ligne : détecter, interroger, alerter. Ils n'ont été testés qu'automatiquement et ne sont pas encore publiés. Pour l'iPhone, ces niveaux n'existent pas encore. Contact : <a href="mailto:accidetect@zagboom.ch">accidetect@zagboom.ch</a></p>
     </div>
   </div>
 </section>
@@ -208,7 +208,7 @@
       <div><h3>Aucune garantie contre les fausses alertes</h3><p>AcciDetect peut donner l'alerte alors que rien ne s'est passé, et l'accepte délibérément. Qui enregistre des contacts les prévient que des alertes de test sont possibles et convient avec eux de la manière de réagir.</p></div>
       <div><h3>Ne remplace pas l'appel d'urgence</h3><p>Si vous le pouvez, donnez l'alerte vous-même : <b>112</b>, en Suisse Rega <b>1414</b>. AcciDetect ne remplace ni le parachute de secours, ni une balise de détresse, ni le suivi en direct, ni la radio, ni un compagnon de vol. Ce n'est pas un produit certifié d'urgence, de protection ou médical. Ne prenez pas plus de risques à cause d'AcciDetect.</p></div>
       <div><h3>Application de test</h3><p>Un outil de collecte de données, pas pour les situations d'urgence réelles. Chaque alerte est réellement envoyée par SMS aux contacts saisis, même en simulation. Les SMS portent la mention TEST et peuvent occasionner des frais. La sirène est très forte.</p></div>
-      <div><h3>Données et vie privée</h3><p>Le noyau calcule uniquement sur le téléphone. L'application de test n'envoie des données qu'à un serveur de suivi que l'on saisit soi-même. Les données de vol partagées ne servent qu'au développement, sont anonymisées avant toute publication, et les données d'accidents sont traitées avec respect envers les personnes concernées.</p></div>
+      <div><h3>Données et vie privée</h3><p>Le noyau calcule uniquement sur le téléphone. L'application de test envoie toujours, pendant la surveillance, la position et les événements au suivi de test de ce projet, sauf si l'on saisit son propre serveur. Les SMS d'alerte partent aux contacts saisis. Les données de vol partagées ne servent qu'au développement, sont anonymisées avant toute publication, et les données d'accidents sont traitées avec respect envers les personnes concernées.</p></div>
       <div><h3>Contributions bienvenues</h3><p>Rapports d'erreurs, données de vol, expériences de sauvetage, remarques sur les seuils et code sont expressément bienvenus : <a href="mailto:accidetect@zagboom.ch">accidetect@zagboom.ch</a>.</p></div>
     </div>
   </div>
@@ -219,9 +219,9 @@
     <h2>Protection des données</h2>
     <div class="disc">
       <div><h3>Responsable</h3><p>Roman di Francesco, Suisse<br><a href="mailto:accidetect@zagboom.ch">accidetect@zagboom.ch</a></p></div>
-      <div><h3>Ce que ce site collecte</h3><p>Rien. Pas de cookies, pas de suivi, pas d'outils d'analyse et aucun contenu de tiers. Polices et graphiques sont servis depuis le même serveur.</p></div>
+      <div><h3>Ce que ce site collecte</h3><p>Rien, sauf pour le suivi de test (voir ci-dessous). Pas de cookies, pas de suivi, pas d'outils d'analyse et aucun contenu de tiers. Polices et graphiques sont servis depuis le même serveur.</p></div>
       <div><h3>Journaux du serveur</h3><p>L'hébergeur (Metanet AG, Suisse) enregistre lors de chaque accès des données techniquement nécessaires comme l'adresse IP, l'heure et la page consultée dans des fichiers journaux, afin d'assurer le fonctionnement et la sécurité. Elles ne sont pas analysées et sont supprimées après la durée de conservation de l'hébergeur.</p></div>
-      <div><h3>Suivi de test</h3><p>Si vous utilisez l'application de test Android avec le suivi activé, elle envoie votre position, l'état du vol et les événements à ce serveur. Les données sont stockées chez Metanet en Suisse, ne sont consultables que par le lien contenant l'identifiant aléatoire de l'appareil créé par l'application, et servent uniquement à tester la détection. Avant l'affichage de la carte, le navigateur confirme par un petit calcul qu'une personne y accède ; le serveur pose ensuite un cookie techniquement nécessaire (acci_human, valable 12 heures, sans données personnelles). Aucun tiers n'intervient dans cette vérification. Elles sont supprimées dès qu'un appareil n'a plus rien envoyé pendant 30 jours, ou plus tôt sur demande. La carte du suivi charge la bibliothèque Leaflet depuis unpkg.com et les tuiles de carte d'OpenStreetMap ; votre adresse IP est alors transmise à ces services.</p></div>
+      <div><h3>Suivi de test</h3><p>Toute personne qui lance la surveillance ou une simulation dans l'application de test Android sans saisir son propre serveur envoie sa position, l'état du vol et les événements à ce serveur. Les données sont stockées chez Metanet en Suisse, ne sont consultables que par le lien contenant l'identifiant aléatoire de l'appareil créé par l'application, et servent uniquement à tester la détection. Avant l'affichage de la carte, le navigateur confirme par un petit calcul qu'une personne y accède ; le serveur pose ensuite un cookie techniquement nécessaire (acci_human, valable 12 heures, sans données personnelles). Aucun tiers n'intervient dans cette vérification. Elles sont supprimées dès qu'un appareil n'a plus rien envoyé pendant 30 jours, ou plus tôt sur demande. La carte du suivi charge la bibliothèque Leaflet depuis unpkg.com et les tuiles de carte d'OpenStreetMap ; votre adresse IP est alors transmise à ces services.</p></div>
       <div><h3>E-mail</h3><p>Si vous écrivez un e-mail, vos données ne sont utilisées que pour répondre et pour la collaboration au projet, et ne sont pas transmises.</p></div>
       <div><h3>Vos droits</h3><p>Selon la loi fédérale sur la protection des données (LPD), vous pouvez demander l'accès à vos données, leur rectification et leur effacement. Un e-mail à l'adresse ci-dessus suffit.</p></div>
     </div>

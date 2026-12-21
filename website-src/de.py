@@ -20,7 +20,7 @@ T = {
     "lang_label": "Sprache",
 
     "h1": "Die vorhandenen Sensoren für mehr Sicherheit nutzen",
-    "lead": "AcciDetect ist ein offener Kern, den Flug-Apps auf Android und iPhone einbauen können. Er liest GNSS, Bewegungssensor und, wenn vorhanden, Barometer. Nach einem auffälligen Flugende fragt er nach und alarmiert, wenn niemand antwortet. Wer weggeht oder wegrennt, ist ok.",
+    "lead": "AcciDetect ist ein offener Kern, den Flug-Apps einbauen können, heute auf Android, später auch auf dem iPhone. Er nutzt GNSS, Bewegungssensor und, wenn vorhanden, Barometer. Nach einem auffälligen Flugende fragt er nach und alarmiert, wenn niemand antwortet. Wer weggeht oder wegrennt, ist ok.",
     "status_note": "Stand Dezember 2026: Entwurf und Testphase. Die Schwellwerte sind erste Annahmen, noch nicht mit echten Flügen geprüft. Nicht für den Ernstfall.",
     "scene_label": "Gezeichnete Alpenlandschaft. Ein Gleitschirm startet links auf einem Grat, die Flugspur führt hinunter auf eine Wiese. Dort Aufprall mit 8 g, danach folgen Rückfrage, Sirene und Alarm an zwei Kontakte.",
     "scene_caption": "Fiktiver Testflug; Zeiten ab Aufzeichnungsbeginn.",
@@ -46,7 +46,7 @@ T = {
 00:04:06  <span class="r">SIRENE</span> mit voller Lautstärke
 00:04:26  <span class="r">ALARM an Kontakt 1</span>, Position ±5 m
 00:07:26  ALARM an Kontakt 2""",
-    "log_caption": "Ausgabe der Replay-Demo, gekürzt um die Sensormeldungen.",
+    "log_caption": "Ausgabe der Replay-Demo, gekürzt um die Sensormeldungen und übersetzt. Der Kern selbst schreibt Englisch.",
     "phone_label": "Handy mit der Rückfrage der Test-App: Alarm in 42 Sekunden, Knöpfe Alles OK und Hilfe",
     "phone_warn": "Test-App – ersetzt keine Notfallalarmierung",
     "phone_state": "NACH_DEM_FLUG · RÜCKFRAGE",
@@ -80,12 +80,12 @@ T = {
     "tool2_h": "Test-Tracking",
     "tool2_p": "Kleiner Server mit Web-Ansicht: Karte, Spur, aktuelle Alarmstufe, Sensoren und jede Statusänderung mit Grund. Funklöcher puffert die App und sendet später nach.",
     "tool3_h": "Replay",
-    "tool3_p": "Spielt aufgezeichnete Flüge mit anderen Parametern erneut ab. Gleiche Daten, gleiches Ergebnis, weil der Kern nur die Zeitstempel der Messwerte nutzt.",
+    "tool3_p": "Spielt aufgezeichnete Flüge (IGC-Dateien der Test-App) mit anderen Parametern erneut ab. Gleiche Daten, gleiches Ergebnis, weil der Kern nur die Zeitstempel der Messwerte nutzt.",
 
     "join_h2": "Mitmachen",
     "join_p": "AcciDetect ist ein Gemeinschaftsprojekt für alle interessierten App-Entwicklerinnen und -Entwickler. Der Kern steht unter der Mozilla Public License 2.0: einbauen ist frei, Änderungen am Kern fliessen zurück.",
-    "join_pilots": "<b>Pilotinnen und Piloten:</b> Flüge mit der Test-App aufzeichnen und die Rohdaten teilen. Wertvoll sind schon normale Flüge, denn sie zeigen, wie oft Fehlalarme auftreten. Besonders gesucht sind Aufzeichnungen aus Sicherheitstrainings über Wasser: Spiralen, Klapper, Strömungsabrisse und Retterwürfe unter Aufsicht. Bitte provozieren Sie dafür keine Unfälle wie Baumlandungen.",
-    "join_apps": "<b>App-Teams und Wettbewerbe:</b> Den Kern einbinden und rückmelden, was fehlt. Die Schnittstelle ist bewusst klein: Messwerte rein, Ereignisse raus. Kontakt: <a href=\"mailto:accidetect@zagboom.ch\">accidetect@zagboom.ch</a>",
+    "join_pilots": "<b>Pilotinnen und Piloten:</b> Flüge mit der Test-App aufzeichnen und die IGC-Datei teilen. Sie enthält auch die Beschleunigungsdaten. Wertvoll sind schon normale Flüge, denn sie zeigen, wie oft Fehlalarme auftreten. Besonders gesucht sind Aufzeichnungen aus Sicherheitstrainings über Wasser: Spiralen, Klapper, Strömungsabrisse und Retterwürfe unter Aufsicht. Bitte provozieren Sie dafür keine Unfälle wie Baumlandungen.",
+    "join_apps": "<b>App-Teams und Wettbewerbe:</b> AcciDetect einbinden und rückmelden, was fehlt. Für Android gibt es drei fertige Stufen, jede mit einer Zeile eingebunden: erkennen, nachfragen, alarmieren. Sie sind erst automatisch getestet und noch nicht veröffentlicht. Für das iPhone fehlen diese Stufen noch. Kontakt: <a href=\"mailto:accidetect@zagboom.ch\">accidetect@zagboom.ch</a>",
 
     "disc_h2": "Hinweise und Haftungsausschluss",
     "disc_p": "AcciDetect ist ein <b>nicht-kommerzielles Gemeinschaftsprojekt</b> in der Entwicklungs- und Testphase. Es verfolgt keinen Gewinnzweck, verkauft nichts und sammelt keine Daten.",
@@ -100,7 +100,7 @@ T = {
     "disc5_h": "Test-App",
     "disc5_p": "Ein Werkzeug zum Sammeln von Daten, nicht für den Ernstfall. Jeder Alarm geht als echte SMS an die eingetragenen Kontakte, auch in der Simulation. Die SMS sind als TEST markiert und können Kosten verursachen. Die Sirene ist sehr laut.",
     "disc6_h": "Daten und Privatsphäre",
-    "disc6_p": "Der Kern rechnet nur auf dem Handy. Die Test-App sendet nur an einen Tracking-Server, den man selbst einträgt. Geteilte Flugdaten werden nur für die Entwicklung genutzt, vor Veröffentlichung anonymisiert, und Unfalldaten mit Respekt gegenüber Betroffenen behandelt.",
+    "disc6_p": "Der Kern rechnet nur auf dem Handy. Die Test-App sendet während der Überwachung immer Position und Ereignisse an das Test-Tracking dieses Projekts, ausser man trägt einen eigenen Server ein. Alarm-SMS gehen an die eingetragenen Kontakte. Geteilte Flugdaten werden nur für die Entwicklung genutzt, vor Veröffentlichung anonymisiert, und Unfalldaten mit Respekt gegenüber Betroffenen behandelt.",
     "disc7_h": "Mitarbeit willkommen",
     "disc7_p": "Fehlerberichte, Flugdaten, Erfahrungen aus Rettungseinsätzen, Hinweise zu Schwellwerten und Code sind ausdrücklich willkommen:",
 
@@ -108,11 +108,11 @@ T = {
     "priv1_h": "Verantwortlich",
     "country": "Schweiz",
     "priv2_h": "Was diese Website erhebt",
-    "priv2_p": "Nichts. Es gibt keine Cookies, kein Tracking, keine Analyse-Werkzeuge und keine Inhalte von Dritten. Schriften und Grafiken liegen auf demselben Server.",
+    "priv2_p": "Nichts, ausser beim Test-Tracking (siehe unten). Es gibt keine Cookies, kein Tracking, keine Analyse-Werkzeuge und keine Inhalte von Dritten. Schriften und Grafiken liegen auf demselben Server.",
     "priv3_h": "Server-Protokolle",
     "priv3_p": "Der Hoster (Metanet AG, Schweiz) speichert beim Aufruf technisch nötige Angaben wie IP-Adresse, Zeitpunkt und aufgerufene Seite in Protokolldateien, um den Betrieb und die Sicherheit zu gewährleisten. Diese werden nicht ausgewertet und nach der Aufbewahrungsfrist des Hosters gelöscht.",
     "priv6_h": "Test-Tracking",
-    "priv6_p": "Wer die Android-Test-App mit eingeschaltetem Tracking nutzt, sendet Standort, Flugstatus und Ereignisse an diesen Server. Die Daten liegen bei Metanet in der Schweiz, sind nur über den Link mit der zufälligen Geräte-ID einsehbar, die die App erzeugt, und dienen allein dem Testen der Erkennung. Vor dem Anzeigen der Karte bestätigt der Browser mit einer kleinen Rechenaufgabe, dass ein Mensch zugreift; danach setzt der Server ein technisch notwendiges Cookie (acci_human, 12 Stunden gültig, ohne Personenbezug). Es gibt keinen Drittanbieter für diese Prüfung. Sie werden gelöscht, sobald ein Gerät 30 Tage lang nichts mehr gesendet hat, oder früher auf Anfrage. Die Kartenansicht des Trackings lädt die Kartenbibliothek Leaflet von unpkg.com und Kartenkacheln von OpenStreetMap; dabei wird Ihre IP-Adresse an diese Dienste übermittelt.",
+    "priv6_p": "Wer mit der Android-Test-App die Überwachung oder eine Simulation startet und keinen eigenen Server einträgt, sendet Standort, Flugstatus und Ereignisse an diesen Server. Die Daten liegen bei Metanet in der Schweiz, sind nur über den Link mit der zufälligen Geräte-ID einsehbar, die die App erzeugt, und dienen allein dem Testen der Erkennung. Vor dem Anzeigen der Karte bestätigt der Browser mit einer kleinen Rechenaufgabe, dass ein Mensch zugreift; danach setzt der Server ein technisch notwendiges Cookie (acci_human, 12 Stunden gültig, ohne Personenbezug). Es gibt keinen Drittanbieter für diese Prüfung. Sie werden gelöscht, sobald ein Gerät 30 Tage lang nichts mehr gesendet hat, oder früher auf Anfrage. Die Kartenansicht des Trackings lädt die Kartenbibliothek Leaflet von unpkg.com und Kartenkacheln von OpenStreetMap; dabei wird Ihre IP-Adresse an diese Dienste übermittelt.",
     "priv4_h": "E-Mail",
     "priv4_p": "Wer eine E-Mail schreibt, dessen Angaben werden nur zur Beantwortung und für die Zusammenarbeit im Projekt verwendet und nicht weitergegeben.",
     "priv5_h": "Ihre Rechte",
