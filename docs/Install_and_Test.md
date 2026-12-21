@@ -11,7 +11,7 @@ The test app runs the AcciDetect core on an Android phone. It reads the phone's 
 
 ## 2. Get the APK
 
-There is no Play Store release. Build the APK from the project folder:
+There is no Play Store release yet (preparation: [Play_Store.md](Play_Store.md)). Build the APK from the project folder:
 
 ```bash
 ./gradlew -p android-testapp :app:assembleDebug        # Windows: .\gradlew.bat -p android-testapp :app:assembleDebug
@@ -32,6 +32,8 @@ adb install -r android-testapp/app/build/outputs/apk/debug/app-debug.apk
 Or copy the APK to the phone (cable, cloud storage, email) and open it in a file manager. Android asks once whether this app may install unknown apps; allow it for the file manager you use. Installing a new version over an old one keeps the settings.
 
 ## 4. Permissions
+
+The first start explains in German, French or English what is recorded, what is sent and who can see it. "Data and privacy" at the bottom of the app shows it again.
 
 On the first start the app asks for:
 
@@ -59,21 +61,22 @@ Without this permission **no alarm SMS can be sent**; alarms then only appear in
 | Your language | German, French or English: prompts on your phone ("Are you OK?", "I'm OK", "Help!") and your own map link |
 | Phone number contact 1–3 and language | Test contacts, alerted one after another, each with their own language for the SMS and the map. Only use people who know about the test: **every alarm is really sent as SMS, also in a simulation.** The SMS are marked as TEST and may incur costs. |
 | Discipline | Selects the discipline profile of the core (e.g. `GLEITSCHIRM` = paraglider) |
+| Live tracking | **Off by default.** Only when it is on does the app send position and events to the tracker, and only then can contacts confirm on the map. When it is off, the alarm SMS contains the position but no map link, and data that has not been sent yet is deleted. |
 | Tracker address | Pre-filled with the project's test tracking `https://accidetect.zagboom.ch/tracking`. Change it only for your own tracker (see section 9). |
 | Device ID | Created by the app on installation, shown read-only. It identifies the phone on the tracker. No token is needed. |
 | Record flight as IGC file | Writes track, altitude, acceleration, turn rate and air pressure, see [IGC_Format.md](IGC_Format.md). On by default. |
 
 "Edit parameters" lists every parameter of the core with description, unit and default value. Empty fields keep the default. Changes apply from the next start of monitoring.
 
-Tap "Save settings", then **"Test tracking connection"**. The app sends one test line and says what happened. Fix any error shown before you go on (see section 11).
+To use the map, switch on "Live tracking", tap "Save settings", then **"Test tracking connection"**. The app sends one test line and says what happened. Fix any error shown before you go on (see section 11).
 
 **"Open tracking map"** opens the map of this phone in the browser. **"Share map link"** sends the same link, e.g. to a person who follows the test. The device ID in the link is the only key to the data: anyone with the link sees the position of this phone, so only share it with people who should see it. Reinstalling the app creates a new ID.
 
-Note: apart from this test, the app only sends data while monitoring or a simulation is running.
+Note: apart from this test, the app only sends data while live tracking is on and monitoring or a simulation is running.
 
 ## 6. Test on the ground first
 
-Do the first tests at home, with tracking on and without a contact. Then no SMS is sent.
+Do the first tests at home, with live tracking on and without a contact. Then no SMS is sent.
 
 1. Tap "Open tracking map" in the app (or open the shared link on a computer). Before the map appears, confirm with one click that you are a person; the check runs in the browser and is remembered for 12 hours. The coloured bar above the map shows at a glance whether there is an event: grey = nothing, orange = suspicion or check-back, flashing red = alarm, green = all-clear. During a check-back or alarm the browser tab title and a pulsing ring at the position also show it.
 2. In the app tap **"Simulation: impact"**. The app plays a synthetic flight through the whole chain: the flight runs at ten times speed, from the end of flight on in real time. Expected order:
@@ -108,7 +111,7 @@ Without mobile coverage the app keeps the tracking data and sends it later. Data
 **"Save last IGC file…"** in the app saves a copy of the latest recording wherever you like, e.g. in Downloads or in a cloud. The app itself keeps its files in `Android/data/org.accidetect.testapp/files/logs/` on the phone (reachable by USB):
 
 - `<date>-<time>.igc`: the flight with all sensor values (if "Record flight as IGC file" is on); simulations start with `sim-`
-- `<date>-<time>-tracking.ndjson`: everything that was sent to the tracker
+- `<date>-<time>-tracking.ndjson`: everything that was sent to the tracker (only with live tracking)
 
 Replay a flight with the core on a computer, optionally with other parameters:
 
@@ -155,4 +158,4 @@ First tap "Test tracking connection" in the app. While monitoring runs, the line
 | Tracker not found / no network | No mobile data or Wi-Fi, or a typo in the host name. Data recorded meanwhile is sent later. |
 | Connection OK, but nothing on the map | Open the map with "Open tracking map" from the app, so that the device ID is in the link. Compare the ID on the map with the one shown in the app. |
 
-If the app shows no tracking line at all during monitoring, the tracker address field is empty. Save the settings again.
+If the app shows "Tracking off" during monitoring, switch on "Live tracking" and start monitoring again.

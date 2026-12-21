@@ -80,12 +80,12 @@ If the project folder lives in OneDrive or similar, locked files can disturb the
 
 ### Test with a phone and tracking
 
-1. The app sends to the project's hosted test tracking `https://accidetect.zagboom.ch/tracking` by default. You can also start your own tracker: `accidetect-tracker --port 8080`.
+1. Live tracking is off by default. Switched on, the app sends to the project's hosted test tracking `https://accidetect.zagboom.ch/tracking`. You can also start your own tracker: `accidetect-tracker --port 8080`.
 2. Install the APK on the phone. It creates a random device ID; "Open tracking map" shows the map of this phone. No token is needed.
 3. First check the whole chain on the ground with "Simulation: impact" and "Simulation: walking" (flight 10× faster, then real time).
 4. In flight: every flight is recorded as an IGC file with acceleration data ([docs/IGC_Format.md](docs/IGC_Format.md)). "Save last IGC file…" saves a copy; `tools-replay` can replay it.
 
-Without network the app buffers and sends later. As soon as a contact is entered, every alarm is really sent as SMS, also in a simulation; the SMS are marked as TEST. Step-by-step instructions: [docs/Install_and_Test.md](docs/Install_and_Test.md).
+With tracking on, the app buffers without network and sends later. As soon as a contact is entered, every alarm is really sent as SMS, also in a simulation; the SMS are marked as TEST. Step-by-step instructions: [docs/Install_and_Test.md](docs/Install_and_Test.md).
 
 ## Integration
 

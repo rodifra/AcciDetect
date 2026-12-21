@@ -5,14 +5,14 @@ plugins {
 
 android {
     namespace = "org.accidetect.testapp"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "org.accidetect.testapp"
         minSdk = 26
-        targetSdk = 35
-        versionCode = 3
-        versionName = "0.2.0"
+        targetSdk = 36
+        versionCode = 4
+        versionName = "0.3.0"
     }
 
     testOptions { unitTests.isIncludeAndroidResources = true }

@@ -58,6 +58,7 @@ class MainActivity : Activity() {
     private lateinit var deviceView: TextView
     private lateinit var disciplineSpinner: Spinner
     private lateinit var igcCheck: CheckBox
+    private lateinit var trackingCheck: CheckBox
 
     private var sendingPending = false
 
@@ -66,7 +67,8 @@ class MainActivity : Activity() {
         settings = Settings(this)
         setContentView(buildUi())
         loadSettings()
-        requestPermissions()
+        // Explain first, then ask for permissions.
+        if (settings.introSeen) requestPermissions() else showIntro()
     }
 
     override fun onResume() {
@@ -78,8 +80,10 @@ class MainActivity : Activity() {
 
     /** Resend tracking lines that could not be sent when monitoring was last stopped. */
     private fun sendPendingTracking() {
-        if (MonitorService.running || sendingPending || settings.trackerUrl.isBlank()) return
+        if (MonitorService.running || sendingPending) return
         val dir = java.io.File(filesDir, TrackingUploader.PENDING_DIR)
+        // Switched off: what has not been sent yet is not sent later either.
+        if (!settings.trackingEnabled) { dir.deleteRecursively(); return }
         val files = dir.listFiles { f -> f.name.endsWith(".ndjson") }?.toList().orEmpty()
         if (files.isEmpty()) return
         sendingPending = true
@@ -172,6 +176,9 @@ class MainActivity : Activity() {
         root += disciplineSpinner
 
         root += header("Test tracking")
+        trackingCheck = CheckBox(this).apply { text = "Live tracking: send position and events to the tracker" }
+        root += trackingCheck
+        root += text("Without tracking nothing is sent, and contacts cannot confirm on the map.", 12f, Color.DKGRAY)
         root += text("Tracker address (empty = project test tracking)", 12f, Color.DKGRAY)
         urlEdit = edit(Settings.DEFAULT_TRACKER, InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI)
         root += urlEdit
@@ -179,10 +186,9 @@ class MainActivity : Activity() {
         root += deviceView
         root += text("Anyone who knows this ID can see the position of this phone on the map. Only share the link with people who should see it.", 12f, Color.DKGRAY)
         val trackRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        trackRow += button("Open tracking map") { saveSettings(); startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(settings.mapUrl()))) }
+        trackRow += button("Open tracking map") { if (trackingOn()) startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(settings.mapUrl()))) }
         trackRow += button("Share map link") {
-            saveSettings()
-            startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
+            if (trackingOn()) startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
                 type = "text/plain"
                 putExtra(Intent.EXTRA_TEXT, "AcciDetect test tracking: " + settings.mapUrl())
             }, "Share map link"))
@@ -192,9 +198,12 @@ class MainActivity : Activity() {
         igcCheck = CheckBox(this).apply { text = "Record flight as IGC file (with acceleration)" }
         root += igcCheck
         root += button("Save last IGC file…") { saveLastIgc() }
+        root += text("Recordings stay on this phone until you share them yourself.", 12f, Color.DKGRAY)
 
         root += button("Edit parameters") { saveSettings(); startActivity(Intent(this, ParamsActivity::class.java)) }
         root += button("Save settings") { saveSettings(); toast("Saved – applies from the next start") }
+
+        root += button("Data and privacy") { showIntro() }
 
         return scrollingScreen(root)
     }
@@ -259,8 +268,27 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun testTracking() {
+    private fun trackingOn(): Boolean {
         saveSettings()
+        if (!settings.trackingEnabled) toast("Switch on live tracking first")
+        return settings.trackingEnabled
+    }
+
+    private fun showIntro() {
+        val lang = settings.pilotLang
+        AlertDialog.Builder(this)
+            .setTitle(Texts.get(lang, "intro_title"))
+            .setMessage(Texts.get(lang, "intro_text"))
+            .setPositiveButton(Texts.get(lang, "intro_ok")) { _, _ -> settings.introSeen = true; requestPermissions() }
+            .setNeutralButton(Texts.get(lang, "intro_more")) { _, _ ->
+                runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(Settings.PRIVACY_URL.format(if (lang == "de") "" else "$lang/")))) }
+            }
+            .setCancelable(settings.introSeen)
+            .show()
+    }
+
+    private fun testTracking() {
+        if (!trackingOn()) return
         urlEdit.setText(settings.trackerUrl)
         val uploader = TrackingUploader(settings.trackerUrl, settings.deviceName, null)
         toast("Testing connection…")
@@ -343,7 +371,7 @@ class MainActivity : Activity() {
             MonitorService.clearDisplay()
             refresh()
             val dir = java.io.File(filesDir, TrackingUploader.PENDING_DIR)
-            val uploader = TrackingUploader(settings.trackerUrl, settings.deviceName, null, dir)
+            val uploader = TrackingUploader(settings.activeTrackerUrl, settings.deviceName, null, dir)
             if (uploader.enabled) Thread { uploader.sendRestart() }.start()
         }
         toast("Reset – ready for a new start")
@@ -367,6 +395,7 @@ class MainActivity : Activity() {
         deviceView.text = "Device ID: ${settings.deviceName}"
         disciplineSpinner.setSelection(settings.discipline.ordinal)
         igcCheck.isChecked = settings.recordIgc
+        trackingCheck.isChecked = settings.trackingEnabled
     }
 
     private fun saveSettings(askSms: Boolean = true) {
@@ -378,6 +407,7 @@ class MainActivity : Activity() {
         settings.trackerUrl = urlEdit.text.toString()
         settings.discipline = Discipline.entries[disciplineSpinner.selectedItemPosition]
         settings.recordIgc = igcCheck.isChecked
+        settings.trackingEnabled = trackingCheck.isChecked
         if (askSms && settings.activeContacts.isNotEmpty()) ensureSmsPermission()
     }
 

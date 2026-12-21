@@ -31,6 +31,7 @@ import org.robolectric.shadows.ShadowLooper
 import org.robolectric.shadows.ShadowSmsManager
 import java.time.Duration
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -124,15 +125,41 @@ class SmsSenderTest {
 
     @Test fun simulatedImpact_sendsAlarmSms() = simulate(MonitorService.ACTION_SIM_IMPACT)
 
+    /** Without tracking no data is prepared for sending, and the SMS contains no dead map link. */
+    @Test fun trackingOff_smsWithoutMapLink() {
+        assertFalse(Settings(app).trackingEnabled, "off after installation")
+        assertEquals("", Settings(app).activeTrackerUrl)
+        simulate(MonitorService.ACTION_SIM_LAUNCH, tracking = false)
+        val sms = lastSms().parts.joinToString("")
+        assertFalse("geraet=" in sms || "accidetect.zagboom" in sms || "127.0.0.1" in sms, sms)
+        assertTrue("112" in sms, sms)
+        val written = listOf(app.filesDir, app.getExternalFilesDir("logs")!!).flatMap { it.walkTopDown().toList() }.map { it.name }
+        assertTrue(written.any { it.endsWith(".igc") } && written.none { it.endsWith(".ndjson") }, written.toString())
+    }
+
+    /** The first start explains data and SMS before Android asks for permissions. */
+    @Test fun firstStartExplainsBeforeAskingForPermissions() {
+        val first = Robolectric.buildActivity(MainActivity::class.java).create().start().resume()
+        val dialog = org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog()
+        assertTrue("30" in shadowOf(dialog).message.toString())
+        assertNull(shadowOf(first.get()).lastRequestedPermission)
+        dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).performClick()
+        main.idle()
+        assertTrue(Settings(app).introSeen)
+        assertNotNull(shadowOf(first.get()).lastRequestedPermission)
+        first.pause().stop().destroy()
+    }
+
     @Test fun libraryStage3_sendsAlarmSms() = simulate(MonitorService.ACTION_LIB_ALERT)
 
     private fun idleAll() = ShadowLooper.getAllLoopers().filter { it.thread.isAlive }.forEach { runCatching { shadowOf(it).idle() } }
 
     private fun history() = synchronized(MonitorService.eventLog) { MonitorService.eventLog.joinToString("\n") }
 
-    private fun simulate(mode: String) {
+    private fun simulate(mode: String, tracking: Boolean = true) {
         Settings(app).apply {
             trackerUrl = "http://127.0.0.1:9"
+            trackingEnabled = tracking
             pilotName = "Kim"
             contacts = listOf("0791234567", "", "")
         }

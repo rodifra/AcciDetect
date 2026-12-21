@@ -35,6 +35,19 @@ class Settings(context: Context) {
         get() = prefs.getString("sprache", null)?.takeIf { it in Texts.LANGS } ?: Texts.defaultLang()
         set(v) = prefs.edit().putString("sprache", v).apply()
 
+    /** Off by default: position and events only leave the phone if the pilot switches this on. */
+    var trackingEnabled: Boolean
+        get() = prefs.getBoolean("tracking", false)
+        set(v) = prefs.edit().putBoolean("tracking", v).apply()
+
+    /** Tracker address for the uploader; empty means that nothing is sent. */
+    val activeTrackerUrl: String get() = if (trackingEnabled) trackerUrl else ""
+
+    /** The explanation of data and SMS has been read. */
+    var introSeen: Boolean
+        get() = prefs.getBoolean("introGelesen", false)
+        set(v) = prefs.edit().putBoolean("introGelesen", v).apply()
+
     /** Tracker address; empty means the project's hosted test tracking. */
     var trackerUrl: String
         get() = prefs.getString("trackerUrl", "")?.takeIf { it.isNotBlank() } ?: DEFAULT_TRACKER
@@ -75,6 +88,7 @@ class Settings(context: Context) {
         ByteArray(16).also { java.security.SecureRandom().nextBytes(it) }.joinToString("") { "%02x".format(it) }
 
     companion object {
+        const val PRIVACY_URL = "https://accidetect.zagboom.ch/%s#datenschutz"
         const val DEFAULT_TRACKER = "https://accidetect.zagboom.ch/tracking"
     }
 }

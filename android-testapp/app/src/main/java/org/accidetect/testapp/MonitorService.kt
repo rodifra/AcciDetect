@@ -201,7 +201,7 @@ class MonitorService : Service() {
         val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.ROOT).format(Date())
         val dir = getExternalFilesDir("logs") ?: filesDir
         val prefix = if (simulation) "sim-$stamp" else stamp
-        uploader = TrackingUploader(settings.trackerUrl,
+        uploader = if (!settings.trackingEnabled) null else TrackingUploader(settings.activeTrackerUrl,
             settings.deviceName, File(dir, "$prefix-tracking.ndjson"),
             File(filesDir, TrackingUploader.PENDING_DIR)).also { it.start(); it.addRestart("Monitoring started") }
         acked.clear()
@@ -313,7 +313,7 @@ class MonitorService : Service() {
             val s = c.status()
             status = s
             uploader?.let { it.add(TrackingJson.status(settings.deviceName, it.nextSeq(), s)) }
-            trackingInfo = uploader?.let { if (it.enabled) "Tracking: ${it.lastResult}" else "Tracking off" } ?: ""
+            trackingInfo = uploader?.let { "Tracking: ${it.lastResult}" } ?: "Tracking off"
             changed()
         }
     }
@@ -488,7 +488,7 @@ class MonitorService : Service() {
 
     private fun sendAlarmSmsNow(e: DetectionEvent.Alarm) {
         if (!alarmActive) return // ended or reset in the meantime
-        val idx = e.contactIndex ?: return note("No contacts entered – no SMS, tracking only")
+        val idx = e.contactIndex ?: return note("No contacts entered – nobody is alerted")
         val number = contacts.getOrNull(idx) ?: return
         val lang = langOf(idx)
         val pos = e.position
@@ -500,8 +500,9 @@ class MonitorService : Service() {
                 "w3w" to (words?.let { "///$it" } ?: "https://what3words.com/$lat,$lon"))
         } else Texts.get(lang, "sms_pos_unknown")
         val name = pilotName(lang)
-        val confirm = "${settings.mapUrl(lang)}&kontakt=${idx + 1}"
-        val text = Texts.get(lang, "sms_alarm", "name" to name, "pos" to where, "link" to confirm)
+        // The contact can only confirm on the map if this phone sends its data there.
+        val text = if (uploader == null) Texts.get(lang, "sms_alarm_no_map", "name" to name, "pos" to where)
+            else Texts.get(lang, "sms_alarm", "name" to name, "pos" to where, "link" to "${settings.mapUrl(lang)}&kontakt=${idx + 1}")
         val mySession = session
         sendSms(idx, number, text, stillNeeded = { session == mySession && alarmActive }) {
             coreHandler.post {

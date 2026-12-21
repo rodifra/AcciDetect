@@ -25,3 +25,6 @@ tracking-token.txt
 *.keystore
 
 Maven Token/
+
+# Signed Play Store packages
+*.aab
