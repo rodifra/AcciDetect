@@ -12,7 +12,7 @@
  *   DELETE api/v1/log?geraet=ID        archive the log
  *   GET    api/v1/geraete              list of devices (admin token only)
  *   POST   api/v1/ack?geraet=ID&kontakt=N  an alerted contact (1-based) confirms the alarm
- *   GET    api/v1/acks?geraet=ID       confirmations only (polled by the app, no human check)
+ *   GET    api/v1/acks?geraet=ID       confirmations since the last start or reset (polled by the app, no human check)
  *   GET    api/v1/w3w?geraet=ID&lat=&lon=&lang=  what3words address (only if a key is stored)
  *   GET    api/v1/challenge            proof-of-work task for the human check
  *   POST   api/v1/verify               solved task → cookie, valid for HUMAN_HOURS
@@ -141,12 +141,16 @@ function route(string $dir, bool $admin, string $secret): void
     if ($method === 'GET' && $route === 'v1/acks') {
         if (!$validDevice) reply(400, 'text/plain', 'Parameter geraet (device ID) missing or invalid');
         $file = "$dir/$device.ndjson";
-        $out = [];
+        $acks = [];
+        $restart = 0;
         if (is_file($file)) {
             foreach (file($file, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [] as $line) {
-                if (str_contains($line, '"typ":"quittung"')) $out[] = $line;
+                if (str_contains($line, '"typ":"quittung"')) $acks[] = $line;
+                elseif (str_contains($line, '"typ":"neustart"')) $restart = max($restart, line_time($line));
             }
         }
+        // A confirmation of an earlier alarm must not confirm a new one.
+        $out = array_filter($acks, fn($l) => line_time($l) > $restart);
         reply(200, 'application/x-ndjson', implode("\n", $out));
     }
     if ((($method === 'GET' || $method === 'DELETE') && $route === 'v1/log' || $route === 'v1/ack') && !$admin && !is_human($secret)) {
@@ -188,6 +192,11 @@ function route(string $dir, bool $admin, string $secret): void
         reply(200, 'application/json', '{"archiviert":true}');
     }
     reply(404, 'text/plain', 'Not found');
+}
+
+function line_time(string $line): int
+{
+    return preg_match('/"t":(\d+)/', $line, $m) ? (int)$m[1] : 0;
 }
 
 /** Server secret for signatures, created on first use next to the data (never in the repository). */

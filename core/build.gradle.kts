@@ -2,10 +2,8 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     kotlin("multiplatform")
+    id("com.vanniktech.maven.publish")
 }
-
-group = "org.accidetect"
-version = "0.1.0-SNAPSHOT"
 
 kotlin {
     // JVM target: usable directly in Android apps (pure Kotlin, no Android dependencies).
@@ -27,5 +25,14 @@ kotlin {
         commonTest.dependencies {
             implementation(kotlin("test"))
         }
+    }
+}
+
+apply(from = "../gradle/publishing.gradle")
+extensions.configure<com.vanniktech.maven.publish.MavenPublishBaseExtension> {
+    coordinates(artifactId = "accidetect-core")
+    pom {
+        name.set("AcciDetect core")
+        description.set("Platform-independent detection of paragliding accidents, without dependencies.")
     }
 }

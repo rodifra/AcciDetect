@@ -120,7 +120,11 @@ private fun api(ex: HttpExchange, path: String, query: Map<String, String>, stor
         ex.requestMethod == "GET" && path == "/api/v1/acks" -> {
             val device = query["geraet"]?.takeIf { pattern.matches(it) }
                 ?: return send(ex, 400, "text/plain", "Parameter geraet (device ID) missing or invalid")
-            send(ex, 200, "application/x-ndjson", store.read(device, 0).lines().filter { "\"typ\":\"quittung\"" in it }.joinToString("\n"))
+            // A confirmation of an earlier alarm must not confirm a new one: only those since the last restart.
+            val lines = store.read(device, 0).lines()
+            val restart = lines.filter { "\"typ\":\"neustart\"" in it }.maxOfOrNull(::lineTime) ?: 0
+            send(ex, 200, "application/x-ndjson",
+                lines.filter { "\"typ\":\"quittung\"" in it && lineTime(it) > restart }.joinToString("\n"))
         }
         ex.requestMethod == "GET" && path == "/api/v1/geraete" ->
             if (admin) send(ex, 200, "application/json", store.devicesJson())
@@ -140,6 +144,8 @@ private fun api(ex: HttpExchange, path: String, query: Map<String, String>, stor
         else -> send(ex, 404, "text/plain", "Not found")
     }
 }
+
+private fun lineTime(line: String): Long = Regex("\"t\":(\\d+)").find(line)?.groupValues?.get(1)?.toLongOrNull() ?: 0
 
 private fun authorized(ex: HttpExchange, secret: String): Boolean {
     val header = ex.requestHeaders.getFirst("Authorization") ?: return false

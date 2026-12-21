@@ -2,6 +2,7 @@
 plugins {
     kotlin("multiplatform") version "2.2.0" apply false
     kotlin("jvm") version "2.2.0" apply false
+    id("com.vanniktech.maven.publish") version "0.34.0" apply false
 }
 
 // Optionally put the build output outside the project, e.g. when the project folder is synced by

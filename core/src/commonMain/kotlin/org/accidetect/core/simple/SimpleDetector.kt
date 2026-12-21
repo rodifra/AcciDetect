@@ -1,0 +1,119 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
+package org.accidetect.core.simple
+
+import org.accidetect.core.AcciDetect
+import org.accidetect.core.model.DetectionEvent
+import org.accidetect.core.model.Discipline
+import org.accidetect.core.model.Effect
+import org.accidetect.core.model.EscalationState
+import org.accidetect.core.model.FlightPhase
+import org.accidetect.core.model.PilotProfile
+import org.accidetect.core.model.Position
+import org.accidetect.core.model.Sample
+import org.accidetect.core.model.SensorKind
+import org.accidetect.core.model.UserAction
+import org.accidetect.core.params.ParameterSet
+
+/** What an app has to know at integration stage 1. */
+enum class SafetyLevel {
+    /** GNSS or motion data is missing: nothing can be detected right now. Not the same as [OK]. */
+    NOT_READY,
+
+    /** No suspicion. */
+    OK,
+
+    /** The flight has ended and the pilot has not walked, run or flown yet. Normal after every landing. */
+    WATCH,
+
+    /** An accident is suspected: the pilot has not moved as expected. Somebody has to look at it. */
+    SUSPECTED,
+}
+
+/**
+ * The single result type of stage 1.
+ *
+ * @param flying true while a flight is detected
+ * @param position last known position
+ * @param reasons why the level was reached, in English, with measured values; may be empty
+ */
+data class SafetyResult(
+    val level: SafetyLevel,
+    val timeMs: Long,
+    val flying: Boolean,
+    val position: Position?,
+    val reasons: List<String>,
+)
+
+/**
+ * Integration stage 1 ("detect"): the same detection as [AcciDetect], reduced to one result.
+ * It asks nobody and alerts nobody; what happens on [SafetyLevel.SUSPECTED] is up to the app.
+ *
+ * [onResult] is called whenever [SafetyResult.level] or [SafetyResult.flying] changes. Like the core
+ * itself, this class needs samples from the app and is not thread-safe. On Android, the library
+ * `accidetect-android` reads the sensors and uses this class.
+ */
+class SimpleDetector(
+    discipline: Discipline = Discipline.GLEITSCHIRM,
+    params: ParameterSet = ParameterSet(),
+    private val onResult: (SafetyResult) -> Unit,
+) {
+    private var clearedBy: String? = null
+    private val core = AcciDetect(PilotProfile(discipline, contactCount = 0), params) {
+        if (it is DetectionEvent.AllClear) clearedBy = it.detail
+        if (it is DetectionEvent.FlightEnded) clearedBy = null
+    }
+
+    /** The latest result; null before the first sample. */
+    var result: SafetyResult? = null
+        private set
+
+    /**
+     * Passes on one sample. Without new data, send a [org.accidetect.core.model.Tick] about once per
+     * second so that waiting times expire and missing sensors are noticed.
+     */
+    fun onSample(sample: Sample) {
+        core.onSample(sample)
+        update()
+    }
+
+    /** The pilot says that everything is fine: ends the current suspicion. */
+    fun imOk() = action(UserAction.ImOk)
+
+    /** The pilot has ended the flight in the app: ends the current suspicion. */
+    fun endFlight() = action(UserAction.EndFlight)
+
+    private fun action(a: UserAction) {
+        if (result == null) return
+        core.onUserAction(a)
+        update()
+    }
+
+    private fun update() {
+        val s = core.status()
+        val level = when (s.escalation) {
+            EscalationState.WARTEN -> SafetyLevel.WATCH
+            // Later escalation levels need contacts; for stage 1 the suspicion simply remains.
+            EscalationState.RUECKFRAGE, EscalationState.SIRENE, EscalationState.ALARM,
+            EscalationState.ALLE_KONTAKTE, EscalationState.BESTAETIGT -> SafetyLevel.SUSPECTED
+            EscalationState.INAKTIV, EscalationState.ERLEDIGT ->
+                if (SensorKind.GNSS in s.sensors && SensorKind.BESCHLEUNIGUNG in s.sensors) SafetyLevel.OK
+                else SafetyLevel.NOT_READY
+        }
+        val flying = s.phase == FlightPhase.FLUG
+        val old = result
+        if (old != null && old.level == level && old.flying == flying) return
+        val reasons = when (level) {
+            SafetyLevel.WATCH, SafetyLevel.SUSPECTED ->
+                s.reasons.filter { it.effect != Effect.HINWEIS }.map { it.text }
+            SafetyLevel.OK -> if (old != null && old.level >= SafetyLevel.WATCH) listOfNotNull(clearedBy) else emptyList()
+            SafetyLevel.NOT_READY -> SensorKind.entries
+                .filter { (it == SensorKind.GNSS || it == SensorKind.BESCHLEUNIGUNG) && it !in s.sensors }
+                .map { "No data from: ${it.label}" }
+        }
+        val new = SafetyResult(level, s.tMs, flying, s.position, reasons)
+        result = new
+        onResult(new)
+    }
+}

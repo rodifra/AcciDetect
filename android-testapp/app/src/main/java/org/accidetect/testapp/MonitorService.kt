@@ -4,7 +4,6 @@
 package org.accidetect.testapp
 
 import android.Manifest
-import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.Notification
 import android.app.NotificationChannel
@@ -17,13 +16,6 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
-import android.hardware.Sensor
-import android.hardware.SensorEvent
-import android.hardware.SensorEventListener
-import android.hardware.SensorManager
-import android.location.Location
-import android.location.LocationListener
-import android.location.LocationManager
 import android.media.AudioAttributes
 import android.media.AudioManager
 import android.media.MediaPlayer
@@ -39,6 +31,7 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import android.telephony.SmsManager
 import android.util.Log
+import org.accidetect.android.PhoneSensors
 import org.accidetect.core.AcciDetect
 import org.accidetect.core.CoreStatus
 import org.accidetect.core.model.ActionResult
@@ -77,6 +70,7 @@ class MonitorService : Service() {
         const val ACTION_SIM_LAUNCH = "sim_start"
         val SIM_ACTIONS = setOf(ACTION_SIM_IMPACT, ACTION_SIM_WALK, ACTION_SIM_SPIRAL, ACTION_SIM_LAUNCH)
         const val ACTION_STOP = "stop"
+        const val ACTION_RESET = "zuruecksetzen"
         const val ACTION_OK = "ok"
         const val ACTION_HELP = "hilfe"
         const val ACTION_END_FLIGHT = "flug_beenden"
@@ -98,6 +92,16 @@ class MonitorService : Service() {
         val eventLog = ArrayDeque<String>()
         var onChange: (() -> Unit)? = null
 
+        /** Empties history, status and countdown on the screen. */
+        fun clearDisplay() {
+            synchronized(eventLog) { eventLog.clear() }
+            status = null
+            capabilitySummary = ""
+            trackingInfo = ""
+            logFile = ""
+            lastAlarmContact = null
+        }
+
         fun send(context: Context, action: String) {
             val intent = Intent(context, MonitorService::class.java).setAction(action)
             if (action == ACTION_START || action in SIM_ACTIONS) {
@@ -113,7 +117,10 @@ class MonitorService : Service() {
     private lateinit var coreHandler: Handler
     private val mainHandler = Handler(Looper.getMainLooper())
     private var core: AcciDetect? = null
-    private var uploader: TrackingUploader? = null
+    @Volatile private var uploader: TrackingUploader? = null
+
+    /** Counts the starts and stops; work of an older session recognises itself by it and ends. */
+    @Volatile private var session = 0
     private var raw: BufferedWriter? = null
     private var wakeLock: PowerManager.WakeLock? = null
     private var player: MediaPlayer? = null
@@ -149,6 +156,7 @@ class MonitorService : Service() {
         when (intent?.action) {
             ACTION_START, ACTION_SIM_IMPACT, ACTION_SIM_WALK, ACTION_SIM_SPIRAL, ACTION_SIM_LAUNCH -> if (!running) start(intent.action!!)
             ACTION_STOP -> stopMonitoring()
+            ACTION_RESET -> reset()
             ACTION_OK -> userAction(UserAction.ImOk, "IM_OK")
             ACTION_HELP -> userAction(UserAction.NeedHelp, "NEED_HELP")
             ACTION_END_FLIGHT -> userAction(UserAction.EndFlight, "END_FLIGHT")
@@ -171,40 +179,34 @@ class MonitorService : Service() {
     private fun start(mode: String) {
         running = true
         simulation = mode != ACTION_START
+        val mySession = ++session
         startInForeground()
-        eventLog.clear()
-        status = null
+        clearDisplay()
         contacts = settings.activeContacts
         contactLangs = settings.activeContactLangs
         alarmedContacts.clear()
-        lastAlarmContact = null
-        nextStatusMs = 0L
-        gyro = null
-        lastLocation = null
 
         val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.ROOT).format(Date())
         val dir = getExternalFilesDir("logs") ?: filesDir
         val prefix = if (simulation) "sim-$stamp" else stamp
         uploader = TrackingUploader(settings.trackerUrl,
             settings.deviceName, File(dir, "$prefix-tracking.ndjson"),
-            File(filesDir, TrackingUploader.PENDING_DIR)).also { it.start() }
+            File(filesDir, TrackingUploader.PENDING_DIR)).also { it.start(); it.addRestart("Monitoring started") }
         acked.clear()
         alarmActive = false
         ackPoller = java.util.concurrent.Executors.newSingleThreadScheduledExecutor().also {
             it.scheduleWithFixedDelay({ runCatching { pollAcks() } }, 10, 10, java.util.concurrent.TimeUnit.SECONDS)
         }
-        if (settings.recordRaw && !simulation) {
-            val file = File(dir, "$prefix-raw.csv")
-            raw = file.bufferedWriter().also { it.write("# AcciDetect log: t_ms,TYPE,values…\n") }
-            logFile = file.absolutePath
-        } else {
-            logFile = ""
-        }
+        val rawFile = if (settings.recordRaw && !simulation) File(dir, "$prefix-raw.csv") else null
+        logFile = rawFile?.absolutePath ?: ""
 
         wakeLock = (getSystemService(POWER_SERVICE) as PowerManager)
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "accidetect:monitor").also { it.acquire(12 * 3600 * 1000L) }
 
         coreHandler.post {
+            if (session != mySession) return@post
+            nextStatusMs = 0L
+            raw = rawFile?.bufferedWriter()?.also { it.write("# AcciDetect log: t_ms,TYPE,values…\n") }
             val profile = PilotProfile(settings.discipline, contactCount = contacts.size)
             core = AcciDetect(profile, settings.parameterSet()) { onCoreEvent(it) }
             val modeText = when (mode) {
@@ -215,87 +217,70 @@ class MonitorService : Service() {
                 else -> ""
             }
             note("Monitoring started$modeText, ${contacts.size} contact(s), SMS ${if (settings.smsEnabled) "on" else "off"}")
-            if (simulation) startSimulation(mode) else startSensors()
-            scheduleTick()
+            if (simulation) startSimulation(mode, mySession) else startSensors(mySession)
+            scheduleTick(mySession)
         }
         changed()
     }
 
-    private fun stopMonitoring() {
+    /**
+     * Ends monitoring completely. With [reset] the display and the tracking map also start empty.
+     * Everything belonging to the old session is taken over into local variables first, so that a
+     * new start right afterwards is not affected by the clean-up.
+     */
+    private fun stopMonitoring(reset: Boolean = false) {
         if (!running) return
+        note("Monitoring stopped")
         running = false
+        session++
+        alarmActive = false
         stopSiren()
-        sensorManager().unregisterListener(sensorListener)
-        locationManager().removeUpdates(locationListener)
-        coreHandler.removeCallbacksAndMessages(null)
+        ackPoller?.shutdownNow()
+        ackPoller = null
+        val oldUploader = uploader
+        uploader = null
         coreHandler.post {
-            note("Monitoring stopped")
+            sensors?.stop()
+            sensors = null
             core = null
             raw?.close()
             raw = null
-            uploader?.stop()
-            uploader = null
-            ackPoller?.shutdownNow()
-            ackPoller = null
         }
+        if (reset) oldUploader?.addRestart("App reset")
+        // Sends what is left; can take several seconds without network.
+        Thread { oldUploader?.stop() }.start()
         wakeLock?.let { if (it.isHeld) it.release() }
         notificationManager().cancel(NOTIF_ALERT)
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
+        if (reset) clearDisplay()
         changed()
+    }
+
+    /**
+     * Back to the state before the first start. A running suspicion or alarm is ended with "I'm OK",
+     * so that contacts who have already been alerted receive the all-clear.
+     */
+    private fun reset() {
+        stopSiren()
+        coreHandler.post {
+            rawLine("ACTION,RESET")
+            core?.onUserAction(UserAction.ImOk)
+            // After the all-clear, which is also handled on the main thread.
+            mainHandler.post { stopMonitoring(reset = true) }
+        }
     }
 
     // --- Sensors ------------------------------------------------------------------------------
 
-    private fun sensorManager() = getSystemService(SENSOR_SERVICE) as SensorManager
-    private fun locationManager() = getSystemService(LOCATION_SERVICE) as LocationManager
+    private var sensors: PhoneSensors? = null
 
-    private var gyro: FloatArray? = null
-    private var gyroMs = 0L
-    private var lastLocation: Location? = null
-
-    @SuppressLint("MissingPermission")
-    private fun startSensors() {
-        val sm = sensorManager()
-        val periodUs = 20_000 // 50 Hz
-        sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)?.let { sm.registerListener(sensorListener, it, periodUs, coreHandler) }
-        sm.getDefaultSensor(Sensor.TYPE_GYROSCOPE)?.let { sm.registerListener(sensorListener, it, periodUs, coreHandler) }
-        sm.getDefaultSensor(Sensor.TYPE_PRESSURE)?.let { sm.registerListener(sensorListener, it, 100_000, coreHandler) }
-        if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
-            locationManager().requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, locationListener, coreThread.looper)
-        } else {
-            note("No location permission – GNSS missing")
-        }
-    }
-
-    private val sensorListener = object : SensorEventListener {
-        override fun onSensorChanged(e: SensorEvent) {
-            val t = wallMs(e.timestamp)
-            when (e.sensor.type) {
-                Sensor.TYPE_GYROSCOPE -> { gyro = e.values.copyOf(); gyroMs = t }
-                Sensor.TYPE_ACCELEROMETER -> {
-                    val g = gyro?.takeIf { t - gyroMs < 200 }
-                    feed(ImuSample(t, e.values[0].toDouble(), e.values[1].toDouble(), e.values[2].toDouble(),
-                        g?.get(0)?.toDouble(), g?.get(1)?.toDouble(), g?.get(2)?.toDouble()))
-                }
-                Sensor.TYPE_PRESSURE -> feed(BaroSample(t, e.values[0].toDouble()))
-            }
-        }
-        override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
-    }
-
-    private val locationListener = LocationListener { loc ->
-        val t = wallMs(loc.elapsedRealtimeNanos)
-        val previous = lastLocation
-        val speed = when {
-            loc.hasSpeed() -> loc.speed.toDouble()
-            previous != null && loc.time > previous.time -> loc.distanceTo(previous) / ((loc.time - previous.time) / 1000.0)
-            else -> 0.0
-        }
-        lastLocation = loc
-        // Android provides no vertical speed: the core estimates it from the barometer or altitude.
-        feed(GnssSample(t, loc.latitude, loc.longitude, if (loc.hasAltitude()) loc.altitude else null,
-            speed, null, if (loc.hasAccuracy()) loc.accuracy.toDouble() else 50.0))
+    /** The sensor code comes from the library in android-library/. */
+    private fun startSensors(mySession: Int) {
+        val s = PhoneSensors(this, coreHandler) { if (session == mySession) feed(it) }
+        sensors = s
+        s.start()
+        if (!s.locationActive) note("No location permission or no GNSS – position missing")
     }
 
     private var nextStatusMs = 0L
@@ -315,11 +300,11 @@ class MonitorService : Service() {
         }
     }
 
-    private fun scheduleTick() {
+    private fun scheduleTick(mySession: Int) {
         coreHandler.postDelayed({
-            if (!running) return@postDelayed
+            if (session != mySession) return@postDelayed
             if (!simulation) feed(Tick(System.currentTimeMillis()))
-            scheduleTick()
+            scheduleTick(mySession)
         }, 1000)
     }
 
@@ -329,7 +314,7 @@ class MonitorService : Service() {
      * Plays an artificial flight through the same chain: the flight ten times faster, from the end of
      * flight in real time, so that check-back, siren and countdown run as in a real emergency.
      */
-    private fun startSimulation(mode: String) {
+    private fun startSimulation(mode: String, mySession: Int) {
         val start = System.currentTimeMillis()
         val synthetic = SyntheticFlight(startMs = start, baro = true, doppler = false).still(10.0)
         val samples = when (mode) {
@@ -342,12 +327,12 @@ class MonitorService : Service() {
         var simNow = start
         var lastReal = SystemClock.elapsedRealtime()
         fun step() {
-            if (!running) return
+            if (session != mySession) return
             val nowReal = SystemClock.elapsedRealtime()
             val afterFlight = core?.status()?.escalation?.let { it != EscalationState.INAKTIV } == true
             simNow += (nowReal - lastReal) * (if (afterFlight) 1 else 10)
             lastReal = nowReal
-            while (index < samples.size && samples[index].tMs <= simNow) feed(samples[index++])
+            while (session == mySession && index < samples.size && samples[index].tMs <= simNow) feed(samples[index++])
             if (index < samples.size) coreHandler.postDelayed({ step() }, 50)
             else note("Simulation finished")
         }
@@ -458,6 +443,7 @@ class MonitorService : Service() {
     private fun sendAlarmSms(e: DetectionEvent.Alarm) = smsExecutor.execute { sendAlarmSmsNow(e) }
 
     private fun sendAlarmSmsNow(e: DetectionEvent.Alarm) {
+        if (!alarmActive) return // ended or reset in the meantime
         val idx = e.contactIndex ?: return note("No contacts entered – tracking only")
         val number = contacts.getOrNull(idx) ?: return
         val lang = langOf(idx)
@@ -561,7 +547,7 @@ class MonitorService : Service() {
     // --- Sound, vibration, notifications -----------------------------------------------------
 
     private fun startSiren() {
-        if (player != null) return
+        if (player != null || !running) return
         val audio = getSystemService(AUDIO_SERVICE) as AudioManager
         audio.setStreamVolume(AudioManager.STREAM_ALARM, audio.getStreamMaxVolume(AudioManager.STREAM_ALARM), 0)
         val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM) ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
@@ -625,6 +611,7 @@ class MonitorService : Service() {
     }
 
     private fun showAlert(title: String, text: String, reasons: List<Reason>, silent: Boolean = false) {
+        if (!running) return
         val details = reasons.filter { it.effect != Effect.HINWEIS }.joinToString("\n") { "[${it.scenarioId}] ${it.text}" }
         val n = Notification.Builder(this, CH_ALERT)
             .setSmallIcon(android.R.drawable.ic_dialog_alert)

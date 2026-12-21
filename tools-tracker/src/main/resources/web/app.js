@@ -33,6 +33,7 @@ const I18N = {
     count: '{0} events, {1} status messages', no_entries: 'No entries.', no_data: 'No data received yet.',
     no_data_app: 'No data received yet. Start monitoring or a simulation in the app.', sensors_n: '{0} sensors',
     level: 'Level according to status: {0}', note: 'App: {0}', contact: 'contact {0}', broadcast: 'the broadcast channels',
+    b_restart: 'Restarted at {0} – no current event.', restarted: 'New start: older entries are hidden',
     b_none: 'No event – monitoring, no suspicion.', b_quitt: 'ALARM – {0} confirmed on the map at {1}; waiting for the pilot\'s phone',
     b_confirmed: 'ALARM – {0} confirmed at {1} and is trying to reach the pilot', b_all: 'ALARM – all contacts alerted, nobody has confirmed (since {0})',
     b_alarm: 'ALARM since {0} – {1} alerted, not yet confirmed', b_siren: 'Siren on the phone – alarm at {0} unless the pilot answers',
@@ -65,6 +66,7 @@ const I18N = {
     count: '{0} Ereignisse, {1} Statusmeldungen', no_entries: 'Keine Einträge.', no_data: 'Noch keine Daten empfangen.',
     no_data_app: 'Noch keine Daten empfangen. Starten Sie in der App die Überwachung oder eine Simulation.', sensors_n: '{0} Sensoren',
     level: 'Stufe laut Status: {0}', note: 'App: {0}', contact: 'Kontakt {0}', broadcast: 'die Rundruf-Kanäle',
+    b_restart: 'Neu gestartet um {0} – kein aktuelles Ereignis.', restarted: 'Neubeginn: ältere Einträge sind ausgeblendet',
     b_none: 'Kein Ereignis – Überwachung läuft, kein Verdacht.', b_quitt: 'ALARM – {0} hat um {1} auf der Karte bestätigt; das Handy der Pilotin/des Piloten wird informiert',
     b_confirmed: 'ALARM – {0} hat um {1} bestätigt und versucht, die Person zu erreichen', b_all: 'ALARM – alle Kontakte alarmiert, niemand hat bestätigt (seit {0})',
     b_alarm: 'ALARM seit {0} – {1} alarmiert, noch nicht bestätigt', b_siren: 'Sirene auf dem Handy – Alarm um {0}, wenn niemand antwortet',
@@ -97,6 +99,7 @@ const I18N = {
     count: '{0} événements, {1} messages d\'état', no_entries: 'Aucune entrée.', no_data: 'Aucune donnée reçue.',
     no_data_app: 'Aucune donnée reçue. Démarrez la surveillance ou une simulation dans l\'application.', sensors_n: '{0} capteurs',
     level: 'Niveau selon l\'état : {0}', note: 'App : {0}', contact: 'le contact {0}', broadcast: 'les canaux de diffusion',
+    b_restart: 'Redémarré à {0} – aucun événement en cours.', restarted: 'Nouveau départ : les entrées précédentes sont masquées',
     b_none: 'Aucun événement – surveillance en cours, aucun soupçon.', b_quitt: 'ALERTE – {0} a confirmé sur la carte à {1} ; le téléphone de la personne est informé',
     b_confirmed: 'ALERTE – {0} a confirmé à {1} et essaie de joindre la personne', b_all: 'ALERTE – tous les contacts alertés, personne n\'a confirmé (depuis {0})',
     b_alarm: 'ALERTE depuis {0} – {1} alerté, pas encore confirmé', b_siren: 'Sirène sur le téléphone – alerte à {0} sans réponse',
@@ -259,12 +262,19 @@ async function doRefresh(fit) {
 
 // --- Display ---------------------------------------------------------------------------------
 
+// Only what belongs to the current session: everything from the last start or reset on. The numbers
+// (seq) of a new session are always higher; confirmations have none and are compared by time.
+function currentSession(all) {
+  const start = all.filter((r) => r.typ === 'neustart').sort((a, b) => a.seq - b.seq).pop();
+  return start ? all.filter((r) => (r.seq != null ? r.seq >= start.seq : r.t > start.t)) : all;
+}
+
 function sorted() { return [...records.values()].sort((a, b) => a.t - b.t || a.seq - b.seq); }
 const fmtTime = (t) => new Date(t).toLocaleTimeString(LOCALE);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 function render(fit) {
-  const all = sorted();
+  const all = currentSession(sorted());
   const withPos = all.filter((r) => r.lat != null);
   const statuses = all.filter((r) => r.typ === 'status');
   const events = all.filter((r) => r.typ === 'ereignis');
@@ -277,6 +287,9 @@ function render(fit) {
     posMarker.setLatLng([lastPos.lat, lastPos.lon]).addTo(map);
     accuracyCircle.setLatLng([lastPos.lat, lastPos.lon]).setRadius(lastPos.genauigkeit || 0).addTo(map);
     if ($('follow').checked && !fit) map.panTo([lastPos.lat, lastPos.lon]);
+  } else {
+    posMarker.remove();
+    accuracyCircle.remove();
   }
   if (fit && trackLine.getLatLngs().length) map.fitBounds(trackLine.getBounds(), { padding: [30, 30], maxZoom: 16 });
 
@@ -361,7 +374,7 @@ function updateBanner(all, last, lastPos) {
   const at = (t) => (t ? fmtTime(t) : '?');
   const contact = (r) => (r && r.kontakt != null ? tr('contact', r.kontakt + 1) : tr('broadcast'));
   let cls = 'none';
-  let text = all.length ? tr('b_none') : tr('no_data');
+  let text = last ? tr('b_none') : all.length ? tr('b_restart', at(all[0].t)) : tr('no_data');
   const state = last ? last.eskalation : null;
   const q = all.filter((r) => r.typ === 'quittung').pop();
   if (q && (state === 'ALARM' || state === 'ALLE_KONTAKTE')) {
@@ -405,6 +418,9 @@ function item(r) {
   }
   if (r.typ === 'quittung') {
     return `<li class="k-ContactAcknowledged"><span class="t">${fmtTime(r.t)}</span>${esc(evText(r))}</li>`;
+  }
+  if (r.typ === 'neustart') {
+    return `<li class="k-notiz"><span class="t">${fmtTime(r.t)}</span>${tr('restarted')}</li>`;
   }
   if (r.typ === 'notiz') {
     return `<li class="k-notiz"><span class="t">${fmtTime(r.t)}</span>${tr('note', esc(r.text))}</li>`;

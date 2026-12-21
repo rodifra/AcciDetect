@@ -21,3 +21,6 @@ include(":app")
 // The core is built directly from its source folder.
 include(":core")
 project(":core").projectDir = file("../core")
+// Android library (integration stage 1); the test app uses its sensor code.
+include(":accidetect-android")
+project(":accidetect-android").projectDir = file("../android-library")

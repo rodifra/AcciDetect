@@ -27,7 +27,8 @@ class TrackingUploader(
 ) {
     private val queue = ArrayList<String>()
     private val executor = Executors.newSingleThreadScheduledExecutor()
-    private var seq = 0L
+    /** Starts with the current time, so that numbers of a later session are always higher. */
+    private var seq = System.currentTimeMillis()
 
     @Volatile var lastResult: String = "nothing sent yet"
         private set
@@ -48,6 +49,17 @@ class TrackingUploader(
         if (!enabled) return
         queue += line
         if (queue.size > MAX_QUEUE) queue.subList(0, queue.size - MAX_QUEUE).clear()
+    }
+
+    /** From here on the map starts empty and older confirmations no longer count. */
+    fun addRestart(text: String) = add(TrackingJson.restart(device, nextSeq(), System.currentTimeMillis(), text))
+
+    /** Reset without running monitoring. Blocks, so do not call it on the UI thread. */
+    fun sendRestart() {
+        loadPending()
+        addRestart("App reset")
+        while (queueSize() > 0 && flush()) Unit
+        savePending()
     }
 
     fun stop() {
@@ -160,7 +172,7 @@ class TrackingUploader(
     fun testConnection(): String {
         if (!enabled) return "No tracker address entered"
         return try {
-            val code = post(listOf(TrackingJson.note(device, 0, System.currentTimeMillis(), "Connection test")))
+            val code = post(listOf(TrackingJson.note(device, nextSeq(), System.currentTimeMillis(), "Connection test")))
             if (code == 200) "Connection OK. Tap \"Open tracking map\" to see the device." else explain(code)
         } catch (e: Exception) {
             Log.w("AcciDetect", "Tracking test", e)

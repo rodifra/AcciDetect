@@ -89,6 +89,8 @@ Do the first tests at home, with tracking on and SMS off.
 
    The app deliberately does not read SMS replies: the permission to receive SMS makes Google Play Protect block apps installed from outside the Play Store.
 
+**Starting over.** "Reset – start over" ends monitoring, a simulation or an alarm at any point and brings the app back to its initial state; no reinstallation is needed. The history in the app and the tracking map start empty. Settings, contacts, the device ID (and so the shared map links) and the recorded files are kept. If contacts have already been alerted, they receive the all-clear. Every new start of monitoring also begins with an empty map; confirmations of an earlier alarm no longer count.
+
 The siren uses the alarm volume. Warn the people around you before you test it.
 
 ## 7. Test in flight

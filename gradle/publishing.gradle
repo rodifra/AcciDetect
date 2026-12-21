@@ -1,0 +1,36 @@
+// Shared publishing data for Maven repositories (Groovy, so that both Gradle builds can apply it).
+// group and version: -Paccidetect.group=… -Paccidetect.version=…
+//   Local test:     gradlew -p android-testapp publishToMavenLocal
+//   Maven Central:  see docs/Publishing.md
+def groupId = providers.gradleProperty("accidetect.group").getOrElse("org.accidetect")
+def versionName = providers.gradleProperty("accidetect.version").getOrElse("0.1.0-SNAPSHOT")
+group = groupId
+version = versionName
+
+mavenPublishing {
+    publishToMavenCentral()
+    if (providers.gradleProperty("signingInMemoryKey").isPresent()) signAllPublications()
+    pom {
+        inceptionYear = "2026"
+        url = "https://github.com/rodifra/AcciDetect"
+        licenses {
+            license {
+                name = "Mozilla Public License 2.0"
+                url = "https://mozilla.org/MPL/2.0/"
+                distribution = "repo"
+            }
+        }
+        developers {
+            developer {
+                id = "rodifra"
+                name = "Roman di Francesco"
+                url = "https://github.com/rodifra"
+            }
+        }
+        scm {
+            url = "https://github.com/rodifra/AcciDetect"
+            connection = "scm:git:https://github.com/rodifra/AcciDetect.git"
+            developerConnection = "scm:git:https://github.com/rodifra/AcciDetect.git"
+        }
+    }
+}

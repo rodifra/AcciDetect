@@ -39,4 +39,5 @@ kotlin {
 
 dependencies {
     implementation(project(":core"))
+    implementation(project(":accidetect-android"))
 }

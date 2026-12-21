@@ -26,7 +26,9 @@ Background and concept: [docs/01_Research_and_Ideas.md](docs/01_Research_and_Ide
 | Escalation: waiting time → check-back → siren → contacts one after another → delivered/confirmed | implemented |
 | Sensor detection and capability overview (minimum GNSS + motion sensor, concept 2.1) | implemented |
 | M1 Touchdown behaviour (barometer): amplifies or attenuates | implemented (first version) |
-| F1–F4, E2–E5, M2, N2, H1, H2 | planned – see concept, sections 2.1 and 4 |
+| F1 Uncontrolled flight without recovery, E5 launch accident | implemented (first version) |
+| Integration stage 1 for Android (one result, sensors included) | implemented (first version, not yet tested in flight) |
+| F2–F4, E2–E4, M2, N2, H1, H2 | planned – see concept, sections 2.1 and 4 |
 
 ## Structure
 
@@ -41,6 +43,8 @@ core/            Kotlin Multiplatform core (JVM for Android, framework for iOS)
   escalation/    State machine of the escalation levels
   report/        Plain text and JSON lines for display and tracking
   sim/           Synthetic flights for tests and demos (selectable sensors)
+  simple/        Integration stage 1: one simple result
+android-library/ Android library for integration stage 1 (reads the sensors)
 tools-replay/    Command-line tool: replay logs, show events with reasons
 tools-tracker/   Test tracking: server with web view (map, level, history with reasons)
 tracking-server/ PHP version of the test tracking for ordinary web hosting
@@ -81,6 +85,17 @@ If the project folder lives in OneDrive or similar, locked files can disturb the
 Without network the app buffers and sends later. Alarm SMS are only sent when "Really send alarm SMS" is switched on, and they are marked as TEST. Step-by-step instructions: [docs/Install_and_Test.md](docs/Install_and_Test.md).
 
 ## Integration
+
+**The short way (stage 1, Android):** the library reads the sensors and reports one simple result. Details and what remains the app's responsibility: [docs/Integration.md](docs/Integration.md). It is not published yet, see [docs/Publishing.md](docs/Publishing.md).
+
+```kotlin
+val safety = AcciDetectMonitor.start(context) { result ->
+    if (result.level == SafetyLevel.SUSPECTED) askPilotOrInformSomebody(result)
+}
+safety.stop()
+```
+
+The following shows the full core (stage 4), where the app takes care of sensors, display and alerting.
 
 **Android (Kotlin)** – the JVM part of the core is pure Kotlin and runs directly in Android apps:
 

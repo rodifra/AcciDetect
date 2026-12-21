@@ -92,6 +92,16 @@ object TrackingJson {
         str("text", text)
     }
 
+    /**
+     * Marks a new beginning: the map and the list of confirmations ignore everything before this
+     * line. Written at every start of monitoring and when the app is reset. The older lines stay in
+     * the log.
+     */
+    fun restart(device: String, seq: Long, tMs: Long, text: String): String = obj {
+        common(device, seq, "neustart", tMs)
+        str("text", text)
+    }
+
     // --- minimal JSON writer -------------------------------------------------------------------
 
     private class Obj {

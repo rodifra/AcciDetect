@@ -132,6 +132,7 @@ class MainActivity : Activity() {
         row += button("End flight") { MonitorService.send(this, MonitorService.ACTION_END_FLIGHT) }
         row += button("Contact confirmed (test)") { MonitorService.send(this, MonitorService.ACTION_ACK) }
         root += row
+        root += button("Reset – start over") { confirmReset() }
         val sim = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         sim += button("Simulation: impact") { startSim(MonitorService.ACTION_SIM_IMPACT) }
         sim += button("Simulation: walking") { startSim(MonitorService.ACTION_SIM_WALK) }
@@ -204,8 +205,7 @@ class MainActivity : Activity() {
 
         val stage = s?.escalation ?: EscalationState.INAKTIV
         stateView.text = if (!running) "Stopped" else "${s?.phase ?: "Starting…"} · ${stageLabel(stage)}"
-        val alerting = stage == EscalationState.RUECKFRAGE || stage == EscalationState.SIRENE
-        alertButtons.visibility = if (running && (alerting || stage == EscalationState.WARTEN || stage == EscalationState.ALARM)) View.VISIBLE else View.GONE
+        alertButtons.visibility = if (running && (stage != EscalationState.INAKTIV && stage != EscalationState.ERLEDIGT)) View.VISIBLE else View.GONE
 
         val target = s?.deadlineMs ?: s?.askAtMs
         countdownView.text = if (running && target != null && s != null) {
@@ -262,9 +262,44 @@ class MainActivity : Activity() {
         }.start()
     }
 
+    /**
+     * Back to the state after installation, but with all settings kept. Asks first, because a real
+     * alarm may be running.
+     */
+    private fun confirmReset() {
+        val alarm = MonitorService.running && when (MonitorService.status?.escalation) {
+            EscalationState.ALARM, EscalationState.ALLE_KONTAKTE, EscalationState.BESTAETIGT -> true
+            else -> false
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Start over?")
+            .setMessage(
+                (if (alarm) "An alarm is running. Alerted contacts will be told that you are OK.\n\n" else "") +
+                    "Ends monitoring or the simulation, stops siren and alarm and empties the history and the tracking map. " +
+                    "Settings, contacts, device ID and recorded files are kept."
+            )
+            .setPositiveButton("Reset") { _, _ -> resetAll() }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun resetAll() {
+        saveSettings()
+        if (MonitorService.running) {
+            MonitorService.send(this, MonitorService.ACTION_RESET)
+        } else {
+            MonitorService.clearDisplay()
+            refresh()
+            val dir = java.io.File(filesDir, TrackingUploader.PENDING_DIR)
+            val uploader = TrackingUploader(settings.trackerUrl, settings.deviceName, null, dir)
+            if (uploader.enabled) Thread { uploader.sendRestart() }.start()
+        }
+        toast("Reset – ready for a new start")
+    }
+
     private fun startSim(action: String) {
         saveSettings()
-        if (MonitorService.running) { toast("Stop the running monitoring first"); return }
+        if (MonitorService.running) { toast("Monitoring is running – tap \"Reset – start over\" first"); return }
         MonitorService.send(this, action)
     }
 
