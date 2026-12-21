@@ -3,7 +3,7 @@
 The website exists in German (`/`), English (`/en/`) and French (`/fr/`). Plesk at Metanet fetches the repo from GitHub and serves the `website/` folder under the subdomain. After every `git push` the site is updated automatically.
 
 ```
-GitHub (private)  --push-->  webhook  -->  Plesk fetches the repo  -->  /accidetect.zagboom.ch/website  = document root
+GitHub (public)  --push-->  webhook  -->  Plesk fetches the repo  -->  /accidetect.zagboom.ch/website  = document root
 ```
 
 The other folders (core, app, docs) live on the server outside the document root and cannot be reached via the web.
@@ -20,7 +20,7 @@ After a change, run `python website-src/build.py` in the project folder. The scr
 
 ## 1. GitHub repo
 
-Done: `git@github.com:rodifra/AcciDetect.git`, private. Locally, pushes go over HTTPS (`https://github.com/rodifra/AcciDetect.git`); sign-in is handled by Git Credential Manager.
+Done: `git@github.com:rodifra/AcciDetect.git`, public. Locally, pushes go over HTTPS (`https://github.com/rodifra/AcciDetect.git`); sign-in is handled by Git Credential Manager.
 
 **Note, SHA-256:** the repo was created on GitHub in the new SHA-256 hash format. Older git versions cannot clone such repos. If Plesk reports an error such as "unsupported repository format" or "hash algorithm" when fetching, the server's git version is too old. There are two ways out:
 - recreate the repo on GitHub in SHA-1 format and transfer the history, e.g. with `git fast-export | git fast-import`;

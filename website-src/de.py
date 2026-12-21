@@ -83,7 +83,7 @@ T = {
     "tool3_p": "Spielt aufgezeichnete Flüge (IGC-Dateien der Test-App) mit anderen Parametern erneut ab. Gleiche Daten, gleiches Ergebnis, weil der Kern nur die Zeitstempel der Messwerte nutzt.",
 
     "join_h2": "Mitmachen",
-    "join_p": "AcciDetect ist ein Gemeinschaftsprojekt für alle interessierten App-Entwicklerinnen und -Entwickler. Der Kern steht unter der Mozilla Public License 2.0: einbauen ist frei, Änderungen am Kern fliessen zurück.",
+    "join_p": "AcciDetect ist ein Gemeinschaftsprojekt für alle interessierten App-Entwicklerinnen und -Entwickler. Der Kern steht unter der Mozilla Public License 2.0: einbauen ist frei, Änderungen am Kern fliessen zurück. Quellcode, Anleitungen und Fehlerliste: <a href=\"https://github.com/rodifra/AcciDetect\">github.com/rodifra/AcciDetect</a>",
     "join_pilots": "<b>Pilotinnen und Piloten:</b> Flüge mit der Test-App aufzeichnen und die IGC-Datei teilen. Sie enthält auch die Beschleunigungsdaten. Wertvoll sind schon normale Flüge, denn sie zeigen, wie oft Fehlalarme auftreten. Besonders gesucht sind Aufzeichnungen aus Sicherheitstrainings über Wasser: Spiralen, Klapper, Strömungsabrisse und Retterwürfe unter Aufsicht. Bitte provozieren Sie dafür keine Unfälle wie Baumlandungen.",
     "join_apps": "<b>App-Teams und Wettbewerbe:</b> AcciDetect einbinden und rückmelden, was fehlt. Für Android gibt es drei fertige Stufen, jede mit einer Zeile eingebunden: erkennen, nachfragen, alarmieren. Sie sind erst automatisch getestet und noch nicht veröffentlicht. Für das iPhone fehlen diese Stufen noch. Kontakt: <a href=\"mailto:accidetect@zagboom.ch\">accidetect@zagboom.ch</a>",
 

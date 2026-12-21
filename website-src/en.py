@@ -83,7 +83,7 @@ T = {
     "tool3_p": "Replays recorded flights (IGC files of the test app) with different parameters. Same data, same result, because the core only uses the timestamps of the measurements.",
 
     "join_h2": "Get involved",
-    "join_p": "AcciDetect is a community project for all interested app developers. The core is licensed under the Mozilla Public License 2.0: building it in is free, changes to the core flow back.",
+    "join_p": "AcciDetect is a community project for all interested app developers. The core is licensed under the Mozilla Public License 2.0: building it in is free, changes to the core flow back. Source code, guides and issue list: <a href=\"https://github.com/rodifra/AcciDetect\">github.com/rodifra/AcciDetect</a>",
     "join_pilots": "<b>Pilots:</b> record flights with the test app and share the IGC file. It also contains the acceleration data. Normal flights are already valuable, because they show how often false alarms occur. Recordings from safety training over water are especially wanted: spirals, collapses, stalls and reserve throws under supervision. Please do not provoke accidents such as tree landings for this.",
     "join_apps": "<b>App teams and competitions:</b> build in AcciDetect and tell us what is missing. For Android there are three ready-made stages, each integrated with one line: detect, ask, alert. So far they have only been tested automatically and are not published yet. For the iPhone these stages do not exist yet. Contact: <a href=\"mailto:accidetect@zagboom.ch\">accidetect@zagboom.ch</a>",
 
