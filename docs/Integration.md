@@ -87,6 +87,7 @@ safety.contactConfirmed(0)   // the first contact looks after it
 
 - The contacts are alerted one after another, 180 s apart, until `contactConfirmed(…)` is called.
 - `message.text` is ready to send in the contact's language (de, fr, en) with position and what3words link. With `confirmLink`, a personal confirmation link per contact is added.
+- **Sending long SMS:** on some phones `SmsManager.divideMessage()` aborts with a `SecurityException` ("getGroupIdLevel1") for texts longer than one SMS, unless the app may read the phone state. Divide the text yourself, as `SmsSender.split` in the test app does.
 - **The app sends the messages itself**, because only it knows a suitable way. This also saves apps the SMS permission, which Google Play only grants in exceptional cases.
 - If a message could not be sent, do not call `delivered()`: the siren goes on and the next contact follows.
 - If the pilot turns out to be fine, everybody who has been alerted receives a message with `kind == ALL_CLEAR`. When ending monitoring during an alarm, use `stop(allClear = true)` if the pilot is fine.

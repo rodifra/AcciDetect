@@ -52,13 +52,12 @@ class MainActivity : Activity() {
     private lateinit var langSpinner: Spinner
     private lateinit var okButton: Button
     private lateinit var helpButton: Button
-    private lateinit var smsCheck: CheckBox
     private lateinit var smsView: TextView
     private val smsSender by lazy { SmsSender(this) }
     private lateinit var urlEdit: EditText
     private lateinit var deviceView: TextView
     private lateinit var disciplineSpinner: Spinner
-    private lateinit var rawCheck: CheckBox
+    private lateinit var igcCheck: CheckBox
 
     private var sendingPending = false
 
@@ -144,10 +143,7 @@ class MainActivity : Activity() {
         sim2 += button("Simulation: spiral") { startSim(MonitorService.ACTION_SIM_SPIRAL) }
         sim2 += button("Simulation: launch accident") { startSim(MonitorService.ACTION_SIM_LAUNCH) }
         root += sim2
-        val lib = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        lib += button("Try library: stage 2 (ask)") { startSim(MonitorService.ACTION_LIB_ASK) }
-        lib += button("Try library: stage 3 (alert)") { startSim(MonitorService.ACTION_LIB_ALERT) }
-        root += lib
+        root += button("Try library: stage 3 (alert)") { startSim(MonitorService.ACTION_LIB_ALERT) }
 
         root += header("History")
         logView = text("", 12f, Color.BLACK).apply { typeface = Typeface.MONOSPACE }
@@ -168,11 +164,7 @@ class MainActivity : Activity() {
             row.addView(contactLangSpinners[i], LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
             root += row
         }
-        smsCheck = CheckBox(this).apply {
-            text = "Really send alarm SMS (otherwise tracking only)"
-            setOnCheckedChangeListener { _, on -> if (on) ensureSmsPermission() }
-        }
-        root += smsCheck
+        root += text("Every alarm is really sent as SMS to these contacts, also in a simulation. The SMS are marked as TEST.", 12f, Color.rgb(184, 50, 42))
         root += button("Send test SMS to contact 1") { sendTestSms() }
         disciplineSpinner = Spinner(this).apply {
             adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, Discipline.entries.map { it.name })
@@ -197,8 +189,9 @@ class MainActivity : Activity() {
         }
         root += trackRow
         root += button("Test tracking connection") { testTracking() }
-        rawCheck = CheckBox(this).apply { text = "Record raw data (CSV for tools-replay)" }
-        root += rawCheck
+        igcCheck = CheckBox(this).apply { text = "Record flight as IGC file (with acceleration)" }
+        root += igcCheck
+        root += button("Save last IGC file…") { saveLastIgc() }
 
         root += button("Edit parameters") { saveSettings(); startActivity(Intent(this, ParamsActivity::class.java)) }
         root += button("Save settings") { saveSettings(); toast("Saved – applies from the next start") }
@@ -228,17 +221,16 @@ class MainActivity : Activity() {
                 s?.position?.let { append(String.format(java.util.Locale.ROOT, "\nPosition: %.5f, %.5f ±%.0f m", it.lat, it.lon, it.accuracyM)) }
                 if (MonitorService.capabilitySummary.isNotEmpty()) append("\n").append(MonitorService.capabilitySummary)
                 if (MonitorService.trackingInfo.isNotEmpty()) append("\n").append(MonitorService.trackingInfo)
-                if (MonitorService.logFile.isNotEmpty()) append("\nRaw data: ").append(MonitorService.logFile)
+                if (MonitorService.logFile.isNotEmpty()) append("\nIGC file: ").append(MonitorService.logFile)
             }
         }
         val contacts = contactEdits.count { it.text.isNotBlank() }
         val problem = when {
-            !smsCheck.isChecked -> "off (switch on below under \"Pilot and contacts\")"
-            contacts == 0 -> "no contact entered"
-            else -> smsSender.obstacle()
+            contacts == 0 -> "NOT possible, no contact entered (below under \"Pilot and contacts\")"
+            else -> smsSender.obstacle()?.let { "NOT possible, $it" }
         }
         smsView.text = "Alarm SMS: " + (problem ?: "ready, $contacts contact(s)")
-        smsView.setTextColor(if (problem != null && smsCheck.isChecked) Color.rgb(184, 50, 42) else Color.DKGRAY)
+        smsView.setTextColor(if (problem != null) Color.rgb(184, 50, 42) else Color.DKGRAY)
         logView.text = synchronized(MonitorService.eventLog) { MonitorService.eventLog.joinToString("\n") }
     }
 
@@ -275,6 +267,31 @@ class MainActivity : Activity() {
         Thread {
             val result = uploader.testConnection()
             runOnUiThread { AlertDialog.Builder(this).setTitle("Test tracking").setMessage(result).setPositiveButton("OK", null).show() }
+        }.start()
+    }
+
+    private fun lastIgc() = (getExternalFilesDir("logs") ?: filesDir).listFiles { f -> f.name.endsWith(".igc") }?.maxByOrNull { it.lastModified() }
+
+    /** Android hides the app's own folder from file managers, so the person chooses where to save a copy. */
+    private fun saveLastIgc() {
+        val file = lastIgc()
+        if (file == null) { toast("No IGC file yet"); return }
+        if (MonitorService.running && file.absolutePath == MonitorService.logFile) { toast("Stop monitoring first"); return }
+        @Suppress("DEPRECATION")
+        startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+            .setType("application/octet-stream").putExtra(Intent.EXTRA_TITLE, file.name), REQ_SAVE)
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        @Suppress("DEPRECATION")
+        super.onActivityResult(requestCode, resultCode, data)
+        val target = data?.data
+        val file = lastIgc()
+        if (requestCode != REQ_SAVE || resultCode != RESULT_OK || target == null || file == null) return
+        Thread {
+            val ok = runCatching { contentResolver.openOutputStream(target)!!.use { out -> file.inputStream().use { it.copyTo(out) } } }.isSuccess
+            runOnUiThread { toast(if (ok) "Saved" else "Saving failed") }
         }.start()
     }
 
@@ -346,11 +363,10 @@ class MainActivity : Activity() {
         settings.contactLangs.forEachIndexed { i, l -> contactLangSpinners[i].setSelection(Texts.LANGS.indexOf(l)) }
         langSpinner.setSelection(Texts.LANGS.indexOf(settings.pilotLang))
         applyPilotLang()
-        smsCheck.isChecked = settings.smsEnabled
         urlEdit.setText(settings.trackerUrl)
         deviceView.text = "Device ID: ${settings.deviceName}"
         disciplineSpinner.setSelection(settings.discipline.ordinal)
-        rawCheck.isChecked = settings.recordRaw
+        igcCheck.isChecked = settings.recordIgc
     }
 
     private fun saveSettings(askSms: Boolean = true) {
@@ -359,11 +375,10 @@ class MainActivity : Activity() {
         settings.pilotLang = Texts.LANGS[langSpinner.selectedItemPosition]
         settings.contactLangs = contactLangSpinners.map { Texts.LANGS[it.selectedItemPosition] }
         applyPilotLang()
-        settings.smsEnabled = smsCheck.isChecked
         settings.trackerUrl = urlEdit.text.toString()
         settings.discipline = Discipline.entries[disciplineSpinner.selectedItemPosition]
-        settings.recordRaw = rawCheck.isChecked
-        if (askSms && settings.smsEnabled) ensureSmsPermission()
+        settings.recordIgc = igcCheck.isChecked
+        if (askSms && settings.activeContacts.isNotEmpty()) ensureSmsPermission()
     }
 
     private fun langSpinner() = Spinner(this).apply {
@@ -397,7 +412,7 @@ class MainActivity : Activity() {
                     "2. Top right ⋮ → \"Allow restricted settings\" (on Samsung possibly under \"Permissions\"). " +
                     "If the entry is missing: tap \"Permissions → SMS\" once, then it appears.\n" +
                     "3. Then \"Permissions → SMS → Allow\".\n\n" +
-                    "Without SMS the app keeps running; alarms then only appear in the tracking."
+                    "Without this permission no alarm SMS can be sent."
             )
             .setPositiveButton("Open app info") { _, _ ->
                 startActivity(Intent(AndroidSettings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
@@ -415,7 +430,7 @@ class MainActivity : Activity() {
 
     // --- Helpers ----------------------------------------------------------------------------
 
-    private companion object { const val REQ_SMS = 2 }
+    private companion object { const val REQ_SMS = 2; const val REQ_SAVE = 3 }
 
     private fun appVersion() = packageManager.getPackageInfo(packageName, 0).versionName
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()

@@ -25,16 +25,18 @@ private const val USAGE = """
 AcciDetect Replay – plays back a recorded flight and shows what the core detects.
 
 Usage:
-  accidetect-replay <log.csv> [--params file] [--contacts n]
+  accidetect-replay <flight.igc> [--params file] [--contacts n]
   accidetect-replay --demo [--params file] [--contacts n]    Synthetic flight with a hard impact
   accidetect-replay --demo-walk [...]                          Synthetic flight, normal landing, walking away
-  accidetect-replay --demo-csv <target.csv>                    Write the demo log as CSV (shows the format)
+  accidetect-replay --demo-igc <target.igc>                    Write the demo flight as IGC file (shows the format)
   accidetect-replay --scenarios                                Modules with implementation status and sensor needs
   accidetect-replay --sensors                                  Overview: what is possible with which sensors
   accidetect-replay --params-list [--params file]              All parameters with values and description
 
 Simulate demo sensors:     --no-gyro  --with-baro  --no-doppler
 Send to the test tracking: --tracking <url> --token <token> [--device name]
+
+CSV recordings of version 0.1 can still be read.
 
 The former German options (--kontakte, --demo-gehen, --szenarien, --sensoren, --parameter,
 --ohne-gyro, --mit-baro, --ohne-doppler, --geraet, --hilfe) still work.
@@ -50,7 +52,7 @@ fun main(args: Array<String>) {
     var contacts = 2
     var logFile: String? = null
     var demo = false
-    var demoCsv: String? = null
+    var demoIgc: String? = null
     var showParams = false
     var walkDemo = false
     var gyro = true
@@ -68,7 +70,7 @@ fun main(args: Array<String>) {
             "--contacts", "--kontakte" -> contacts = args[++i].toInt()
             "--demo" -> demo = true
             "--demo-walk", "--demo-gehen" -> { demo = true; walkDemo = true }
-            "--demo-csv" -> demoCsv = args[++i]
+            "--demo-igc" -> demoIgc = args[++i]
             "--scenarios", "--szenarien" -> { printCatalog(); return }
             "--sensors", "--sensoren" -> { println(ModuleCatalog.matrixMarkdown()); return }
             "--no-gyro", "--ohne-gyro" -> gyro = false
@@ -89,15 +91,15 @@ fun main(args: Array<String>) {
     }
     val demoFlight = { if (walkDemo) walkSamples(gyro, baro, doppler) else demoSamples(gyro, baro, doppler) }
     trackingUrl?.let { tracking = Tracking(it, token, device) }
-    demoCsv?.let {
-        File(it).writeText(LogFormat.write(demoFlight()))
-        println("Demo log written: $it")
+    demoIgc?.let {
+        LogFormat.writeIgc(demoFlight(), File(it))
+        println("Demo flight written: $it")
         return
     }
 
     val entries = when {
         demo -> demoFlight().map { LogEntry.Data(it) }
-        logFile != null -> LogFormat.read(File(logFile).readLines())
+        logFile != null -> LogFormat.read(File(logFile))
         else -> { println(USAGE.trimIndent()); return }
     }
     replay(entries, params, contacts, tracking)

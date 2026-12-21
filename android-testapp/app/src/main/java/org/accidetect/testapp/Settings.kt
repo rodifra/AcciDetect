@@ -35,10 +35,6 @@ class Settings(context: Context) {
         get() = prefs.getString("sprache", null)?.takeIf { it in Texts.LANGS } ?: Texts.defaultLang()
         set(v) = prefs.edit().putString("sprache", v).apply()
 
-    var smsEnabled: Boolean
-        get() = prefs.getBoolean("sms", false)
-        set(v) = prefs.edit().putBoolean("sms", v).apply()
-
     /** Tracker address; empty means the project's hosted test tracking. */
     var trackerUrl: String
         get() = prefs.getString("trackerUrl", "")?.takeIf { it.isNotBlank() } ?: DEFAULT_TRACKER
@@ -57,7 +53,7 @@ class Settings(context: Context) {
         get() = runCatching { Discipline.valueOf(prefs.getString("disziplin", "") ?: "") }.getOrDefault(Discipline.GLEITSCHIRM)
         set(v) = prefs.edit().putString("disziplin", v.name).apply()
 
-    var recordRaw: Boolean
+    var recordIgc: Boolean
         get() = prefs.getBoolean("rohdaten", true)
         set(v) = prefs.edit().putBoolean("rohdaten", v).apply()
 

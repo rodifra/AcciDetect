@@ -31,7 +31,7 @@ AcciDetect can raise an alarm even though nothing has happened. The concept acce
 ## Test app
 
 - The test app is a tool for collecting data, not for real emergencies.
-- SMS are only sent if this is explicitly switched on. They are marked as TEST and may incur costs with your mobile provider.
+- Every alarm is really sent as SMS to the contacts entered, also in a simulation. The SMS are marked as TEST and may incur costs with your mobile provider.
 - The siren plays at full volume. Take care when testing close to your ear.
 - The app is not distributed through an app store and has not been reviewed by third parties.
 

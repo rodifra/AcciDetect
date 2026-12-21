@@ -13,6 +13,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
+import android.hardware.Sensor
+import android.hardware.SensorManager
 import android.media.AudioAttributes
 import android.media.RingtoneManager
 import android.os.Build
@@ -27,8 +29,6 @@ import android.os.Vibrator
 import org.accidetect.android.PhoneSensors
 import org.accidetect.android.alert.AcciDetectAlert
 import org.accidetect.android.alert.AlertContact
-import org.accidetect.android.ask.AcciDetectAsk
-import org.accidetect.android.ask.AskOutcome
 import org.accidetect.android.ask.AskStyle
 import org.accidetect.android.ask.AskTexts
 import org.accidetect.android.ask.Siren
@@ -48,8 +48,8 @@ import org.accidetect.core.model.Tick
 import org.accidetect.core.model.UserAction
 import org.accidetect.core.report.TrackingJson
 import org.accidetect.core.report.describe
+import org.accidetect.core.report.IgcWriter
 import org.accidetect.core.sim.SyntheticFlight
-import org.accidetect.core.simple.SafetyResult
 import java.io.BufferedWriter
 import java.io.File
 import java.text.SimpleDateFormat
@@ -69,10 +69,9 @@ class MonitorService : Service() {
         const val ACTION_SIM_WALK = "sim_gehen"
         const val ACTION_SIM_SPIRAL = "sim_spirale"
         const val ACTION_SIM_LAUNCH = "sim_start"
-        const val ACTION_LIB_ASK = "bibliothek_stufe2"
         const val ACTION_LIB_ALERT = "bibliothek_stufe3"
         val SIM_ACTIONS = setOf(ACTION_SIM_IMPACT, ACTION_SIM_WALK, ACTION_SIM_SPIRAL, ACTION_SIM_LAUNCH,
-            ACTION_LIB_ASK, ACTION_LIB_ALERT)
+            ACTION_LIB_ALERT)
         const val ACTION_STOP = "stop"
         const val ACTION_RESET = "zuruecksetzen"
         const val ACTION_OK = "ok"
@@ -127,11 +126,12 @@ class MonitorService : Service() {
 
     /** Counts the starts and stops; work of an older session recognises itself by it and ends. */
     @Volatile private var session = 0
-    private var raw: BufferedWriter? = null
+    private var igcFile: BufferedWriter? = null
+    private var igc: IgcWriter? = null
     private var wakeLock: PowerManager.WakeLock? = null
     private val siren by lazy { Siren(this) }
 
-    /** A running trial of the library for stage 2 or 3 (instead of the test app's own chain). */
+    /** A running trial of the library for stage 3 (instead of the test app's own chain). */
     private var libraryStop: (() -> Unit)? = null
     private var libraryConfirm: () -> Unit = {}
     private var contacts: List<String> = emptyList()
@@ -170,7 +170,7 @@ class MonitorService : Service() {
             ACTION_END_FLIGHT -> userAction(UserAction.EndFlight, "END_FLIGHT")
             ACTION_ACK -> if (libraryStop != null) libraryConfirm() else coreHandler.post {
                 val idx = lastAlarmContact ?: return@post
-                rawLine("RESULT,CONTACT_ACK,$idx")
+                igcNote("RESULT,CONTACT_ACK,$idx")
                 core?.onActionResult(ActionResult.ContactAcknowledged(idx))
             }
         }
@@ -189,8 +189,8 @@ class MonitorService : Service() {
         val mySession = ++session
         startInForeground()
         clearDisplay()
-        if (mode == ACTION_LIB_ASK || mode == ACTION_LIB_ALERT) {
-            startLibraryTrial(alert = mode == ACTION_LIB_ALERT)
+        if (mode == ACTION_LIB_ALERT) {
+            startLibraryTrial()
             changed()
             return
         }
@@ -209,8 +209,8 @@ class MonitorService : Service() {
         ackPoller = java.util.concurrent.Executors.newSingleThreadScheduledExecutor().also {
             it.scheduleWithFixedDelay({ runCatching { pollAcks() } }, 10, 10, java.util.concurrent.TimeUnit.SECONDS)
         }
-        val rawFile = if (settings.recordRaw && !simulation) File(dir, "$prefix-raw.csv") else null
-        logFile = rawFile?.absolutePath ?: ""
+        val target = if (settings.recordIgc) File(dir, "$prefix.igc") else null
+        logFile = target?.absolutePath ?: ""
 
         wakeLock = (getSystemService(POWER_SERVICE) as PowerManager)
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "accidetect:monitor").also { it.acquire(12 * 3600 * 1000L) }
@@ -218,7 +218,7 @@ class MonitorService : Service() {
         coreHandler.post {
             if (session != mySession) return@post
             nextStatusMs = 0L
-            raw = rawFile?.bufferedWriter()?.also { it.write("# AcciDetect log: t_ms,TYPE,values…\n") }
+            if (target != null) openIgc(target)
             val profile = PilotProfile(settings.discipline, contactCount = contacts.size)
             core = AcciDetect(profile, settings.parameterSet()) { onCoreEvent(it) }
             val modeText = when (mode) {
@@ -258,8 +258,9 @@ class MonitorService : Service() {
             sensors?.stop()
             sensors = null
             core = null
-            raw?.close()
-            raw = null
+            igc = null
+            igcFile?.close()
+            igcFile = null
         }
         if (reset) oldUploader?.addRestart("App reset")
         // Sends what is left; can take several seconds without network.
@@ -279,7 +280,7 @@ class MonitorService : Service() {
     private fun reset() {
         stopSiren()
         coreHandler.post {
-            rawLine("ACTION,RESET")
+            igcNote("ACTION,RESET")
             core?.onUserAction(UserAction.ImOk)
             // After the all-clear, which is also handled on the main thread.
             mainHandler.post { stopMonitoring(reset = true) }
@@ -303,10 +304,12 @@ class MonitorService : Service() {
     /** Runs on the core thread. */
     private fun feed(sample: Sample) {
         val c = core ?: return
-        rawSample(sample)
+        igc?.add(sample)
         c.onSample(sample)
         if (sample.tMs >= nextStatusMs) {
             nextStatusMs = sample.tMs + 5_000
+            // So that little is lost if the phone breaks in an accident.
+            igcFile?.flush()
             val s = c.status()
             status = s
             uploader?.let { it.add(TrackingJson.status(settings.deviceName, it.nextSeq(), s)) }
@@ -354,39 +357,30 @@ class MonitorService : Service() {
         step()
     }
 
-    // --- Trial of the libraries for stages 2 and 3 --------------------------------------------
+    // --- Trial of the library for stage 3 -----------------------------------------------------
 
     /**
-     * Runs a simulated impact exactly as an app would that integrates stage 2 or 3. Everything on the
-     * screen comes from the library. The messages of stage 3 appear in the history; they are also sent
-     * as SMS, marked as TEST, if SMS is switched on.
+     * Runs a simulated impact exactly as an app would that integrates stage 3. Everything on the screen
+     * comes from the library. The messages appear in the history and are sent to the contacts as SMS,
+     * marked as TEST.
      */
-    private fun startLibraryTrial(alert: Boolean) {
-        val style = AskStyle(AskTexts.forLanguage(settings.pilotLang))
-        val onStatus = { r: SafetyResult -> note("Stage 1: ${r.level}${if (r.flying) ", flying" else ""} ${r.reasons.joinToString("; ")}") }
-        libraryTrial = "Library stage ${if (alert) 3 else 2} (simulated impact)"
-        note("$libraryTrial. You can lock the phone now." + if (alert) " SMS ${smsState()}" else " Nothing is sent.")
-        if (alert) {
-            val real = settings.smsEnabled && settings.activeContacts.isNotEmpty()
-            val people = settings.activeContacts.mapIndexed { i, c -> AlertContact("Contact ${i + 1}", c, settings.activeContactLangs[i]) }
-                .ifEmpty { listOf(AlertContact("Example 1", "-", settings.pilotLang), AlertContact("Example 2", "-", "en")) }
-            var last = 0
-            val safety = AcciDetectAlert.start(this, settings.pilotName, people, style = style, simulate = true, onStatus = onStatus) { m ->
-                last = m.contactIndex
-                note("Stage 3 ${m.kind} to ${m.contact.name}${if (real) "" else " (not sent)"}: ${m.text}")
-                if (real) sendSms(m.contactIndex, m.contact.address, "AcciDetect TEST: ${m.text}") { m.delivered() }
-                else mainHandler.postDelayed({ m.delivered() }, 5000)
-            }
-            libraryStop = { safety.stop(allClear = true) }
-            libraryConfirm = { safety.contactConfirmed(last) }
-        } else {
-            val safety = AcciDetectAsk.start(this, style, simulate = true, onStatus = onStatus) { r ->
-                note("Stage 2: ${r.outcome}${if (r.pilotAsked) " (pilot asked for help)" else ""}${if (r.revoke) " (revoke)" else ""} ${r.reasons.joinToString("; ")}")
-                if (r.outcome == AskOutcome.HELP_NEEDED) mainHandler.postDelayed({ r.helpInformed() }, 5000)
-            }
-            libraryStop = { safety.stop() }
-            libraryConfirm = {}
+    private fun startLibraryTrial() {
+        libraryTrial = "Library stage 3 (simulated impact)"
+        note("$libraryTrial. You can lock the phone now. SMS ${smsState()}")
+        val real = settings.activeContacts.isNotEmpty()
+        val people = settings.activeContacts.mapIndexed { i, c -> AlertContact("Contact ${i + 1}", c, settings.activeContactLangs[i]) }
+            .ifEmpty { listOf(AlertContact("Example 1", "-", settings.pilotLang), AlertContact("Example 2", "-", "en")) }
+        var last = 0
+        val safety = AcciDetectAlert.start(this, settings.pilotName, people,
+            style = AskStyle(AskTexts.forLanguage(settings.pilotLang)), simulate = true,
+            onStatus = { r -> note("Stage 1: ${r.level}${if (r.flying) ", flying" else ""} ${r.reasons.joinToString("; ")}") }) { m ->
+            last = m.contactIndex
+            note("Stage 3 ${m.kind} to ${m.contact.name}${if (real) "" else " (no contact entered, not sent)"}: ${m.text}")
+            if (real) sendSms(m.contactIndex, m.contact.address, "AcciDetect TEST: ${m.text}") { m.delivered() }
+            else mainHandler.postDelayed({ m.delivered() }, 5000)
         }
+        libraryStop = { safety.stop(allClear = true) }
+        libraryConfirm = { safety.contactConfirmed(last) }
     }
 
     // --- Core events ------------------------------------------------------------------------
@@ -394,6 +388,7 @@ class MonitorService : Service() {
     /** Runs on the core thread (synchronously from the core). Calls back into the core only via post. */
     private fun onCoreEvent(e: DetectionEvent) {
         uploader?.let { it.add(TrackingJson.event(settings.deviceName, it.nextSeq(), e)) }
+        igc?.note(e.tMs, "EVENT,${e.describe()}")
         log(e)
         when (e) {
             is DetectionEvent.SensorsChanged -> capabilitySummary = e.report.summary()
@@ -457,7 +452,7 @@ class MonitorService : Service() {
     private fun userAction(action: UserAction, code: String) {
         mainHandler.post { stopSiren() }
         coreHandler.post {
-            rawLine("ACTION,$code")
+            igcNote("ACTION,$code")
             note("Input: $code")
             core?.onUserAction(action)
         }
@@ -465,23 +460,22 @@ class MonitorService : Service() {
 
     private fun changed() = mainHandler.post { onChange?.invoke() }
 
-    // --- Raw data (tools-replay format) ------------------------------------------------------
+    // --- Recording as IGC file (docs/IGC_Format.md) ---------------------------------------------
 
-    private fun rawSample(s: Sample) {
-        val w = raw ?: return
-        when (s) {
-            is ImuSample -> w.write("${s.tMs},IMU,${f(s.ax)},${f(s.ay)},${f(s.az)},${s.gx?.let(::f) ?: ""},${s.gy?.let(::f) ?: ""},${s.gz?.let(::f) ?: ""}\n")
-            is GnssSample -> w.write("${s.tMs},GNSS,${s.lat},${s.lon},${s.altM ?: ""},${f(s.groundSpeedMs)},${s.verticalSpeedMs ?: ""},${f(s.horizontalAccuracyM)}\n")
-            is BaroSample -> w.write("${s.tMs},BARO,${String.format(Locale.ROOT, "%.3f", s.pressureHpa)}\n")
-            else -> Unit
-        }
+    private fun openIgc(target: File) {
+        val manager = getSystemService(SENSOR_SERVICE) as SensorManager
+        fun has(type: Int) = simulation || manager.getDefaultSensor(type) != null
+        val out = target.bufferedWriter(Charsets.US_ASCII)
+        igcFile = out
+        igc = IgcWriter(System.currentTimeMillis(), settings.pilotName, if (simulation) "SIMULATION" else "",
+            "${Build.MANUFACTURER} ${Build.MODEL}", packageManager.getPackageInfo(packageName, 0).versionName ?: "",
+            gyro = has(Sensor.TYPE_GYROSCOPE), baro = has(Sensor.TYPE_PRESSURE)) { out.write(it + "\r\n") }
     }
 
-    private fun rawLine(rest: String) {
-        raw?.write("${System.currentTimeMillis()},$rest\n")
+    private fun igcNote(text: String) {
+        // In a simulation the time in the file is that of the simulated flight.
+        igc?.note(if (simulation) core?.status()?.tMs ?: return else System.currentTimeMillis(), text)
     }
-
-    private fun f(v: Double) = String.format(Locale.ROOT, "%.4f", v)
 
     // --- Alerting (test) ---------------------------------------------------------------------
 
@@ -494,7 +488,7 @@ class MonitorService : Service() {
 
     private fun sendAlarmSmsNow(e: DetectionEvent.Alarm) {
         if (!alarmActive) return // ended or reset in the meantime
-        val idx = e.contactIndex ?: return note("No contacts entered – tracking only")
+        val idx = e.contactIndex ?: return note("No contacts entered – no SMS, tracking only")
         val number = contacts.getOrNull(idx) ?: return
         val lang = langOf(idx)
         val pos = e.position
@@ -508,22 +502,17 @@ class MonitorService : Service() {
         val name = pilotName(lang)
         val confirm = "${settings.mapUrl(lang)}&kontakt=${idx + 1}"
         val text = Texts.get(lang, "sms_alarm", "name" to name, "pos" to where, "link" to confirm)
-        if (!settings.smsEnabled) {
-            note("SMS off – alarm to contact ${idx + 1} in tracking only")
-            return
-        }
         val mySession = session
-        sendSms(idx, number, text) {
+        sendSms(idx, number, text, stillNeeded = { session == mySession && alarmActive }) {
             coreHandler.post {
                 if (session != mySession) return@post
-                rawLine("RESULT,ALARM_DELIVERED,$idx")
+                igcNote("RESULT,ALARM_DELIVERED,$idx")
                 core?.onActionResult(ActionResult.AlarmDelivered(idx))
             }
         }
     }
 
     private fun sendAllClearSms() {
-        if (!settings.smsEnabled) return
         alarmedContacts.forEach { idx ->
             val number = contacts.getOrNull(idx) ?: return@forEach
             val lang = langOf(idx)
@@ -547,7 +536,7 @@ class MonitorService : Service() {
         for (idx in up.fetchAcks()) {
             if (!acked.add(idx)) continue
             coreHandler.post {
-                rawLine("RESULT,CONTACT_ACK,$idx")
+                igcNote("RESULT,CONTACT_ACK,$idx")
                 core?.onActionResult(ActionResult.ContactAcknowledged(idx))
             }
             note("Contact ${idx + 1} confirmed on the map: tries to reach the pilot and sends help otherwise")
@@ -559,16 +548,22 @@ class MonitorService : Service() {
         }
     }
 
-    private fun smsState(): String = if (!settings.smsEnabled) "off" else smsSender.obstacle()?.let { "on, but $it" } ?: "on"
+    private fun smsState(): String =
+        (if (settings.activeContacts.isEmpty()) "no contact entered" else smsSender.obstacle())?.let { "NOT possible: $it" } ?: "ready"
 
-    /** Sends only if SMS is switched on. The history shows whether the SMS has really gone out. */
-    private fun sendSms(idx: Int, number: String, text: String, onSent: () -> Unit = {}) {
-        if (!settings.smsEnabled) return
+    /**
+     * The history shows whether the SMS has really gone out. Without network it is tried again every
+     * 30 s as long as it is [stillNeeded], at most [tries] times.
+     */
+    private fun sendSms(idx: Int, number: String, text: String, tries: Int = 6, stillNeeded: () -> Boolean = { false }, onSent: () -> Unit = {}) {
         val mySession = session
         smsSender.send(number, text) { problem ->
             if (problem == null) onSent()
+            val again = problem != null && problem != SmsSender.NO_ANSWER && smsSender.obstacle() == null && tries > 1 && stillNeeded()
+            if (again) mainHandler.postDelayed({ if (stillNeeded()) sendSms(idx, number, text, tries - 1, stillNeeded, onSent) }, 30_000)
             // After a reset the history stays empty.
-            if (session == mySession) note(if (problem == null) "SMS to contact ${idx + 1} sent" else "SMS to contact ${idx + 1} NOT sent: $problem")
+            if (session == mySession) note(if (problem == null) "SMS to contact ${idx + 1} sent"
+                else "SMS to contact ${idx + 1} NOT sent: $problem" + if (again) " – next try in 30 s" else "")
         }
     }
 

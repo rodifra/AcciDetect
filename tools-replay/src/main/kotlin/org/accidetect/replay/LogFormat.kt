@@ -9,6 +9,9 @@ import org.accidetect.core.model.GnssSample
 import org.accidetect.core.model.ImuSample
 import org.accidetect.core.model.Sample
 import org.accidetect.core.model.UserAction
+import org.accidetect.core.report.Igc
+import org.accidetect.core.report.IgcWriter
+import java.io.File
 
 /** One line in the log: sample, pilot input or app feedback. */
 sealed interface LogEntry {
@@ -24,7 +27,7 @@ sealed interface LogEntry {
 }
 
 /**
- * Simple CSV log format (draft, to be settled with the community):
+ * Recordings of the test app: IGC files (docs/IGC_Format.md) and the CSV format of version 0.1:
  *
  * ```
  * # t_ms,TYPE,values…
@@ -37,6 +40,23 @@ sealed interface LogEntry {
  * ```
  */
 object LogFormat {
+
+    fun read(file: File): List<LogEntry> =
+        if (file.extension.equals("igc", ignoreCase = true)) readIgc(file.readLines(Charsets.ISO_8859_1)) else read(file.readLines())
+
+    private fun readIgc(lines: List<String>): List<LogEntry> {
+        val flight = Igc.read(lines)
+        val inputs = flight.notes.filter { it.text.startsWith("ACTION,") || it.text.startsWith("RESULT,") }
+            // A reset ends an alarm like "I'm OK".
+            .map { n -> parse("${n.tMs},${n.text.replace("ACTION,RESET", "ACTION,IM_OK")}".split(',')) }
+        return (flight.samples.map { LogEntry.Data(it) } + inputs).sortedBy { it.tMs }
+    }
+
+    fun writeIgc(samples: List<Sample>, target: File) = target.bufferedWriter(Charsets.US_ASCII).use { out ->
+        val igc = IgcWriter(samples.first().tMs, glider = "SIMULATION", baro = samples.any { it is BaroSample },
+            gyro = samples.any { it is ImuSample && it.gx != null }) { out.write(it + "\r\n") }
+        samples.forEach(igc::add)
+    }
 
     fun read(lines: List<String>): List<LogEntry> = lines.mapIndexedNotNull { index, raw ->
         val line = raw.trim()
@@ -78,18 +98,6 @@ object LogFormat {
                 },
             )
             else -> error("Unknown type '${f[1]}'")
-        }
-    }
-
-    fun write(samples: List<Sample>): String = buildString {
-        appendLine("# AcciDetect log: t_ms,TYPE,values…")
-        for (s in samples) {
-            when (s) {
-                is ImuSample -> appendLine(listOf(s.tMs, "IMU", s.ax, s.ay, s.az, s.gx ?: "", s.gy ?: "", s.gz ?: "").joinToString(","))
-                is GnssSample -> appendLine(listOf(s.tMs, "GNSS", s.lat, s.lon, s.altM ?: "", s.groundSpeedMs, s.verticalSpeedMs ?: "", s.horizontalAccuracyM).joinToString(","))
-                is BaroSample -> appendLine("${s.tMs},BARO,${s.pressureHpa}")
-                else -> Unit
-            }
         }
     }
 }

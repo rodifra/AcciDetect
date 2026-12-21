@@ -13,6 +13,9 @@ import android.telephony.SmsManager
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
+import org.accidetect.core.model.GnssSample
+import org.accidetect.core.model.ImuSample
+import org.accidetect.core.report.Igc
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -22,6 +25,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.Implementation
+import org.robolectric.annotation.Implements
 import org.robolectric.shadows.ShadowLooper
 import org.robolectric.shadows.ShadowSmsManager
 import java.time.Duration
@@ -31,8 +36,14 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
+@Config(sdk = [34], shadows = [SmsSenderTest.NoDivide::class])
 class SmsSenderTest {
+    /** Like the phone on which no alarm SMS went out. */
+    @Implements(SmsManager::class)
+    class NoDivide : ShadowSmsManager() {
+        @Implementation fun divideMessage(text: String): ArrayList<String> = throw SecurityException("getGroupIdLevel1")
+    }
+
     private val app: Application = RuntimeEnvironment.getApplication()
     private val main = shadowOf(Looper.getMainLooper())
     private val manager = app.getSystemService(SmsManager::class.java).createForSubscriptionId(1)
@@ -72,6 +83,17 @@ class SmsSenderTest {
         assertTrue(results[0]!!.contains("flight mode"))
     }
 
+    @Test fun longTextsAreDividedWithoutAndroid() {
+        val alarm = "Möglicher Unfall – Position (±5 m). ".repeat(12)
+        val parts = SmsSender.split(alarm)
+        assertEquals(alarm.replace("–", "-").replace("±", "+/-"), parts.joinToString(""))
+        assertEquals(listOf(153, 153, 150), parts.map { it.length })
+        assertEquals(1, SmsSender.split("x".repeat(160)).size)
+        assertEquals(listOf(76, 5), SmsSender.split("€".repeat(81)).map { it.length })
+        val emoji = SmsSender.split("ł" + "🪂".repeat(40))
+        assertTrue(emoji.size == 2 && emoji.all { it.length <= 67 && !it.last().isHighSurrogate() }, emoji.map { it.length }.toString())
+    }
+
     @Test fun missingPermissionIsReported() {
         shadowOf(app).denyPermissions(Manifest.permission.SEND_SMS)
         SmsSender(app).send("0791234567", "Test") { results += it }
@@ -82,13 +104,11 @@ class SmsSenderTest {
 
     /** The main screen says whether alarm SMS would go out, and otherwise why not. */
     @Test fun mainScreenShowsWhetherSmsIsReady() {
-        assertTrue("Alarm SMS: off" in screen())
-        Settings(app).apply { smsEnabled = true }
-        assertTrue("Alarm SMS: no contact entered" in screen())
+        assertTrue("Alarm SMS: NOT possible, no contact entered" in screen())
         Settings(app).apply { contacts = listOf("0791234567", "", "") }
         assertTrue("Alarm SMS: ready, 1 contact(s)" in screen())
         shadowOf(app).denyPermissions(Manifest.permission.SEND_SMS)
-        assertTrue("Alarm SMS: SMS permission missing" in screen())
+        assertTrue("Alarm SMS: NOT possible, SMS permission missing" in screen())
     }
 
     private fun screen(): String {
@@ -100,9 +120,13 @@ class SmsSenderTest {
         return all
     }
 
+    @Test fun simulatedLaunchAccident_sendsAlarmSms() = simulate(MonitorService.ACTION_SIM_LAUNCH)
+
     @Test fun simulatedImpact_sendsAlarmSms() = simulate(MonitorService.ACTION_SIM_IMPACT)
 
     @Test fun libraryStage3_sendsAlarmSms() = simulate(MonitorService.ACTION_LIB_ALERT)
+
+    private fun idleAll() = ShadowLooper.getAllLoopers().filter { it.thread.isAlive }.forEach { runCatching { shadowOf(it).idle() } }
 
     private fun history() = synchronized(MonitorService.eventLog) { MonitorService.eventLog.joinToString("\n") }
 
@@ -111,20 +135,29 @@ class SmsSenderTest {
             trackerUrl = "http://127.0.0.1:9"
             pilotName = "Kim"
             contacts = listOf("0791234567", "", "")
-            smsEnabled = true
         }
         val service = Robolectric.buildService(MonitorService::class.java, Intent(mode)).create().startCommand(0, 1)
         val end = System.currentTimeMillis() + 60_000
         while (lastSms() == null && "NOT sent" !in history() && System.currentTimeMillis() < end) {
             main.idleFor(Duration.ofMillis(50))
-            ShadowLooper.getAllLoopers().filter { it.thread.isAlive }.forEach { runCatching { shadowOf(it).idle() } }
+            idleAll()
         }
         assertNotNull(lastSms(), history())
         assertEquals("0791234567", lastSms().destinationAddress)
         assertTrue(lastSms().parts.joinToString("").contains("Kim"))
         assertTrue(lastSms().parts.joinToString("").contains("TEST"))
         answer(Activity.RESULT_OK)
+        idleAll()
         assertTrue("SMS to contact 1 sent" in history(), history())
+        val igc = java.io.File(MonitorService.logFile)
         service.destroy()
+        if (mode == MonitorService.ACTION_LIB_ALERT) return
+        idleAll()
+        val text = igc.readText()
+        assertTrue(text.startsWith("AXYY") && text.endsWith("\r\n"))
+        val flight = Igc.read(text.lines())
+        assertTrue(flight.samples.any { it is ImuSample } && flight.samples.any { it is GnssSample })
+        assertTrue(flight.notes.any { "Alarm to contact 1" in it.text }, flight.notes.toString())
+        assertTrue(flight.notes.any { it.text == "RESULT,ALARM_DELIVERED,0" }, flight.notes.toString())
     }
 }

@@ -151,7 +151,7 @@
     <div class="tools">
       <div class="tool">
         <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="13" y="3" width="22" height="42" rx="5" fill="none" stroke="currentColor" stroke-width="2.5"/><rect x="18" y="12" width="12" height="7" rx="1.5" fill="var(--red)"/><path d="M18 25h12M18 30h8" stroke="currentColor" stroke-width="2"/><circle cx="24" cy="39" r="2" fill="currentColor"/></svg>
-        <h3>Android test app</h3><p>Records raw data, shows state and reasons, all parameters are adjustable. Optionally sends real test SMS to stored contacts. Includes a simulation for dry runs on the ground.</p></div>
+        <h3>Android test app</h3><p>Records every flight as an IGC file with acceleration data, shows state and reasons, all parameters are adjustable. Alarms go to stored contacts as real test SMS. Includes a simulation for dry runs on the ground.</p></div>
       <div class="tool">
         <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="3" y="7" width="42" height="34" rx="4" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M8 34 C14 20 20 30 26 18 S36 14 40 12" fill="none" stroke="var(--red)" stroke-width="2.5" stroke-dasharray="1 4" stroke-linecap="round"/><circle cx="40" cy="12" r="3.5" fill="var(--red)"/></svg>
         <h3>Test tracking</h3><p>Small server with a web view: map, track, current alarm stage, sensors and every status change with its reason. The app buffers data through coverage gaps and sends it later.</p></div>
@@ -207,7 +207,7 @@
       <div><h3>No guarantee that an accident is detected</h3><ul><li>The thresholds are untested assumptions.</li><li>Sensors may be missing or throttled.</li><li>Battery, phone or mobile network may fail.</li><li>Some accidents look like a normal landing to the sensors, for example hanging in a tree without impact.</li></ul></div>
       <div><h3>No guarantee against false alarms</h3><p>AcciDetect may raise an alarm although nothing has happened, and deliberately accepts this. Anyone who stores contacts should tell them in advance that test alarms are possible and agree on how they should respond.</p></div>
       <div><h3>Not a substitute for emergency calls</h3><p>If you can, call for help yourself: <b>112</b> (Europe), in Switzerland Rega <b>1414</b>. AcciDetect does not replace a reserve parachute, emergency beacon, live tracking, radio or a flying companion. It is not a certified emergency, protective or medical product. Please do not take more risks because of AcciDetect.</p></div>
-      <div><h3>Test app</h3><p>A tool for collecting data, not for real emergencies. SMS are only sent when enabled, are marked TEST and may incur costs. The siren is very loud.</p></div>
+      <div><h3>Test app</h3><p>A tool for collecting data, not for real emergencies. Every alarm is really sent as SMS to the contacts entered, also in a simulation. The SMS are marked TEST and may incur costs. The siren is very loud.</p></div>
       <div><h3>Data and privacy</h3><p>The core computes only on the phone. The test app only sends data to a tracking server that you enter yourself. Shared flight data is used only for development, anonymised before publication, and accident data is handled with respect for those affected.</p></div>
       <div><h3>Contributions welcome</h3><p>Bug reports, flight data, experience from rescue missions, notes on thresholds and code are explicitly welcome: <a href="mailto:accidetect@zagboom.ch">accidetect@zagboom.ch</a>.</p></div>
     </div>

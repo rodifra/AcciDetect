@@ -52,7 +52,7 @@ class SmsSender(context: Context) {
         }
         try {
             val sms = managerForTests ?: manager()
-            val parts = sms.divideMessage(text)
+            val parts = split(text)
             var missing = parts.size
             receiver = object : BroadcastReceiver() {
                 override fun onReceive(c: Context, i: Intent) {
@@ -66,8 +66,14 @@ class SmsSender(context: Context) {
             val sent = ArrayList(parts.indices.map {
                 PendingIntent.getBroadcast(context, it, Intent(action).setPackage(context.packageName), PendingIntent.FLAG_IMMUTABLE)
             })
-            sms.sendMultipartTextMessage(to, null, parts, sent, null)
-            main.postDelayed({ finish("no answer from the phone after ${TIMEOUT_MS / 1000} s") }, TIMEOUT_MS)
+            try {
+                sms.sendMultipartTextMessage(to, null, parts, sent, null)
+            } catch (e: RuntimeException) {
+                // Last resort: the parts as separate messages.
+                Log.w("AcciDetect", "Long SMS", e)
+                parts.forEachIndexed { i, part -> sms.sendTextMessage(to, null, part, sent[i], null) }
+            }
+            main.postDelayed({ finish(NO_ANSWER) }, TIMEOUT_MS)
         } catch (e: Exception) {
             Log.w("AcciDetect", "SMS", e)
             main.post { finish(e.message ?: e.javaClass.simpleName) }
@@ -91,8 +97,44 @@ class SmsSender(context: Context) {
 
     companion object {
         private const val TIMEOUT_MS = 60_000L
+
+        /** The SMS may have gone out nevertheless. */
+        const val NO_ANSWER = "no answer from the phone after 60 s"
+
+        /** The SMS alphabet (GSM 03.38); the characters of the second list count twice. */
+        private const val GSM = "@£$¥èéùìòÇ\nØø\rÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ !\"#¤%&'()*+,-./0123456789:;<=>?¡" +
+            "ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÑÜ§¿abcdefghijklmnopqrstuvwxyzäöñüà"
+        private const val GSM_DOUBLE = "^{}\\[~]|€"
         internal var managerForTests: SmsManager? = null
         private val counter = AtomicInteger()
+
+        /**
+         * Divides a long text into the parts of one SMS. SmsManager.divideMessage() cannot be used: for
+         * long texts some phones require the permission to read the phone state and otherwise abort with
+         * the error "getGroupIdLevel1", so that no alarm SMS is sent.
+         *
+         * A single character outside the SMS alphabet more than doubles the number of parts; common ones
+         * are therefore replaced.
+         */
+        fun split(original: String): ArrayList<String> {
+            val text = original.replace('–', '-').replace('—', '-').replace("±", "+/-").replace('’', '\'')
+                .replace("…", "...").replace('\u00A0', ' ').replace('\u202F', ' ')
+            val gsm = text.all { it in GSM || it in GSM_DOUBLE }
+            fun size(c: Char) = if (gsm && c in GSM_DOUBLE) 2 else 1
+            if (text.sumOf { size(it) } <= (if (gsm) 160 else 70)) return arrayListOf(text)
+            val limit = if (gsm) 153 else 67
+            val parts = ArrayList<String>()
+            var start = 0
+            var used = 0
+            for (i in text.indices) {
+                // Do not separate the two halves of a character such as an emoji.
+                val needed = size(text[i]) + if (text[i].isHighSurrogate()) 1 else 0
+                if (used + needed > limit) { parts += text.substring(start, i); start = i; used = 0 }
+                used += size(text[i])
+            }
+            parts += text.substring(start)
+            return parts
+        }
 
         /** "+41 (0)79 123 45 67" → "+41791234567" */
         fun cleanNumber(number: String): String {
