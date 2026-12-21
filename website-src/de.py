@@ -63,8 +63,13 @@ T = {
     "chain_c2": "<b>Lieber eine Rückfrage zu viel.</b> Ein verpasster Unfall wiegt schwerer als ein Fehlalarm. Nach jedem Flugende ohne anschliessende Bewegung fragt der Kern irgendwann nach.",
     "chain_c3": "<b>Kein Server, keine Kosten.</b> Der Kern entscheidet, die App führt aus. Welche Wege sie nutzt (SMS, eigenes Backend, FANET), entscheidet die App.",
 
-    "sens_h2": "Läuft mit dem Minimum, wird mit jedem Sensor besser",
-    "sens_p": "Der Kern erkennt selbst, welche Sensoren Daten liefern, und meldet, welche Bausteine damit laufen. Fällt ein Sensor aus, sieht man das sofort in der App und im Tracking.",
+    "sens_h2": "Ihr Handy genügt",
+    "sens_p": "AcciDetect braucht nur GPS und den Bewegungssensor. Beides steckt in fast jedem Smartphone. Jeder weitere Sensor macht die Erkennung genauer, ist aber nicht nötig.",
+    "sens_cards": "<div><span class=\"tag\">Nötig</span><h3>GPS und Bewegungssensor</h3><p>In fast jedem Handy eingebaut</p><ul><li>harter Aufprall</li><li>Unfall beim Start</li><li>Spirale oder Trudeln bis zum Boden</li><li>keine Bewegung nach dem Flug</li><li>Entwarnung, sobald Sie gehen oder weiterfliegen</li></ul></div><div><span class=\"tag\">Macht es genauer</span><h3>Barometer</h3><p>In manchen Handys eingebaut</p><ul><li>erkennt das Flugende zuverlässiger</li><li>unterscheidet sanftes und ungebremstes Aufsetzen</li><li>bemerkt eine Spirale knapp über dem Boden, auch wenn sie noch ausgeleitet wird</li></ul></div><div><span class=\"tag\">Geplant, noch nicht verfügbar</span><h3>Karten und Verkehrsdaten</h3><p>Gelände, Landeplätze, FLARM, FANET, OGN</p><ul><li>Landung im Wasser, Wald oder Fels</li><li>Hinweis auf eine Baumlandung</li><li>Zusammenstoss mit einem anderen Fluggerät</li><li>weniger Fehlalarme auf bekannten Landeplätzen</li></ul></div>",
+    "miss_h3": "Und wenn ein Sensor ausfällt?",
+    "miss_p": "Der Kern merkt es innert Sekunden und meldet es der App. So wissen Sie immer, woran Sie sind:",
+    "miss_list": "<li><b>Alles da</b><span>Die Erkennung läuft mit allen heute genutzten Sensoren.</span></li><li><b>Barometer fehlt</b><span>Die Erkennung läuft weiter, aber etwas weniger genau.</span></li><li><b>GPS oder Bewegungssensor fehlt</b><span>Keine zuverlässige Erkennung. Verlassen Sie sich nicht darauf.</span></li>",
+    "sens_dev": "Für Entwickler: alle Bausteine und ihre Sensoren",
     "sens_legend": "<svg class=\"dot\" viewBox=\"0 0 14 14\" aria-hidden=\"true\"><circle cx=\"7\" cy=\"7\" r=\"6\" fill=\"currentColor\"/></svg> voll &nbsp; <svg class=\"dot\" viewBox=\"0 0 14 14\" aria-hidden=\"true\"><circle cx=\"7\" cy=\"7\" r=\"5.25\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\"/><path d=\"M7 1a6 6 0 0 0 0 12z\" fill=\"currentColor\"/></svg> eingeschränkt &nbsp; – nicht möglich. Unter dem Strich: geplant, noch nicht umgesetzt. Jede Stufe enthält die vorherige.",
 
 

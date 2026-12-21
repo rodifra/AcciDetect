@@ -72,6 +72,26 @@ pre.log{background:var(--card);padding:16px 18px;border-radius:8px;font:13.5px/1
 @media(max-width:600px){.step{grid-template-columns:1fr;gap:4px}}
 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:clamp(20px,3vw,44px)}
 .cols p{font-size:16px}
+.need{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:28px 0}
+.need>div{background:var(--card);border-radius:12px;padding:20px;border-top:6px solid var(--red)}
+.need>div:nth-child(2){border-color:var(--ok)}
+.need>div:nth-child(3){background:none;border:1px dashed var(--soft);padding-top:25px}
+.need .tag{font-weight:700;font-size:14px;color:var(--reddeep)}
+.need>div:nth-child(2) .tag{color:var(--ok)}.need>div:nth-child(3) .tag{color:var(--soft)}
+.need h3{font:800 28px/1.1 "Sofia Sans Condensed",sans-serif;margin:2px 0 4px;overflow-wrap:break-word}
+.need p{font-size:15px;color:var(--soft);margin:0 0 12px}
+.need ul,.miss{margin:0;padding:0;list-style:none}
+.need li{padding:7px 0 7px 26px;border-top:1px solid var(--line);position:relative}
+.need li::before{position:absolute;left:2px;content:"\2713";color:var(--ok);font-weight:700}
+.need>div:nth-child(2) li::before{content:"+"}.need>div:nth-child(3) li::before{content:"\2026";color:var(--soft)}
+.miss{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:14px 0 28px}
+.miss li{position:relative;padding-left:24px}
+.miss li::before{content:"";position:absolute;left:0;top:6px;width:14px;height:14px;border-radius:50%;background:var(--ok)}
+.miss li:nth-child(2)::before{background:#d99a1f}.miss li:nth-child(3)::before{background:var(--red)}
+.miss b{display:block}.miss span{font-size:15px;color:var(--soft)}
+summary{cursor:pointer;font-weight:600;padding:12px 0;border-block:1px solid var(--line)}
+summary:focus-visible{outline:3px solid var(--red);outline-offset:3px}
+@media(max-width:860px){.need,.miss{grid-template-columns:minmax(0,1fr)}}
 .tiers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:28px 0 10px}
 .tiers div{background:var(--card);padding:16px;border-radius:10px;display:grid;gap:6px;align-content:start}
 .tiers div:first-child{background:var(--ink);color:var(--bg)}

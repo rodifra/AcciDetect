@@ -63,8 +63,13 @@ T = {
     "chain_c2": "<b>Mieux vaut une question de trop.</b> Un accident manqué pèse plus lourd qu'une fausse alerte. Après chaque fin de vol sans mouvement ensuite, le noyau finit par demander.",
     "chain_c3": "<b>Pas de serveur, pas de frais.</b> Le noyau décide, l'application exécute. Les canaux utilisés (SMS, propre serveur, FANET) sont le choix de l'application.",
 
-    "sens_h2": "Fonctionne avec le minimum, s'améliore avec chaque capteur",
-    "sens_p": "Le noyau détecte lui-même quels capteurs fournissent des données et indique quels modules peuvent fonctionner avec. Si un capteur tombe en panne, on le voit immédiatement dans l'application et dans le suivi.",
+    "sens_h2": "Votre téléphone suffit",
+    "sens_p": "AcciDetect n'a besoin que du GPS et du capteur de mouvement. Presque tous les smartphones ont les deux. Chaque capteur supplémentaire rend la détection plus précise, mais n'est pas nécessaire.",
+    "sens_cards": "<div><span class=\"tag\">Nécessaire</span><h3>GPS et capteur de mouvement</h3><p>Intégrés dans presque tous les téléphones</p><ul><li>choc violent</li><li>accident au décollage</li><li>spirale ou vrille jusqu'au sol</li><li>aucun mouvement après le vol</li><li>fin d'alerte dès que vous marchez ou continuez à voler</li></ul></div><div><span class=\"tag\">Plus de précision</span><h3>Baromètre</h3><p>Intégré dans certains téléphones</p><ul><li>détecte la fin du vol de façon plus fiable</li><li>distingue un atterrissage en douceur d'un posé sans freiner</li><li>remarque une spirale juste au-dessus du sol, même si elle est encore stoppée</li></ul></div><div><span class=\"tag\">Prévu, pas encore disponible</span><h3>Cartes et données de trafic</h3><p>Terrain, atterrissages, FLARM, FANET, OGN</p><ul><li>atterrissage dans l'eau, la forêt ou les rochers</li><li>indice d'un atterrissage dans un arbre</li><li>collision avec un autre aéronef</li><li>moins de fausses alertes sur les atterrissages connus</li></ul></div>",
+    "miss_h3": "Et si un capteur tombe en panne ?",
+    "miss_p": "Le noyau le remarque en quelques secondes et le signale à l'application. Vous savez ainsi toujours où vous en êtes :",
+    "miss_list": "<li><b>Tout est là</b><span>La détection fonctionne avec tous les capteurs utilisés aujourd'hui.</span></li><li><b>Baromètre absent</b><span>La détection continue, mais un peu moins précisément.</span></li><li><b>GPS ou capteur de mouvement absent</b><span>Pas de détection fiable. Ne vous y fiez pas.</span></li>",
+    "sens_dev": "Pour les développeurs : tous les modules et leurs capteurs",
     "sens_legend": "<svg class=\"dot\" viewBox=\"0 0 14 14\" aria-hidden=\"true\"><circle cx=\"7\" cy=\"7\" r=\"6\" fill=\"currentColor\"/></svg> complet &nbsp; <svg class=\"dot\" viewBox=\"0 0 14 14\" aria-hidden=\"true\"><circle cx=\"7\" cy=\"7\" r=\"5.25\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\"/><path d=\"M7 1a6 6 0 0 0 0 12z\" fill=\"currentColor\"/></svg> limité &nbsp; – impossible. Sous le trait : prévu, pas encore réalisé. Chaque niveau inclut le précédent.",
 
 

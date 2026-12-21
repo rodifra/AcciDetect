@@ -63,8 +63,13 @@ T = {
     "chain_c2": "<b>Better one check-in too many.</b> A missed accident weighs more than a false alarm. After every end of flight without movement afterwards, the core eventually asks.",
     "chain_c3": "<b>No server, no costs.</b> The core decides, the app acts. Which channels it uses (SMS, its own backend, FANET) is up to the app.",
 
-    "sens_h2": "Runs on the minimum, gets better with every sensor",
-    "sens_p": "The core detects by itself which sensors deliver data and reports which modules can run with them. If a sensor fails, it shows up immediately in the app and in the tracking.",
+    "sens_h2": "Your phone is enough",
+    "sens_p": "AcciDetect only needs GPS and the motion sensor. Almost every smartphone has both. Every further sensor makes the detection more accurate but is not required.",
+    "sens_cards": "<div><span class=\"tag\">Required</span><h3>GPS and motion sensor</h3><p>Built into almost every phone</p><ul><li>hard impact</li><li>accident at launch</li><li>spiral or spin down to the ground</li><li>no movement after the flight</li><li>all-clear as soon as you walk or fly on</li></ul></div><div><span class=\"tag\">Makes it more accurate</span><h3>Barometer</h3><p>Built into some phones</p><ul><li>detects the end of the flight more reliably</li><li>tells a gentle touchdown from an unbraked one</li><li>notices a spiral just above the ground, even if it is still recovered</li></ul></div><div><span class=\"tag\">Planned, not available yet</span><h3>Maps and traffic data</h3><p>Terrain, landing fields, FLARM, FANET, OGN</p><ul><li>landing in water, forest or rock</li><li>indication of a tree landing</li><li>collision with another aircraft</li><li>fewer false alarms on known landing fields</li></ul></div>",
+    "miss_h3": "And if a sensor fails?",
+    "miss_p": "The core notices within seconds and tells the app. So you always know where you stand:",
+    "miss_list": "<li><b>Everything there</b><span>Detection runs with all sensors used today.</span></li><li><b>Barometer missing</b><span>Detection continues, but is slightly less accurate.</span></li><li><b>GPS or motion sensor missing</b><span>No reliable detection. Do not rely on it.</span></li>",
+    "sens_dev": "For developers: all modules and their sensors",
     "sens_legend": "<svg class=\"dot\" viewBox=\"0 0 14 14\" aria-hidden=\"true\"><circle cx=\"7\" cy=\"7\" r=\"6\" fill=\"currentColor\"/></svg> full &nbsp; <svg class=\"dot\" viewBox=\"0 0 14 14\" aria-hidden=\"true\"><circle cx=\"7\" cy=\"7\" r=\"5.25\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\"/><path d=\"M7 1a6 6 0 0 0 0 12z\" fill=\"currentColor\"/></svg> limited &nbsp; – not possible. Below the line: planned, not yet implemented. Each tier includes the previous one.",
 
 
