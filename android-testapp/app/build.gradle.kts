@@ -11,9 +11,11 @@ android {
         applicationId = "org.accidetect.testapp"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.1.1"
     }
+
+    testOptions { unitTests.isIncludeAndroidResources = true }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -40,4 +42,6 @@ kotlin {
 dependencies {
     implementation(project(":core"))
     implementation(project(":accidetect-android-alert"))
+    testImplementation(kotlin("test-junit"))
+    testImplementation("org.robolectric:robolectric:4.14.1")
 }

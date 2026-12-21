@@ -53,6 +53,8 @@ class MainActivity : Activity() {
     private lateinit var okButton: Button
     private lateinit var helpButton: Button
     private lateinit var smsCheck: CheckBox
+    private lateinit var smsView: TextView
+    private val smsSender by lazy { SmsSender(this) }
     private lateinit var urlEdit: EditText
     private lateinit var deviceView: TextView
     private lateinit var disciplineSpinner: Spinner
@@ -99,7 +101,7 @@ class MainActivity : Activity() {
         super.onPause()
         MonitorService.onChange = null
         handler.removeCallbacksAndMessages(null)
-        saveSettings()
+        saveSettings(askSms = false)
     }
 
     private fun tick() {
@@ -112,12 +114,13 @@ class MainActivity : Activity() {
     private fun buildUi(): View {
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(12), dp(16), dp(24)) }
 
-        root += text("Test app – does not replace emergency alerting. Values not validated.", 12f, Color.rgb(184, 50, 42))
+        root += text("Test app – does not replace emergency alerting. Values not validated. Version ${appVersion()}", 12f, Color.rgb(184, 50, 42))
 
         stateView = text("", 20f, Color.BLACK, bold = true)
         countdownView = text("", 28f, Color.rgb(184, 50, 42), bold = true)
         infoView = text("", 13f, Color.DKGRAY)
-        root += stateView; root += countdownView; root += infoView
+        smsView = text("", 13f, Color.DKGRAY)
+        root += stateView; root += countdownView; root += infoView; root += smsView
 
         alertButtons = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         okButton = button("I'm OK", Color.rgb(47, 125, 79)) { MonitorService.send(this, MonitorService.ACTION_OK) }
@@ -170,6 +173,7 @@ class MainActivity : Activity() {
             setOnCheckedChangeListener { _, on -> if (on) ensureSmsPermission() }
         }
         root += smsCheck
+        root += button("Send test SMS to contact 1") { sendTestSms() }
         disciplineSpinner = Spinner(this).apply {
             adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, Discipline.entries.map { it.name })
         }
@@ -227,6 +231,14 @@ class MainActivity : Activity() {
                 if (MonitorService.logFile.isNotEmpty()) append("\nRaw data: ").append(MonitorService.logFile)
             }
         }
+        val contacts = contactEdits.count { it.text.isNotBlank() }
+        val problem = when {
+            !smsCheck.isChecked -> "off (switch on below under \"Pilot and contacts\")"
+            contacts == 0 -> "no contact entered"
+            else -> smsSender.obstacle()
+        }
+        smsView.text = "Alarm SMS: " + (problem ?: "ready, $contacts contact(s)")
+        smsView.setTextColor(if (problem != null && smsCheck.isChecked) Color.rgb(184, 50, 42) else Color.DKGRAY)
         logView.text = synchronized(MonitorService.eventLog) { MonitorService.eventLog.joinToString("\n") }
     }
 
@@ -264,6 +276,25 @@ class MainActivity : Activity() {
             val result = uploader.testConnection()
             runOnUiThread { AlertDialog.Builder(this).setTitle("Test tracking").setMessage(result).setPositiveButton("OK", null).show() }
         }.start()
+    }
+
+    /** Checks number, permission, SIM and network without a simulation. */
+    private fun sendTestSms() {
+        val number = contactEdits[0].text.toString()
+        if (number.isBlank()) { toast("Enter the phone number of contact 1 first"); return }
+        if (checkSelfPermission(Manifest.permission.SEND_SMS) != PackageManager.PERMISSION_GRANTED) { ensureSmsPermission(); return }
+        AlertDialog.Builder(this)
+            .setMessage("Send a test SMS to $number?")
+            .setPositiveButton("Send") { _, _ ->
+                toast("Sending…")
+                smsSender.send(number, "AcciDetect TEST: this is only a test message, no alarm.") { problem ->
+                    if (!isFinishing && !isDestroyed) AlertDialog.Builder(this).setTitle("Test SMS")
+                        .setMessage(if (problem == null) "The phone has sent the SMS." else "Not sent: $problem")
+                        .setPositiveButton("OK", null).show()
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 
     /**
@@ -322,7 +353,7 @@ class MainActivity : Activity() {
         rawCheck.isChecked = settings.recordRaw
     }
 
-    private fun saveSettings() {
+    private fun saveSettings(askSms: Boolean = true) {
         settings.pilotName = nameEdit.text.toString()
         settings.contacts = contactEdits.map { it.text.toString() }
         settings.pilotLang = Texts.LANGS[langSpinner.selectedItemPosition]
@@ -332,7 +363,7 @@ class MainActivity : Activity() {
         settings.trackerUrl = urlEdit.text.toString()
         settings.discipline = Discipline.entries[disciplineSpinner.selectedItemPosition]
         settings.recordRaw = rawCheck.isChecked
-        if (settings.smsEnabled) ensureSmsPermission()
+        if (askSms && settings.smsEnabled) ensureSmsPermission()
     }
 
     private fun langSpinner() = Spinner(this).apply {
@@ -354,8 +385,9 @@ class MainActivity : Activity() {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode != REQ_SMS) return
-        if (grantResults.isNotEmpty() && grantResults.all { it == PackageManager.PERMISSION_GRANTED }) { toast("SMS permission granted"); return }
+        // An empty result only means that another permission question was already open.
+        if (requestCode != REQ_SMS || grantResults.isEmpty()) return
+        if (grantResults.all { it == PackageManager.PERMISSION_GRANTED }) { toast("SMS permission granted"); return }
         // Android 13+ blocks SEND_SMS for apps from outside the Play Store without a visible dialog.
         AlertDialog.Builder(this)
             .setTitle("SMS permission blocked")
@@ -385,6 +417,7 @@ class MainActivity : Activity() {
 
     private companion object { const val REQ_SMS = 2 }
 
+    private fun appVersion() = packageManager.getPackageInfo(packageName, 0).versionName
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
     private fun toast(t: String) = Toast.makeText(this, t, Toast.LENGTH_SHORT).show()
 

@@ -4,16 +4,13 @@
 package org.accidetect.testapp
 
 import android.Manifest
-import android.app.Activity
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
-import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.media.AudioAttributes
@@ -27,8 +24,6 @@ import android.os.PowerManager
 import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
-import android.telephony.SmsManager
-import android.util.Log
 import org.accidetect.android.PhoneSensors
 import org.accidetect.android.alert.AcciDetectAlert
 import org.accidetect.android.alert.AlertContact
@@ -84,7 +79,6 @@ class MonitorService : Service() {
         const val ACTION_HELP = "hilfe"
         const val ACTION_END_FLIGHT = "flug_beenden"
         const val ACTION_ACK = "kontakt_bestaetigt"
-        private const val ACTION_SMS_SENT = "org.accidetect.testapp.SMS_SENT"
 
         private const val CH_MONITOR = "monitor"
         private const val CH_ALERT = "alert"
@@ -142,6 +136,7 @@ class MonitorService : Service() {
     private var libraryConfirm: () -> Unit = {}
     private var contacts: List<String> = emptyList()
     private var contactLangs: List<String> = emptyList()
+    private val smsSender by lazy { SmsSender(this) }
     private val smsExecutor = java.util.concurrent.Executors.newSingleThreadExecutor()
     private fun langOf(idx: Int) = contactLangs.getOrNull(idx) ?: settings.pilotLang
     private fun pilotName(lang: String) = settings.pilotName.ifBlank { Texts.get(lang, "pilot_default") }
@@ -163,9 +158,6 @@ class MonitorService : Service() {
         coreThread = HandlerThread("accidetect-core").also { it.start() }
         coreHandler = Handler(coreThread.looper)
         createChannels()
-        val filter = IntentFilter(ACTION_SMS_SENT)
-        if (Build.VERSION.SDK_INT >= 33) registerReceiver(smsReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
-        else @Suppress("UnspecifiedRegisterReceiverFlag") registerReceiver(smsReceiver, filter)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -187,7 +179,6 @@ class MonitorService : Service() {
 
     override fun onDestroy() {
         stopMonitoring()
-        unregisterReceiver(smsReceiver)
         coreThread.quitSafely()
         super.onDestroy()
     }
@@ -237,7 +228,7 @@ class MonitorService : Service() {
                 ACTION_SIM_LAUNCH -> " (simulation launch accident: take-off run, fall, lying still)"
                 else -> ""
             }
-            note("Monitoring started$modeText, ${contacts.size} contact(s), SMS ${if (settings.smsEnabled) "on" else "off"}")
+            note("Monitoring started$modeText, ${contacts.size} contact(s), SMS ${smsState()}")
             if (simulation) startSimulation(mode, mySession) else startSensors(mySession)
             scheduleTick(mySession)
         }
@@ -367,23 +358,26 @@ class MonitorService : Service() {
 
     /**
      * Runs a simulated impact exactly as an app would that integrates stage 2 or 3. Everything on the
-     * screen comes from the library. Messages are only shown in the history, nothing is sent.
+     * screen comes from the library. The messages of stage 3 appear in the history; they are also sent
+     * as SMS, marked as TEST, if SMS is switched on.
      */
     private fun startLibraryTrial(alert: Boolean) {
         val style = AskStyle(AskTexts.forLanguage(settings.pilotLang))
         val onStatus = { r: SafetyResult -> note("Stage 1: ${r.level}${if (r.flying) ", flying" else ""} ${r.reasons.joinToString("; ")}") }
         libraryTrial = "Library stage ${if (alert) 3 else 2} (simulated impact)"
-        note("$libraryTrial. You can lock the phone now. Nothing is sent.")
+        note("$libraryTrial. You can lock the phone now." + if (alert) " SMS ${smsState()}" else " Nothing is sent.")
         if (alert) {
+            val real = settings.smsEnabled && settings.activeContacts.isNotEmpty()
             val people = settings.activeContacts.mapIndexed { i, c -> AlertContact("Contact ${i + 1}", c, settings.activeContactLangs[i]) }
                 .ifEmpty { listOf(AlertContact("Example 1", "-", settings.pilotLang), AlertContact("Example 2", "-", "en")) }
             var last = 0
             val safety = AcciDetectAlert.start(this, settings.pilotName, people, style = style, simulate = true, onStatus = onStatus) { m ->
                 last = m.contactIndex
-                note("Stage 3 ${m.kind} to ${m.contact.name} (not sent): ${m.text}")
-                mainHandler.postDelayed({ m.delivered() }, 5000)
+                note("Stage 3 ${m.kind} to ${m.contact.name}${if (real) "" else " (not sent)"}: ${m.text}")
+                if (real) sendSms(m.contactIndex, m.contact.address, "AcciDetect TEST: ${m.text}") { m.delivered() }
+                else mainHandler.postDelayed({ m.delivered() }, 5000)
             }
-            libraryStop = { safety.stop() }
+            libraryStop = { safety.stop(allClear = true) }
             libraryConfirm = { safety.contactConfirmed(last) }
         } else {
             val safety = AcciDetectAsk.start(this, style, simulate = true, onStatus = onStatus) { r ->
@@ -518,35 +512,23 @@ class MonitorService : Service() {
             note("SMS off – alarm to contact ${idx + 1} in tracking only")
             return
         }
-        if (checkSelfPermission(Manifest.permission.SEND_SMS) != PackageManager.PERMISSION_GRANTED) {
-            note("SMS permission missing")
-            return
-        }
-        try {
-            val sms = if (Build.VERSION.SDK_INT >= 31) getSystemService(SmsManager::class.java) else @Suppress("DEPRECATION") SmsManager.getDefault()
-            val parts = sms.divideMessage(text)
-            val sent = ArrayList(parts.indices.map {
-                PendingIntent.getBroadcast(this, idx * 100 + it,
-                    Intent(ACTION_SMS_SENT).setPackage(packageName).putExtra("kontakt", idx).putExtra("letzter", it == parts.lastIndex),
-                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-            })
-            sms.sendMultipartTextMessage(number, null, parts, sent, null)
-            note("SMS to contact ${idx + 1} sent (${parts.size} part(s))")
-        } catch (ex: Exception) {
-            Log.e("AcciDetect", "SMS", ex)
-            note("SMS failed: ${ex.message}")
+        val mySession = session
+        sendSms(idx, number, text) {
+            coreHandler.post {
+                if (session != mySession) return@post
+                rawLine("RESULT,ALARM_DELIVERED,$idx")
+                core?.onActionResult(ActionResult.AlarmDelivered(idx))
+            }
         }
     }
 
     private fun sendAllClearSms() {
-        if (!settings.smsEnabled || checkSelfPermission(Manifest.permission.SEND_SMS) != PackageManager.PERMISSION_GRANTED) return
-        val sms = if (Build.VERSION.SDK_INT >= 31) getSystemService(SmsManager::class.java) else @Suppress("DEPRECATION") SmsManager.getDefault()
+        if (!settings.smsEnabled) return
         alarmedContacts.forEach { idx ->
             val number = contacts.getOrNull(idx) ?: return@forEach
             val lang = langOf(idx)
-            runCatching { sms.sendTextMessage(number, null, Texts.get(lang, "sms_allclear", "name" to pilotName(lang)), null, null) }
+            sendSms(idx, number, Texts.get(lang, "sms_allclear", "name" to pilotName(lang)))
         }
-        note("All-clear SMS to ${alarmedContacts.size} contact(s)")
     }
 
     /**
@@ -570,33 +552,23 @@ class MonitorService : Service() {
             }
             note("Contact ${idx + 1} confirmed on the map: tries to reach the pilot and sends help otherwise")
             val lang = langOf(idx)
-            contacts.getOrNull(idx)?.let { sendSms(it, Texts.get(lang, "sms_thanks", "name" to pilotName(lang))) }
+            contacts.getOrNull(idx)?.let { sendSms(idx, it, Texts.get(lang, "sms_thanks", "name" to pilotName(lang))) }
             mainHandler.post {
                 showAlert(tp("acked_title", "n" to idx + 1), tp("acked_text"), emptyList(), silent = true)
             }
         }
     }
 
-    private fun sendSms(number: String, text: String) {
-        if (!settings.smsEnabled || checkSelfPermission(Manifest.permission.SEND_SMS) != PackageManager.PERMISSION_GRANTED) return
-        val sms = if (Build.VERSION.SDK_INT >= 31) getSystemService(SmsManager::class.java) else @Suppress("DEPRECATION") SmsManager.getDefault()
-        runCatching { sms.sendMultipartTextMessage(number, null, sms.divideMessage(text), null, null) }
-            .onFailure { note("SMS failed: ${it.message}") }
-    }
+    private fun smsState(): String = if (!settings.smsEnabled) "off" else smsSender.obstacle()?.let { "on, but $it" } ?: "on"
 
-    /** Feedback from sending the SMS: the last part has gone out → the alarm counts as delivered. */
-    private val smsReceiver = object : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) {
-            val idx = intent.getIntExtra("kontakt", -1)
-            if (idx < 0 || !intent.getBooleanExtra("letzter", false)) return
-            if (resultCode == Activity.RESULT_OK) {
-                coreHandler.post {
-                    rawLine("RESULT,ALARM_DELIVERED,$idx")
-                    core?.onActionResult(ActionResult.AlarmDelivered(idx))
-                }
-            } else {
-                note("SMS to contact ${idx + 1} not sent (code $resultCode)")
-            }
+    /** Sends only if SMS is switched on. The history shows whether the SMS has really gone out. */
+    private fun sendSms(idx: Int, number: String, text: String, onSent: () -> Unit = {}) {
+        if (!settings.smsEnabled) return
+        val mySession = session
+        smsSender.send(number, text) { problem ->
+            if (problem == null) onSent()
+            // After a reset the history stays empty.
+            if (session == mySession) note(if (problem == null) "SMS to contact ${idx + 1} sent" else "SMS to contact ${idx + 1} NOT sent: $problem")
         }
     }
 
