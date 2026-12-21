@@ -39,5 +39,5 @@ kotlin {
 
 dependencies {
     implementation(project(":core"))
-    implementation(project(":accidetect-android"))
+    implementation(project(":accidetect-android-alert"))
 }

@@ -24,3 +24,8 @@ project(":core").projectDir = file("../core")
 // Android library (integration stage 1); the test app uses its sensor code.
 include(":accidetect-android")
 project(":accidetect-android").projectDir = file("../android-library")
+// Integration stages 2 and 3
+include(":accidetect-android-ask")
+project(":accidetect-android-ask").projectDir = file("../android-ask")
+include(":accidetect-android-alert")
+project(":accidetect-android-alert").projectDir = file("../android-alert")

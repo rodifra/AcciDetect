@@ -141,6 +141,10 @@ class MainActivity : Activity() {
         sim2 += button("Simulation: spiral") { startSim(MonitorService.ACTION_SIM_SPIRAL) }
         sim2 += button("Simulation: launch accident") { startSim(MonitorService.ACTION_SIM_LAUNCH) }
         root += sim2
+        val lib = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        lib += button("Try library: stage 2 (ask)") { startSim(MonitorService.ACTION_LIB_ASK) }
+        lib += button("Try library: stage 3 (alert)") { startSim(MonitorService.ACTION_LIB_ALERT) }
+        root += lib
 
         root += header("History")
         logView = text("", 12f, Color.BLACK).apply { typeface = Typeface.MONOSPACE }
@@ -204,7 +208,7 @@ class MainActivity : Activity() {
         startButton.text = if (running) "Stop monitoring" else "Start monitoring"
 
         val stage = s?.escalation ?: EscalationState.INAKTIV
-        stateView.text = if (!running) "Stopped" else "${s?.phase ?: "Starting…"} · ${stageLabel(stage)}"
+        stateView.text = if (!running) "Stopped" else MonitorService.libraryTrial ?: "${s?.phase ?: "Starting…"} · ${stageLabel(stage)}"
         alertButtons.visibility = if (running && (stage != EscalationState.INAKTIV && stage != EscalationState.ERLEDIGT)) View.VISIBLE else View.GONE
 
         val target = s?.deadlineMs ?: s?.askAtMs

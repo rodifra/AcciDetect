@@ -27,7 +27,7 @@ Background and concept: [docs/01_Research_and_Ideas.md](docs/01_Research_and_Ide
 | Sensor detection and capability overview (minimum GNSS + motion sensor, concept 2.1) | implemented |
 | M1 Touchdown behaviour (barometer): amplifies or attenuates | implemented (first version) |
 | F1 Uncontrolled flight without recovery, E5 launch accident | implemented (first version) |
-| Integration stage 1 for Android (one result, sensors included) | implemented (first version, not yet tested in flight) |
+| Integration stages 1–3 for Android (detect, ask, alert) | implemented (first version, not yet tested on real phones) |
 | F2–F4, E2–E4, M2, N2, H1, H2 | planned – see concept, sections 2.1 and 4 |
 
 ## Structure
@@ -45,6 +45,8 @@ core/            Kotlin Multiplatform core (JVM for Android, framework for iOS)
   sim/           Synthetic flights for tests and demos (selectable sensors)
   simple/        Integration stage 1: one simple result
 android-library/ Android library for integration stage 1 (reads the sensors)
+android-ask/     Stage 2: "Are you OK?" screen, countdown, siren
+android-alert/   Stage 3: contacts one after another, ready-made messages
 tools-replay/    Command-line tool: replay logs, show events with reasons
 tools-tracker/   Test tracking: server with web view (map, level, history with reasons)
 tracking-server/ PHP version of the test tracking for ordinary web hosting
@@ -69,6 +71,7 @@ Requirements: JDK 17 or newer (tested with Temurin 21). The included wrapper dow
 ./gradlew :tools-replay:run --args="--sensors"
 ./gradlew :tools-replay:run --args="--params-list"
 ./gradlew :tools-tracker:run --args="--port 8080 --token secret"
+./gradlew -p android-testapp testDebugUnitTest    # tests of the Android libraries
 ./gradlew -p android-testapp :app:assembleDebug   # APK in android-testapp/app/build/outputs/apk/debug
 ./gradlew :core:linkReleaseFrameworkIosArm64   # macOS only
 ```
@@ -86,7 +89,9 @@ Without network the app buffers and sends later. Alarm SMS are only sent when "R
 
 ## Integration
 
-**The short way (stage 1, Android):** the library reads the sensors and reports one simple result. Details and what remains the app's responsibility: [docs/Integration.md](docs/Integration.md). It is not published yet, see [docs/Publishing.md](docs/Publishing.md).
+**The short way (Android):** three ready-made stages, each integrated with one line: detect, ask the pilot, alert the contacts. Details and what remains the app's responsibility: [docs/Integration.md](docs/Integration.md). They are not published yet, see [docs/Publishing.md](docs/Publishing.md).
+
+Stage 1 as an example:
 
 ```kotlin
 val safety = AcciDetectMonitor.start(context) { result ->

@@ -17,8 +17,6 @@ import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.media.AudioAttributes
-import android.media.AudioManager
-import android.media.MediaPlayer
 import android.media.RingtoneManager
 import android.os.Build
 import android.os.Handler
@@ -32,6 +30,13 @@ import android.os.Vibrator
 import android.telephony.SmsManager
 import android.util.Log
 import org.accidetect.android.PhoneSensors
+import org.accidetect.android.alert.AcciDetectAlert
+import org.accidetect.android.alert.AlertContact
+import org.accidetect.android.ask.AcciDetectAsk
+import org.accidetect.android.ask.AskOutcome
+import org.accidetect.android.ask.AskStyle
+import org.accidetect.android.ask.AskTexts
+import org.accidetect.android.ask.Siren
 import org.accidetect.core.AcciDetect
 import org.accidetect.core.CoreStatus
 import org.accidetect.core.model.ActionResult
@@ -49,6 +54,7 @@ import org.accidetect.core.model.UserAction
 import org.accidetect.core.report.TrackingJson
 import org.accidetect.core.report.describe
 import org.accidetect.core.sim.SyntheticFlight
+import org.accidetect.core.simple.SafetyResult
 import java.io.BufferedWriter
 import java.io.File
 import java.text.SimpleDateFormat
@@ -68,7 +74,10 @@ class MonitorService : Service() {
         const val ACTION_SIM_WALK = "sim_gehen"
         const val ACTION_SIM_SPIRAL = "sim_spirale"
         const val ACTION_SIM_LAUNCH = "sim_start"
-        val SIM_ACTIONS = setOf(ACTION_SIM_IMPACT, ACTION_SIM_WALK, ACTION_SIM_SPIRAL, ACTION_SIM_LAUNCH)
+        const val ACTION_LIB_ASK = "bibliothek_stufe2"
+        const val ACTION_LIB_ALERT = "bibliothek_stufe3"
+        val SIM_ACTIONS = setOf(ACTION_SIM_IMPACT, ACTION_SIM_WALK, ACTION_SIM_SPIRAL, ACTION_SIM_LAUNCH,
+            ACTION_LIB_ASK, ACTION_LIB_ALERT)
         const val ACTION_STOP = "stop"
         const val ACTION_RESET = "zuruecksetzen"
         const val ACTION_OK = "ok"
@@ -89,6 +98,9 @@ class MonitorService : Service() {
         @Volatile var trackingInfo: String = ""
         @Volatile var logFile: String = ""
         @Volatile var lastAlarmContact: Int? = null
+
+        /** Name of the running library trial, otherwise null. */
+        @Volatile var libraryTrial: String? = null
         val eventLog = ArrayDeque<String>()
         var onChange: (() -> Unit)? = null
 
@@ -123,7 +135,11 @@ class MonitorService : Service() {
     @Volatile private var session = 0
     private var raw: BufferedWriter? = null
     private var wakeLock: PowerManager.WakeLock? = null
-    private var player: MediaPlayer? = null
+    private val siren by lazy { Siren(this) }
+
+    /** A running trial of the library for stage 2 or 3 (instead of the test app's own chain). */
+    private var libraryStop: (() -> Unit)? = null
+    private var libraryConfirm: () -> Unit = {}
     private var contacts: List<String> = emptyList()
     private var contactLangs: List<String> = emptyList()
     private val smsExecutor = java.util.concurrent.Executors.newSingleThreadExecutor()
@@ -154,13 +170,13 @@ class MonitorService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
-            ACTION_START, ACTION_SIM_IMPACT, ACTION_SIM_WALK, ACTION_SIM_SPIRAL, ACTION_SIM_LAUNCH -> if (!running) start(intent.action!!)
+            ACTION_START, in SIM_ACTIONS -> if (!running) start(intent!!.action!!)
             ACTION_STOP -> stopMonitoring()
             ACTION_RESET -> reset()
             ACTION_OK -> userAction(UserAction.ImOk, "IM_OK")
             ACTION_HELP -> userAction(UserAction.NeedHelp, "NEED_HELP")
             ACTION_END_FLIGHT -> userAction(UserAction.EndFlight, "END_FLIGHT")
-            ACTION_ACK -> coreHandler.post {
+            ACTION_ACK -> if (libraryStop != null) libraryConfirm() else coreHandler.post {
                 val idx = lastAlarmContact ?: return@post
                 rawLine("RESULT,CONTACT_ACK,$idx")
                 core?.onActionResult(ActionResult.ContactAcknowledged(idx))
@@ -182,6 +198,11 @@ class MonitorService : Service() {
         val mySession = ++session
         startInForeground()
         clearDisplay()
+        if (mode == ACTION_LIB_ASK || mode == ACTION_LIB_ALERT) {
+            startLibraryTrial(alert = mode == ACTION_LIB_ALERT)
+            changed()
+            return
+        }
         contacts = settings.activeContacts
         contactLangs = settings.activeContactLangs
         alarmedContacts.clear()
@@ -235,6 +256,9 @@ class MonitorService : Service() {
         session++
         alarmActive = false
         stopSiren()
+        libraryStop?.invoke()
+        libraryStop = null
+        libraryTrial = null
         ackPoller?.shutdownNow()
         ackPoller = null
         val oldUploader = uploader
@@ -337,6 +361,38 @@ class MonitorService : Service() {
             else note("Simulation finished")
         }
         step()
+    }
+
+    // --- Trial of the libraries for stages 2 and 3 --------------------------------------------
+
+    /**
+     * Runs a simulated impact exactly as an app would that integrates stage 2 or 3. Everything on the
+     * screen comes from the library. Messages are only shown in the history, nothing is sent.
+     */
+    private fun startLibraryTrial(alert: Boolean) {
+        val style = AskStyle(AskTexts.forLanguage(settings.pilotLang))
+        val onStatus = { r: SafetyResult -> note("Stage 1: ${r.level}${if (r.flying) ", flying" else ""} ${r.reasons.joinToString("; ")}") }
+        libraryTrial = "Library stage ${if (alert) 3 else 2} (simulated impact)"
+        note("$libraryTrial. You can lock the phone now. Nothing is sent.")
+        if (alert) {
+            val people = settings.activeContacts.mapIndexed { i, c -> AlertContact("Contact ${i + 1}", c, settings.activeContactLangs[i]) }
+                .ifEmpty { listOf(AlertContact("Example 1", "-", settings.pilotLang), AlertContact("Example 2", "-", "en")) }
+            var last = 0
+            val safety = AcciDetectAlert.start(this, settings.pilotName, people, style = style, simulate = true, onStatus = onStatus) { m ->
+                last = m.contactIndex
+                note("Stage 3 ${m.kind} to ${m.contact.name} (not sent): ${m.text}")
+                mainHandler.postDelayed({ m.delivered() }, 5000)
+            }
+            libraryStop = { safety.stop() }
+            libraryConfirm = { safety.contactConfirmed(last) }
+        } else {
+            val safety = AcciDetectAsk.start(this, style, simulate = true, onStatus = onStatus) { r ->
+                note("Stage 2: ${r.outcome}${if (r.pilotAsked) " (pilot asked for help)" else ""}${if (r.revoke) " (revoke)" else ""} ${r.reasons.joinToString("; ")}")
+                if (r.outcome == AskOutcome.HELP_NEEDED) mainHandler.postDelayed({ r.helpInformed() }, 5000)
+            }
+            libraryStop = { safety.stop() }
+            libraryConfirm = {}
+        }
     }
 
     // --- Core events ------------------------------------------------------------------------
@@ -547,28 +603,10 @@ class MonitorService : Service() {
     // --- Sound, vibration, notifications -----------------------------------------------------
 
     private fun startSiren() {
-        if (player != null || !running) return
-        val audio = getSystemService(AUDIO_SERVICE) as AudioManager
-        audio.setStreamVolume(AudioManager.STREAM_ALARM, audio.getStreamMaxVolume(AudioManager.STREAM_ALARM), 0)
-        val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM) ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
-        player = runCatching {
-            MediaPlayer().apply {
-                setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
-                setDataSource(this@MonitorService, uri)
-                isLooping = true
-                prepare()
-                start()
-            }
-        }.getOrNull()
-        vibrate(longArrayOf(0, 800, 300, 800, 300, 800), repeat = 0)
+        if (running) siren.start()
     }
 
-    private fun stopSiren() {
-        player?.runCatching { stop(); release() }
-        player = null
-        vibrator().cancel()
-    }
+    private fun stopSiren() = siren.stop()
 
     @Suppress("DEPRECATION")
     private fun vibrator() = getSystemService(VIBRATOR_SERVICE) as Vibrator

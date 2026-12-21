@@ -4,6 +4,7 @@
 package org.accidetect.core.simple
 
 import org.accidetect.core.AcciDetect
+import org.accidetect.core.model.ActionResult
 import org.accidetect.core.model.DetectionEvent
 import org.accidetect.core.model.Discipline
 import org.accidetect.core.model.Effect
@@ -53,16 +54,22 @@ data class SafetyResult(
  * [onResult] is called whenever [SafetyResult.level] or [SafetyResult.flying] changes. Like the core
  * itself, this class needs samples from the app and is not thread-safe. On Android, the library
  * `accidetect-android` reads the sensors and uses this class.
+ *
+ * Stages 2 and 3 use it too: they additionally evaluate [onEvent] (check-back, siren, alarm to
+ * contact 0, 1 … of [contactCount]). The detection is therefore the same at every stage.
  */
 class SimpleDetector(
     discipline: Discipline = Discipline.GLEITSCHIRM,
     params: ParameterSet = ParameterSet(),
+    contactCount: Int = 0,
+    private val onEvent: (DetectionEvent) -> Unit = {},
     private val onResult: (SafetyResult) -> Unit,
 ) {
     private var clearedBy: String? = null
-    private val core = AcciDetect(PilotProfile(discipline, contactCount = 0), params) {
+    private val core = AcciDetect(PilotProfile(discipline, contactCount = contactCount), params) {
         if (it is DetectionEvent.AllClear) clearedBy = it.detail
         if (it is DetectionEvent.FlightEnded) clearedBy = null
+        onEvent(it)
     }
 
     /** The latest result; null before the first sample. */
@@ -83,6 +90,16 @@ class SimpleDetector(
 
     /** The pilot has ended the flight in the app: ends the current suspicion. */
     fun endFlight() = action(UserAction.EndFlight)
+
+    /** The pilot asks for help: alarm without waiting. */
+    fun needHelp() = action(UserAction.NeedHelp)
+
+    /** Stages 2 and 3: an alarm has been delivered or confirmed. */
+    fun report(result: ActionResult) {
+        if (this.result == null) return
+        core.onActionResult(result)
+        update()
+    }
 
     private fun action(a: UserAction) {
         if (result == null) return

@@ -15,6 +15,8 @@ Goal: apps integrate AcciDetect with a single line. **Nothing has been published
 
 - `io.github.rodifra:accidetect-core`: the core, without dependencies
 - `io.github.rodifra:accidetect-android`: integration stage 1, brings the core along
+- `io.github.rodifra:accidetect-android-ask`: integration stage 2, brings stage 1 along
+- `io.github.rodifra:accidetect-android-alert`: integration stage 3, brings stage 2 along
 
 ## Maven Central, once
 
