@@ -16,7 +16,7 @@ The detection is the same at every stage. The stages differ only in how much the
 Requirements: Android 8.0 (API 26), Kotlin or Java 17.
 
 ```kotlin
-implementation("org.accidetect:accidetect-android:0.1.0-SNAPSHOT")
+implementation("io.github.rodifra:accidetect-android:0.1.0-SNAPSHOT")
 ```
 
 The library is **not published yet**; for now, build it locally with `./gradlew -p android-testapp publishToMavenLocal` and add `mavenLocal()` to the repositories of your app. See [Publishing.md](Publishing.md).

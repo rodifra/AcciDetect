@@ -13,13 +13,13 @@ Goal: apps integrate AcciDetect with a single line. **Nothing has been published
 
 ## Artifacts
 
-- `accidetect-core`: the core, without dependencies
-- `accidetect-android`: integration stage 1, brings the core along
+- `io.github.rodifra:accidetect-core`: the core, without dependencies
+- `io.github.rodifra:accidetect-android`: integration stage 1, brings the core along
 
 ## Maven Central, once
 
-1. Decide on the **group** (first part of the coordinate). It should not change later. It has to be proven: `io.github.<user name>` is verified automatically when signing up with GitHub; a domain is verified with a DNS TXT record. `org.accidetect` therefore requires owning `accidetect.org`. The Kotlin package names stay `org.accidetect` in any case.
-2. Create an account at [central.sonatype.com](https://central.sonatype.com) and verify the namespace.
+1. The **group** is `io.github.rodifra` (decided on 21 December 2026) and must not change after the first release. The Kotlin package names are `org.accidetect`.
+2. Sign up at [central.sonatype.com](https://central.sonatype.com) **with the GitHub account `rodifra`**. The namespace `io.github.rodifra` is then normally verified automatically; check it under "Namespaces".
 3. Create a user token there and a GPG key; publish the public key on a key server.
 4. Store the token and the key as GitHub Actions secrets or in `~/.gradle/gradle.properties`, **never in this repository**: `mavenCentralUsername`, `mavenCentralPassword`, `signingInMemoryKey`, `signingInMemoryKeyPassword`.
 
@@ -28,7 +28,7 @@ Goal: apps integrate AcciDetect with a single line. **Nothing has been published
 On macOS, so that the iOS parts of the core are included:
 
 ```bash
-./gradlew -p android-testapp publishToMavenCentral -Paccidetect.group=<group> -Paccidetect.version=0.1.0
+./gradlew -p android-testapp publishToMavenCentral -Paccidetect.version=0.1.0
 ```
 
 Then check and release the upload in the Central Portal. Versions ending in `-SNAPSHOT` are not accepted for a release.

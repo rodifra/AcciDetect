@@ -1,10 +1,9 @@
 // Shared publishing data for Maven repositories (Groovy, so that both Gradle builds can apply it).
-// group and version: -Paccidetect.group=… -Paccidetect.version=…
+// The group is fixed (the Kotlin packages stay org.accidetect). Version: -Paccidetect.version=…
 //   Local test:     gradlew -p android-testapp publishToMavenLocal
 //   Maven Central:  see docs/Publishing.md
-def groupId = providers.gradleProperty("accidetect.group").getOrElse("org.accidetect")
 def versionName = providers.gradleProperty("accidetect.version").getOrElse("0.1.0-SNAPSHOT")
-group = groupId
+group = "io.github.rodifra"
 version = versionName
 
 mavenPublishing {
