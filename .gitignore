@@ -23,3 +23,5 @@ tracking-token.txt
 *.p12
 *.jks
 *.keystore
+
+Maven Token/

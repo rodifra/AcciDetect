@@ -35,11 +35,21 @@ class AcciDetectAlertTest {
 
     @After fun end() { safety?.stop() }
 
+    /** After stop() the detection thread may end at any moment; an ending thread has nothing left to do. */
+    private fun idle(looper: Looper) {
+        try {
+            shadowOf(looper).idle()
+        } catch (e: IllegalStateException) {
+            looper.thread.join(5000)
+            if (looper.thread.isAlive) throw e
+        }
+    }
+
     private fun pass(seconds: Int, until: () -> Boolean = { false }) {
         repeat(seconds * 20) {
             if (until()) return
             shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(50))
-            ShadowLooper.getAllLoopers().filter { it.thread.isAlive }.forEach { shadowOf(it).idle() }
+            ShadowLooper.getAllLoopers().filter { it.thread.isAlive }.forEach(::idle)
             shadowOf(Looper.getMainLooper()).idle()
         }
     }
