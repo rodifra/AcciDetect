@@ -23,17 +23,17 @@ Goal: apps integrate AcciDetect with a single line. **Nothing has been published
 1. The **group** is `io.github.rodifra` (decided on 21 December 2026) and must not change after the first release. The Kotlin package names are `org.accidetect`.
 2. Sign up at [central.sonatype.com](https://central.sonatype.com) **with the GitHub account `rodifra`**. The namespace `io.github.rodifra` is then normally verified automatically; check it under "Namespaces".
 3. Create a user token there and a GPG key; publish the public key on a key server.
-4. Store the token and the key as GitHub Actions secrets or in `~/.gradle/gradle.properties`, **never in this repository**: `mavenCentralUsername`, `mavenCentralPassword`, `signingInMemoryKey`, `signingInMemoryKeyPassword`.
+4. Store both as GitHub Actions secrets of this repository, **never in the repository itself**: `MAVEN_CENTRAL_USERNAME`, `MAVEN_CENTRAL_PASSWORD`, `SIGNING_KEY` (whole ASCII-armoured private key), `SIGNING_PASSWORD`.
 
 ## Every release
 
-On macOS, so that the iOS parts of the core are included:
+1. On GitHub: Actions → "Publish libraries" → "Run workflow". Enter the version, leave "Upload" off. This builds, tests and signs everything without uploading.
+2. If that was successful, run it again with "Upload" on.
+3. Check the upload at [central.sonatype.com/publishing/deployments](https://central.sonatype.com/publishing/deployments). It is not public yet. **"Publish" makes it public for good, "Drop" discards it.**
 
-```bash
-./gradlew -p android-testapp publishToMavenCentral -Paccidetect.version=0.1.0
-```
+Versions: `0.1.0-alpha1`, `-beta1`, `-rc1` for previews, `0.1.0` for a release. Every version can only be used once.
 
-Then check and release the upload in the Central Portal. Versions ending in `-SNAPSHOT` are not accepted for a release.
+The workflow (`.github/workflows/publish.yml`) only starts by hand. The iOS parts of the core are included as Kotlin libraries for Kotlin Multiplatform apps; Swift apps need a framework, which is not published yet.
 
 ## Local test
 

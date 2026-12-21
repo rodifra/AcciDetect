@@ -15,3 +15,11 @@ data/accident-igc/**/*.igc
 data/accident-igc/**/*.IGC
 __pycache__/
 tracking-token.txt
+
+# Keys never belong in the repository
+*.asc
+*.gpg
+*.key
+*.p12
+*.jks
+*.keystore

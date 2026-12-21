@@ -1,0 +1,68 @@
+# Builds, tests and signs the libraries and, if wanted, uploads them to Maven Central.
+# Only started by hand (Actions → "Publish libraries" → "Run workflow"). The upload is not public yet:
+# it has to be released at https://central.sonatype.com/publishing/deployments. See docs/Publishing.md.
+name: Publish libraries
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version, e.g. 0.1.0-alpha1 (cannot be used again after the release)
+        required: true
+        default: 0.1.0-alpha1
+      upload:
+        description: Upload to Maven Central (off = only build, test and sign)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency: publish
+
+jobs:
+  publish:
+    # Linux is enough: Kotlin compiles the iOS libraries (klib) of the core on every system. Only the
+    # framework for Swift needs macOS; it is not part of this publication.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      VERSION: ${{ inputs.version }}
+    steps:
+      - name: Check the version
+        run: |
+          if ! printf '%s' "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-(alpha|beta|rc)[0-9]+)?$'; then
+            echo "::error::Invalid version. Expected e.g. 0.1.0 or 0.1.0-alpha1"; exit 1
+          fi
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Test the core
+        run: ./gradlew :core:jvmTest
+      - name: Test the Android libraries
+        run: ./gradlew -p android-testapp testDebugUnitTest
+      # The secrets are only available from here on.
+      - name: Build and sign
+        run: ./gradlew -p android-testapp publishToMavenLocal "-Paccidetect.version=$VERSION" -Pkotlin.native.enableKlibsCrossCompilation=true
+        env:
+          ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ secrets.SIGNING_KEY }}
+          ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ secrets.SIGNING_PASSWORD }}
+      - name: Check the signatures
+        run: |
+          cd ~/.m2/repository/io/github/rodifra
+          ls
+          for m in accidetect-core accidetect-core-iosarm64 accidetect-android accidetect-android-ask accidetect-android-alert; do
+            test -f "$m/$VERSION/$m-$VERSION.pom.asc" || { echo "::error::$m is missing or not signed"; exit 1; }
+          done
+      - name: Upload to Maven Central
+        if: ${{ inputs.upload }}
+        run: ./gradlew -p android-testapp publishToMavenCentral "-Paccidetect.version=$VERSION" -Pkotlin.native.enableKlibsCrossCompilation=true
+        env:
+          ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+          ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+          ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ secrets.SIGNING_KEY }}
+          ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ secrets.SIGNING_PASSWORD }}
