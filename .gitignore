@@ -13,6 +13,7 @@ android-build-log.txt
 # Accident IGC files: third-party data, local only (the list data/accident-igc/README.md is versioned)
 data/accident-igc/**/*.igc
 data/accident-igc/**/*.IGC
+data/accident-igc/catalogue.csv
 __pycache__/
 tracking-token.txt
 

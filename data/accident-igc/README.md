@@ -2,7 +2,7 @@
 
 Goal: real flight recordings (IGC or raw data) of flights that demonstrably ended in an accident, to check AcciDetect's scenarios and thresholds.
 
-**As of December 2026: no file is available.** A search found no publicly downloadable IGC files of accident flights. Investigation bodies and associations do analyse the track logs, but they only publish reports with graphics and figures, not the files. On platforms such as XContest or DHV-XC accident flights are not marked, and their terms of use do not allow redistribution.
+**As of December 2026: one file, kept locally:** a reserve descent from 2022 (category B), recorded with GNSS and barometer only, without motion data. A search found no publicly downloadable IGC files of accident flights. Investigation bodies and associations do analyse the track logs, but they only publish reports with graphics and figures, not the files. On platforms such as XContest or DHV-XC accident flights are not marked, and their terms of use do not allow redistribution.
 
 Note: `*.igc` in this folder is ignored by git. Accident data is third-party data, often with severe consequences for those affected and their relatives. It stays local, is used only for development, and no names are given here.
 
@@ -59,5 +59,7 @@ data/accident-igc/
   A-spiral/2024-xx-yy_place.igc
   B-reserve/...
   ...
-  catalogue.csv   # file, category, source, permission, consequences, remarks (no names)
+  catalogue.csv   # file, category, source, permission, sensors, consequences, remarks (no names)
 ```
+
+The catalogue also stays local, because together with the files it can identify the people involved.
