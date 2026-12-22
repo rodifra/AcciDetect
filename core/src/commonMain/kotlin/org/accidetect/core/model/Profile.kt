@@ -8,10 +8,9 @@ enum class Discipline { GLEITSCHIRM, TANDEM, HIKE_AND_FLY, SPEEDFLYING, HAENGEGL
 
 enum class PhonePlacement { COCKPIT, HOSENTASCHE, AUTOMATISCH }
 
-enum class ReserveType { RUNDKAPPE, KREUZKAPPE, STEUERBAR, UNBEKANNT }
-
 /**
- * The pilot's settings before the flight.
+ * The pilot's settings before the flight. The reserve type is deliberately not part of it: the
+ * detection must work for every reserve (decision of the project owner, 22.12.2026).
  *
  * @param contactCount number of emergency contacts entered. Only the app knows the contacts
  * themselves (names, numbers); the core addresses them by their index 0, 1, 2 …
@@ -19,7 +18,6 @@ enum class ReserveType { RUNDKAPPE, KREUZKAPPE, STEUERBAR, UNBEKANNT }
 data class PilotProfile(
     val discipline: Discipline,
     val placement: PhonePlacement = PhonePlacement.AUTOMATISCH,
-    val reserve: ReserveType = ReserveType.UNBEKANNT,
     val contactCount: Int,
 ) {
     init {

@@ -17,6 +17,7 @@ import android.os.Build
 import android.os.SystemClock
 import org.accidetect.android.DetectionRunner
 import org.accidetect.core.model.ActionResult
+import org.accidetect.core.model.ClearReason
 import org.accidetect.core.model.DetectionEvent
 import org.accidetect.core.model.Discipline
 import org.accidetect.core.params.ParameterSet
@@ -54,6 +55,9 @@ class AskController(
         private set
     internal var onScreenChange: (() -> Unit)? = null
 
+    /** An alarm has gone out and has not been revoked yet. */
+    private var alarmRaised = false
+
     fun start() {
         current?.stop()
         current = this
@@ -61,7 +65,16 @@ class AskController(
         runner.start()
     }
 
+    /**
+     * Ends monitoring. Ending it by hand always means "I'm OK": if a check-back or an alarm is
+     * running, an all-clear is passed on first, with revokeAlarm when contacts have been alerted.
+     */
     fun stop() {
+        if (screen != null || alarmRaised) {
+            onEvent(DetectionEvent.AllClear(System.currentTimeMillis(), ClearReason.PILOT_OK,
+                "Monitoring ended by the pilot", revokeAlarm = alarmRaised))
+            alarmRaised = false
+        }
         runner.stop()
         siren.stop()
         show(null)
@@ -88,6 +101,8 @@ class AskController(
 
     private fun handle(e: DetectionEvent) {
         val t = style.texts
+        if (e is DetectionEvent.Alarm) alarmRaised = true
+        if (e is DetectionEvent.AllClear) alarmRaised = false
         when (e) {
             is DetectionEvent.AskPilot -> show(AskScreen(t.question, t.explanation,
                 SystemClock.elapsedRealtime() + (e.deadlineMs - e.tMs), alarm = false), sound = true)

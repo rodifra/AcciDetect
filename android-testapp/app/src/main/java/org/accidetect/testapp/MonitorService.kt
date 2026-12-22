@@ -163,7 +163,7 @@ class MonitorService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_START, in SIM_ACTIONS -> if (!running) start(intent!!.action!!)
-            ACTION_STOP -> stopMonitoring()
+            ACTION_STOP -> stopByPilot()
             ACTION_RESET -> reset()
             ACTION_OK -> userAction(UserAction.ImOk, "IM_OK")
             ACTION_HELP -> userAction(UserAction.NeedHelp, "NEED_HELP")
@@ -274,6 +274,20 @@ class MonitorService : Service() {
     }
 
     /**
+     * The pilot ends monitoring. That always means "I'm OK": a running check-back or alarm is
+     * ended first, so that contacts who have already been alerted receive the all-clear.
+     */
+    private fun stopByPilot() {
+        if (libraryStop != null) { stopMonitoring(); return }
+        stopSiren()
+        coreHandler.post {
+            igcNote("ACTION,STOP")
+            core?.onUserAction(UserAction.ImOk)
+            mainHandler.post { stopMonitoring() }
+        }
+    }
+
+    /**
      * Back to the state before the first start. A running suspicion or alarm is ended with "I'm OK",
      * so that contacts who have already been alerted receive the all-clear.
      */
@@ -379,7 +393,7 @@ class MonitorService : Service() {
             if (real) sendSms(m.contactIndex, m.contact.address, "AcciDetect TEST: ${m.text}") { m.delivered() }
             else mainHandler.postDelayed({ m.delivered() }, 5000)
         }
-        libraryStop = { safety.stop(allClear = true) }
+        libraryStop = { safety.stop() }
         libraryConfirm = { safety.contactConfirmed(last) }
     }
 

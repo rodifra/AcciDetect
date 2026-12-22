@@ -34,9 +34,9 @@ As of: 13.12.2026 · Builds on [01_Research_and_Ideas.md](01_Research_and_Ideas.
 - **G1 – The smartphone alone is enough:** every scenario must work with accelerometer, gyroscope and GNSS. Barometer, vario and traffic data make detection more accurate but are never a prerequisite.
 - **G2 – Better a false alarm than a missed accident:** when in doubt, the system *checks back*. The check-back costs little because the pilot ends it with one tap, by walking or by running.
 - **G3 – No absolute values alone:** the air mass moves. Descent values and ground speed only count in context (see S3 in document 01, section 2.2.1).
-- **G4 – Flying, walking or running after the event means: no accident.** A waiting time is observed before every check-back so the pilot can get up.
+- **G4 – Flying, walking or running after the event means: no accident.** A waiting time is observed before every check-back so the pilot can get up. **Ending monitoring by hand always means "I'm OK"** (project owner, 22.12.2026): a running check-back or alarm ends, and contacts who have been alerted receive the all-clear.
 - **G5 – Every decision is explainable:** every scenario gives a plain-language reason with measured values and thresholds.
-- **G6 – Profile before the flight:** discipline, phone position (or detected automatically) and reserve type determine the parameters.
+- **G6 – Profile before the flight:** discipline and phone position (or detected automatically) determine the parameters. The reserve type is not asked for: the detection must work for every reserve.
 - **G7 – The core decides, the app executes:** states, times and escalation levels come from the core so that all apps behave the same. The app displays, plays sounds and sends.
 - **G8 – Missing data is information too:** if a sensor or the connection fails, individual features become less meaningful. This is reported, not hidden.
 
@@ -254,7 +254,7 @@ Decided with the project owner on 14.12.2026: the app may well already be runnin
 
 ### 4.8 F3 – Descent under the reserve: data first
 
-Sink rates, pendulum and down-plane behaviour under round, cruciform and Rogallo canopies, and whether the wing is pulled in, can only be decided with real data. Recordings from safety training over water (reserve throws under supervision) are the source for this; the website asks for them. Nobody should provoke real accidents such as tree landings for data.
+Sink rates, pendulum and down-plane behaviour under round, cruciform and Rogallo canopies, and whether the wing is pulled in, can only be decided with real data. Working range for the descent: **4–7.5 m/s** (project owner, 22.12.2026). The first own recording (collapse, cruciform canopy, about 1900 m, GNSS and barometer only) shows 5–7 m/s, a heading that changes by 50–150° per second, 9 s from collapse to steady descent and 12 s from there to the ground at about 100 m above ground. Recordings from safety training over water (reserve throws under supervision) are the source for this; the website asks for them. Nobody should provoke real accidents such as tree landings for data.
 
 ### 4.9 All-clear (G4 in detail)
 
@@ -339,7 +339,6 @@ t=260 s  contact 1 does not confirm                 → contact 2 …
 | Speedflying / speedriding | High speeds close to the terrain; often skiing after landing (own locomotion pattern) |
 | Hang gliding | Prone position, different phone placement; higher airspeeds; landing on the feet or on wheels |
 | Paramotor, trike | Engine vibration in the accelerometer (useful: the engine suddenly going quiet). Launch from flat ground; landing on roads or fields |
-| Reserve type (for all) | Round, cruciform, steerable (Rogallo, Beamer …), unknown |
 
 ---
 

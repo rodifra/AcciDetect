@@ -106,7 +106,7 @@ The following shows the full core (stage 4), where the app takes care of sensors
 
 ```kotlin
 val detector = AcciDetect(
-    profile = PilotProfile(Discipline.GLEITSCHIRM, PhonePlacement.COCKPIT, ReserveType.RUNDKAPPE, contactCount = 2),
+    profile = PilotProfile(Discipline.GLEITSCHIRM, PhonePlacement.COCKPIT, contactCount = 2),
     params = ParameterSet.parse(paramText),
 ) { event ->
     when (event) {

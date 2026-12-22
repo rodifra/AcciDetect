@@ -145,7 +145,10 @@ class AcciDetectAskTest {
         assertFalse(controller.sirenActive)
         assertNull(AskController.current)
         assertEquals(0, notifications.size())
+        // Ending by hand means "I'm OK": one last all-clear, then nothing.
+        assertEquals(listOf(AskOutcome.ASKING, AskOutcome.ALL_CLEAR), outcomes)
+        assertFalse(results.last().revoke)
         pass(60)
-        assertEquals(1, results.size)
+        assertEquals(2, results.size)
     }
 }

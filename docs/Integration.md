@@ -71,7 +71,7 @@ What happens: the screen "Are you OK?" appears with a 60 s countdown, also on th
 - **Texts and colours** are ready in German, French and English in the language of the phone. To adapt them: `AskStyle(texts = AskTexts.forLanguage("de").copy(ok = "Mir geht's gut"), ok = Color.BLUE)`.
 - **Permissions:** `AcciDetectAsk.missingPermissions(context)` lists what is missing: precise location, notifications (Android 13+) and the right to show the screen on the lock screen (Android 14+, granted in the system settings). Without the last one a banner with the buttons appears instead.
 - **Google Play:** the library declares `USE_FULL_SCREEN_INTENT`, which has to be declared in the Play Console. Apps that do not want it can remove it from their manifest with `tools:node="remove"`.
-- Also available: `imOk()`, `needHelp()` (for a help button in the app), `endFlight()`, `stop()`, and the results of stage 1 with the parameter `onStatus`. Use `onStatus` to show when sensors are missing.
+- Also available: `imOk()`, `needHelp()` (for a help button in the app), `endFlight()`, `stop()` (ending by hand always means "I'm OK": during a check-back or alarm you get one last `ALL_CLEAR`, with `revoke` if help was informed), and the results of stage 1 with the parameter `onStatus`. Use `onStatus` to show when sensors are missing.
 
 ## Stage 3 on Android
 
@@ -90,7 +90,7 @@ safety.contactConfirmed(0)   // the first contact looks after it
 - **Sending long SMS:** on some phones `SmsManager.divideMessage()` aborts with a `SecurityException` ("getGroupIdLevel1") for texts longer than one SMS, unless the app may read the phone state. Divide the text yourself, as `SmsSender.split` in the test app does.
 - **The app sends the messages itself**, because only it knows a suitable way. This also saves apps the SMS permission, which Google Play only grants in exceptional cases.
 - If a message could not be sent, do not call `delivered()`: the siren goes on and the next contact follows.
-- If the pilot turns out to be fine, everybody who has been alerted receives a message with `kind == ALL_CLEAR`. When ending monitoring during an alarm, use `stop(allClear = true)` if the pilot is fine.
+- If the pilot turns out to be fine, everybody who has been alerted receives a message with `kind == ALL_CLEAR`. `stop()` counts as "I'm OK": ending monitoring by hand during an alarm also sends the all-clear.
 - At least one contact is required. For pilots without contacts, use stage 2.
 
 The requirements of stages 1 and 2 (permissions, foreground service) also apply here. If Android ends the app, a running check-back or alarm is lost.

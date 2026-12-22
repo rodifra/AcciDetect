@@ -93,13 +93,11 @@ class AcciDetectAlert private constructor(
     fun endFlight() = controller.endFlight()
 
     /**
-     * Ends monitoring, check-back, siren and alarm. With [allClear], contacts who have been alerted
-     * are told that the pilot is fine; otherwise nobody is informed.
+     * Ends monitoring, check-back, siren and alarm. Ending by hand always means "I'm OK": contacts
+     * who have been alerted receive the all-clear.
      */
-    @JvmOverloads
-    fun stop(allClear: Boolean = false) {
+    fun stop() {
         controller.stop()
-        if (allClear) sendAllClear(controller.result?.position, emptyList())
         alerted.clear()
     }
 

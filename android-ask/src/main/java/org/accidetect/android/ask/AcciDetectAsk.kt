@@ -81,7 +81,11 @@ class AcciDetectAsk private constructor(private val controller: AskController) {
     /** The pilot has ended the flight in the app: no check-back for this flight. */
     fun endFlight() = controller.endFlight()
 
-    /** Ends monitoring, check-back and siren. No more callbacks. */
+    /**
+     * Ends monitoring, check-back and siren. Ending by hand means "I'm OK": during a check-back or
+     * an alarm you receive one last result ALL_CLEAR (revoke when help was informed), then no
+     * more callbacks.
+     */
     fun stop() = controller.stop()
 
     companion object {

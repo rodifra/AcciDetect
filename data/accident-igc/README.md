@@ -13,7 +13,7 @@ The categories follow the modules in the concept ([docs/02_Concept.md](../../doc
 | Cat. | Accident type | Module | What the data should show |
 |---|---|---|---|
 | A | Collapse, cascade, spiral down to the ground | F1, F2, E1 | High descent rate and turn rate, then an abrupt end |
-| B | Reserve deployed | F3 | Descent 4–6 m/s without forward speed, landing |
+| B | Reserve deployed | F3 | Descent 4–7.5 m/s without forward speed, landing |
 | C | Launch or landing accident | E5, E1 | Short flight or impact close to the ground |
 | D | Hard landing without flare | M1, E1 | High descent until touchdown |
 | E | Tree landing, hanging above ground | N1, E2 | End of flight without impact, then no locomotion |

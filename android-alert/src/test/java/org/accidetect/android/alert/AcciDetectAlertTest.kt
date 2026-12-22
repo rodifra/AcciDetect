@@ -77,10 +77,10 @@ class AcciDetectAlertTest {
         assertEquals(1, messages.size)
     }
 
-    @Test fun stopWithAllClear_informsTheAlertedContact() {
+    @Test fun stop_informsTheAlertedContact() {
         start()
         pass(200) { messages.isNotEmpty() }
-        safety!!.stop(allClear = true)
+        safety!!.stop()
         assertEquals(listOf(AlertKind.ALARM to 0, AlertKind.ALL_CLEAR to 0), sent)
         pass(300)
         assertEquals(2, messages.size)

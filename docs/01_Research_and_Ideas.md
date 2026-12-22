@@ -122,13 +122,13 @@ S3 triggers only if **A and B and C** are met. D strengthens the suspicion, E we
 - Uncontrolled rotation (twist, autorotation, negative spin): high turn rate, but without the matching centripetal acceleration
 - Collapse signature: jerky, irregular acceleration with sudden yaw
 - Brief weightlessness (load factor near 0 g), e.g. diving or falling into the wing
-- **Opening shock:** within 1–3 s the vertical speed drops from a high value (spiral or fall) to a level of 4–6 m/s, with an acceleration peak
+- **Opening shock:** within 1–3 s the vertical speed drops from a high value (spiral or fall) to a level of 4–7.5 m/s, with an acceleration peak
 
 **B – Afterwards no normal gliding any more**, continuously down to below a height above ground H (e.g. 30 m), at least one of:
 - **Airspeed below the minimum speed of a paraglider.** Airspeed is computed from ground speed minus the estimated wind. The wind is estimated from previously flown circles, as varios already do.
   - Headwind case: if the pilot flies into a 35 km/h wind, they stand still over the ground but have an airspeed of about 35 km/h. That gives **no** suspicion.
   - Under a round reserve the pilot drifts with the wind. The airspeed is close to 0, so suspicion.
-  - For steerable reserves, the reserve type in the pilot profile applies (section "Parameters per reserve type").
+  - Steerable reserves keep some forward speed. The reserve type is not asked for in the profile, so the features must cover them without it (section "Reserve types").
 - **Uncoordinated turning:** in a turn, turn rate and centripetal acceleration match (a = v · ω). Under the reserve the pilot rotates (canopy, entangled wing, down-plane) without this acceleration.
 - **Pendulum or down-plane pattern:** include as a candidate and check with data. The frequency depends on the length of the bridle.
 - **No more steering:** no alternation between straight flight and deliberate turns, no headings into the wind
@@ -144,13 +144,12 @@ S3 triggers only if **A and B and C** are met. D strengthens the suspicion, E we
 - Known site for safety training over water and active **SIV mode**: the reserve is thrown deliberately there and a boat is on site.
 - Steps or walking shortly after landing, phone being used
 
-**Parameters per reserve type** (selectable in the pilot profile, values from manufacturer data or own measurements):
+**Reserve types** (not part of the pilot profile, decision of 22.12.2026; the detection must work for all of them). Expected descent for all non-steerable reserves: **4–7.5 m/s**, including swinging and altitude. Recorded example: cruciform canopy at about 1900 m, 5–7 m/s.
 
 | Type | Expected airspeed | Expected descent | Feature B relies mainly on |
 |---|---|---|---|
-| Round / cruciform | ≈ 0 | 4–5.5 m/s | Airspeed, rotation, swinging |
+| Round / cruciform | ≈ 0 | 4–7.5 m/s | Airspeed, rotation, swinging |
 | Steerable (Rogallo, Beamer …) | low, *parameter* | *parameter* | Airspeed below paraglider minimum speed, glide ratio to the air, little steering |
-| Unknown | – | – | A + C get more weight |
 
 **What S3 triggers**
 - **In flight (A + B):** no alarm, but a *pre-alarm*: live tracking at a higher rate, start of high-frequency recording, optionally a silent notification to flying buddies
