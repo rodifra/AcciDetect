@@ -24,7 +24,7 @@ As of: 13.12.2026 · Builds on [01_Research_and_Ideas.md](01_Research_and_Ideas.
 | Countdown | Up to 60 s. Cancelled as soon as walking or running is detected. **Shrill alarm at full volume** before the contacts are alerted |
 | Licence | **MPL-2.0** for the core (see section 9) |
 | Liability | 1. end user, 2. app developer, 3. the legal entity still to be founded |
-| First partner apps | XCTrack, burnairGo, HF Switzerland (contacts made by the project owner) |
+| First partner apps | XCTrack, HF Switzerland (contacts made by the project owner) |
 | Accident data | Follows in a later stage |
 
 ---
