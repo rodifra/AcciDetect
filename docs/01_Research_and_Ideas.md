@@ -15,8 +15,8 @@ As of: 13.12.2026 · Status: draft, step 1
 | **KalyndaFly** (iOS) | App | Free fall, impact, fast descent, signal loss, no movement → "Are you OK?" | Escalation to "Operations" | Several signals, but also a black box. Signal loss as a criterion is interesting. |
 | **Gaggle** | App | "Automatic emergency notifications", how it works is not documented | Emergency contacts | Cannot be verified |
 | **FlyBuddy** | Service on XContest live data | Analyses flight data for possible incidents | Flying buddies via Telegram, no rescue | Interesting because it is server-side: works even if the phone is destroyed |
-| **XCTrack** | App | No accident detection. Open feature request #1163 "report safe landing" for live followers | – | Shows that the community wants this. Possible integration partner. |
-| **Flyskyhy, SeeYou Navigator, varios (Skytraxx, Flymaster, Syride, XCTracer)** | App/device | No automatic accident detection found | Live tracking only | Possible users of an open library |
+| **XCTrack** | App | No accident detection. Open feature request #1163 "report safe landing" for live followers | – | Shows that the community wants this. |
+| **Flyskyhy, SeeYou Navigator, varios (Skytraxx, Flymaster, Syride, XCTracer)** | App/device | No automatic accident detection found | Live tracking only | – |
 | **Rega app** | Emergency app | No automatic detection, only a manual alarm with coordinates | Rega directly (CH, LI, D, A, F, I) | The most important alerting channel in Switzerland, but no public API found |
 | **Garmin inReach, SPOT** | Satellite messenger | Manual SOS only | IERCC/rescue | The usual way without mobile network |
 
@@ -176,7 +176,7 @@ Important: combine **suspicion amplifiers and attenuators** instead of applying 
 - **Scenarios and parameters as data** (YAML/JSON), versioned and separate from the code
 - **Common sensor log format** (e.g. an IGC extension or CSV/Parquet with IMU at 50–100 Hz, baro and GPS) + **recording mode** in the apps
 - **Replay and simulation tool:** play back logs, visualise a timeline with events and triggered scenarios. This is central so that people can understand and assess the scenarios.
-- **Annotated data set:** normal flights (for the false-alarm rate), simulated accidents (safety training over water, reserve throws, tree-landing simulation with a dummy) and real accident logs (very rare → contact SHV/DHV/SUST)
+- **Annotated data set:** normal flights (for the false-alarm rate), simulated accidents (safety training over water, reserve throws, tree-landing simulation with a dummy) and real accident logs (very rare)
 - **Metrics:** detection rate per scenario, false alarms per 1000 flights (separately for the *check-back* and *alarm* levels), time to alert
 - **Sensors from varios** via BLE (e.g. LK8EX1/NMEA) as an optional, more precise source
 
@@ -198,7 +198,7 @@ Important: combine **suspicion amplifiers and attenuators** instead of applying 
 
 **Alerting**
 7. Who exactly should be alerted: Rega directly, contacts, nearby flying buddies? In which countries?
-8. Are there already contacts with Rega, SHV, DHV or Air Zermatt? An agreement with the rescue services is probably a prerequisite for an automatic alarm.
+8. An agreement with the rescue services is probably a prerequisite for an automatic alarm.
 9. How should alerting work without a mobile network?
 
 **Data and validation**
@@ -208,7 +208,7 @@ Important: combine **suspicion amplifiers and attenuators** instead of applying 
 **Project and legal**
 12. Which open-source licence? Apache-2.0 allows use in commercial apps; GPL/MPL enforces openness of changes.
 13. Liability and regulation: who is responsible for a missed alarm? Disclaimer, legal entity (association/foundation?), possibly clarification regarding medical-device law
-14. Should existing apps (XCTrack, Flyskyhy, Gaggle …) be approached early so that the algorithm is integrated there?
+14. Should existing apps be approached early so that the algorithm is integrated there?
 
 ---
 

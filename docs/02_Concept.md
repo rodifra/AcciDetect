@@ -24,7 +24,6 @@ As of: 13.12.2026 · Builds on [01_Research_and_Ideas.md](01_Research_and_Ideas.
 | Countdown | Up to 60 s. Cancelled as soon as walking or running is detected. **Shrill alarm at full volume** before the contacts are alerted |
 | Licence | **MPL-2.0** for the core (see section 9) |
 | Liability | 1. end user, 2. app developer, 3. the legal entity still to be founded |
-| First partner apps | XCTrack, HF Switzerland (contacts made by the project owner) |
 | Accident data | Follows in a later stage |
 
 ---
@@ -319,11 +318,11 @@ t=260 s  contact 1 does not confirm                 → contact 2 …
 | Channel | Automatic? | Status |
 |---|---|---|
 | Partner app backend → contacts (push, SMS, call) | Yes, if the app has a backend | The app's responsibility, not the project's |
-| **Rega app** | Unclear. The Rega app already has **activity monitoring**: if the user does not respond or does not move for a long time, up to three emergency contacts are called automatically (a feature for patrons). It transmits coordinates and battery level to the operations centre and falls back to SMS without a data network. No public interface for third parties was found | **Ask Rega:** could AcciDetect hand a suspicion over to the Rega app (e.g. via deep link or SDK) so that it alerts its contacts or the operations centre? That would close the gap on the iPhone |
-| **Garmin Response** (emergency response centre, formerly GEOS IERCC) | Unclear. Other providers (e.g. Zoleo) reportedly have their emergency calls handled by the Garmin centre | Ask Garmin: cooperation for smartphone alarms or inReach integration |
+| **Rega app** | Unclear. The Rega app already has **activity monitoring**: if the user does not respond or does not move for a long time, up to three emergency contacts are called automatically (a feature for patrons). It transmits coordinates and battery level to the operations centre and falls back to SMS without a data network. No public interface for third parties was found | Open: is there a way to hand a suspicion over to the Rega app (e.g. via deep link or SDK)? That would close the gap on the iPhone |
+| **Garmin Response** (emergency response centre, formerly GEOS IERCC) | Unclear. Other providers (e.g. Zoleo) reportedly have their emergency calls handled by the Garmin centre | Open: whether smartphone alarms can be passed on |
 | SMS directly from the phone | Android only (Play policy) | Fallback |
 | **FANET** | Yes, if a FANET device is connected. Ground messages (type 7) have a status *"Distress call automatically"*. OGN receivers forward it, and flyXC marks such tracks as an emergency | Clarify whether the devices allow sending via their interface. According to its own issue, XCTrack does not yet support FANET ground messages |
-| **Garmin inReach** | Unclear. Garmin offers integrators a Bluetooth API (on request); whether an SOS can be triggered through it is not documented | Ask Garmin |
+| **Garmin inReach** | Unclear. Garmin offers integrators a Bluetooth API (on request); whether an SOS can be triggered through it is not documented | Open |
 | The smartphone's satellite emergency call (iOS, Android) | **No.** No interface for third-party apps, at most a hint to the user | Manual only |
 | Rega or 112 directly | No (no API) | Aim for an agreement with the rescue organisations |
 
@@ -393,8 +392,8 @@ class AcciDetect(profile: PilotProfile, params: ParameterSet) {
 **Answered on 13.12.2026** (entered in section 0): no server run by the project, monitoring ends after "OK", the siren stops after the alarm has been delivered and the person is reassured, offline maps yes, FANET information on collision yes, MPL-2.0 yes, tandem passenger not a separate case.
 
 **Still to be clarified** (by the project owner):
-1. **Rega:** is there an interface to the Rega app (deep link, SDK), or is cooperation conceivable? The Rega app's activity monitoring with up to three contacts largely matches level 5.
-2. **Garmin:** cooperation with Garmin Response and connecting inReach via the Bluetooth API (on request) – can an SOS be triggered automatically through it?
+1. **Rega:** is there an interface to the Rega app (deep link, SDK)? The Rega app's activity monitoring with up to three contacts largely matches level 5.
+2. **Garmin:** connecting inReach via the Bluetooth API (on request) – can an SOS be triggered automatically through it?
 3. **Channels and order of contacts:** which channels, how long per contact, what happens after the last contact? Depends heavily on 1 and 2.
 4. **iPhone without backend:** do we accept that an iOS app without its own backend and without a Rega hand-over cannot reach the contacts automatically? Or does a backend become a prerequisite for iOS partner apps?
 
