@@ -121,22 +121,22 @@ const LIVE_TEXT = {
     all_pilots: 'All pilots', pilots_h: 'Pilots', pilots_p: 'Everyone who has tracked in the last 12 hours. Click a name to show the pilot on the map.',
     pilots_none: 'Nobody has tracked in the last 12 hours.', pilots_n: '{0} in the last 12 h', unnamed: 'Pilot without name',
     p_ended: 'Tracking ended', p_flying: 'Tracking', p_alarm: 'ALARM', p_ask: 'Check-back running', p_wait: 'Suspicion after landing',
-    p_alt: 'Altitude {0} m', p_last: 'Last event: {0}', p_seen: 'last message {0} ago', b_overview: '{0} pilots in the last 12 hours – no alarm.',
-    b_overview_alarm: 'ALARM – {0}', b_overview_none: 'Nobody is tracking right now.',
+    p_alt: 'Altitude {0} m', p_last: 'Last event: {0}', p_seen: 'last message {0} ago', b_overview: '{0} tracking now, {1} ended – no alarm.',
+    b_overview_alarm: 'ALARM – {0}', b_overview_none: 'Nobody is tracking right now.', p_stale: 'Tracking – no message for {0}',
   },
   de: {
     all_pilots: 'Alle Piloten', pilots_h: 'Piloten', pilots_p: 'Alle, die in den letzten 12 Stunden getrackt haben. Klicke auf einen Namen, um den Piloten auf der Karte zu zeigen.',
     pilots_none: 'In den letzten 12 Stunden hat niemand getrackt.', pilots_n: '{0} in den letzten 12 h', unnamed: 'Pilot ohne Namen',
     p_ended: 'Tracking beendet', p_flying: 'Tracking läuft', p_alarm: 'ALARM', p_ask: 'Rückfrage läuft', p_wait: 'Verdacht nach der Landung',
-    p_alt: 'Höhe {0} m', p_last: 'Letztes Ereignis: {0}', p_seen: 'letzte Meldung vor {0}', b_overview: '{0} Piloten in den letzten 12 Stunden – kein Alarm.',
-    b_overview_alarm: 'ALARM – {0}', b_overview_none: 'Zurzeit trackt niemand.',
+    p_alt: 'Höhe {0} m', p_last: 'Letztes Ereignis: {0}', p_seen: 'letzte Meldung vor {0}', b_overview: '{0} tracken gerade, {1} beendet – kein Alarm.',
+    b_overview_alarm: 'ALARM – {0}', b_overview_none: 'Zurzeit trackt niemand.', p_stale: 'Tracking läuft – seit {0} keine Meldung',
   },
   fr: {
     all_pilots: 'Tous les pilotes', pilots_h: 'Pilotes', pilots_p: 'Toutes les personnes qui ont fait du suivi ces 12 dernières heures. Clique sur un nom pour afficher le pilote sur la carte.',
     pilots_none: 'Personne n\'a fait de suivi ces 12 dernières heures.', pilots_n: '{0} ces 12 dernières heures', unnamed: 'Pilote sans nom',
     p_ended: 'Suivi terminé', p_flying: 'Suivi en cours', p_alarm: 'ALERTE', p_ask: 'Question en cours', p_wait: 'Soupçon après l\'atterrissage',
-    p_alt: 'Altitude {0} m', p_last: 'Dernier événement : {0}', p_seen: 'dernier message il y a {0}', b_overview: '{0} pilotes ces 12 dernières heures – aucune alerte.',
-    b_overview_alarm: 'ALERTE – {0}', b_overview_none: 'Personne ne fait de suivi en ce moment.',
+    p_alt: 'Altitude {0} m', p_last: 'Dernier événement : {0}', p_seen: 'dernier message il y a {0}', b_overview: '{0} en suivi, {1} terminé(s) – aucune alerte.',
+    b_overview_alarm: 'ALERTE – {0}', b_overview_none: 'Personne ne fait de suivi en ce moment.', p_stale: 'Suivi en cours – aucun message depuis {0}',
   },
 };
 Object.entries(LIVE_TEXT).forEach(([l, t]) => Object.assign(I18N[l], t));
@@ -477,11 +477,16 @@ let redrawing = false;
 
 const ALARM_STATES = ['ALARM', 'ALLE_KONTAKTE', 'BESTAETIGT'];
 
+const STALE_MS = 15 * 60 * 1000;
+
 function pilotState(p) {
+  // Ending by hand means "I'm OK": an ended pilot is shown grey, whatever the last stage was.
+  if (p.ende) return { cls: 'ended', color: '#a3a8b0', text: tr('p_ended') };
   if (ALARM_STATES.includes(p.eskalation)) return { cls: 'bad', color: '#b8322a', text: tr('p_alarm') };
   if (p.eskalation === 'RUECKFRAGE' || p.eskalation === 'SIRENE') return { cls: 'warn2', color: '#d9661f', text: tr('p_ask') };
   if (p.eskalation === 'WARTEN') return { cls: 'warn', color: '#c27a12', text: tr('p_wait') };
-  if (p.ende) return { cls: 'none', color: '#8a8f98', text: tr('p_ended') };
+  // Still tracking, but no message for a while (e.g. no mobile coverage): not grey, but said.
+  if (Date.now() - p.t > STALE_MS) return { cls: 'ok', color: '#2f7d4f', text: tr('p_stale', ago(p.t)) };
   return { cls: 'ok', color: '#2f7d4f', text: tr('p_flying') };
 }
 
@@ -491,7 +496,9 @@ async function refreshLive() {
   await ensureHuman();
   const text = await api('api/v1/live' + (device ? `?geraet=${encodeURIComponent(device)}` : ''));
   const data = JSON.parse(text);
-  pilots = (data.piloten || []).filter((p) => p.id !== data.eigen);
+  // Active pilots first, then those who have ended; within each group the latest message first.
+  pilots = (data.piloten || []).filter((p) => p.id !== data.eigen)
+    .sort((a, b) => (a.ende === b.ende ? b.t - a.t : a.ende ? 1 : -1));
   drawPilots();
 }
 
@@ -513,11 +520,12 @@ function drawPilots() {
   const bounds = [];
   for (const p of pilots) {
     const s = pilotState(p);
-    if (p.spur && p.spur.length > 1) L.polyline(p.spur, { color: s.color, weight: 2, opacity: 0.55 }).addTo(pilotLayer);
+    const off = s.cls === 'ended';
+    if (p.spur && p.spur.length > 1) L.polyline(p.spur, { color: s.color, weight: 2, opacity: off ? 0.4 : 0.55, dashArray: off ? '4 6' : null }).addTo(pilotLayer);
     if (p.lat == null) continue;
     bounds.push([p.lat, p.lon]);
-    const m = L.circleMarker([p.lat, p.lon], { radius: 8, color: '#fff', weight: 2, fillColor: s.color, fillOpacity: 1 })
-      .bindTooltip(esc(pilotName(p)), { permanent: true, direction: 'right', offset: [8, 0], className: 'pilotLabel' })
+    const m = L.circleMarker([p.lat, p.lon], { radius: off ? 6 : 8, color: '#fff', weight: 2, fillColor: s.color, fillOpacity: off ? 0.7 : 1 })
+      .bindTooltip(esc(pilotName(p)), { permanent: true, direction: 'right', offset: [8, 0], className: off ? 'pilotLabel off' : 'pilotLabel' })
       .bindPopup(pilotPopup(p)).addTo(pilotLayer);
     m.on('popupopen', () => { selectedPilot = p.id; });
     m.on('popupclose', () => { if (!redrawing && selectedPilot === p.id) selectedPilot = null; });
@@ -536,7 +544,7 @@ function showPilotList() {
   $('pilotCount').textContent = pilots.length ? tr('pilots_n', pilots.length) : '';
   $('pilots').innerHTML = pilots.map((p) => {
     const s = pilotState(p);
-    return `<li data-id="${esc(p.id)}"><span class="dot" style="background:${s.color}"></span><span class="who">${esc(pilotName(p))}</span>` +
+    return `<li data-id="${esc(p.id)}"${s.cls === 'ended' ? ' class="off"' : ''}><span class="dot" style="background:${s.color}"></span><span class="who">${esc(pilotName(p))}</span>` +
       `<span class="what">${esc(s.text)}<br>${tr('ago', ago(p.t))}</span></li>`;
   }).join('') || `<li class="empty">${tr('pilots_none')}</li>`;
 }
@@ -544,7 +552,8 @@ function showPilotList() {
 function overviewBanner() {
   const alarms = pilots.filter((p) => pilotState(p).cls === 'bad');
   const asks = pilots.filter((p) => ['warn', 'warn2'].includes(pilotState(p).cls));
-  let cls = 'none', text = pilots.length ? tr('b_overview', pilots.length) : tr('b_overview_none');
+  const active = pilots.filter((p) => !p.ende).length;
+  let cls = 'none', text = active ? tr('b_overview', active, pilots.length - active) : tr('b_overview_none');
   if (alarms.length) { cls = 'bad'; text = tr('b_overview_alarm', alarms.map((p) => esc(pilotName(p))).join(', ')); }
   else if (asks.length) { cls = 'warn2'; text = asks.map((p) => `${esc(pilotName(p))}: ${esc(pilotState(p).text)}`).join(' · '); }
   $('alertBar').className = 'bar ' + cls;

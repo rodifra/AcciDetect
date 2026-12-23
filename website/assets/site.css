@@ -136,7 +136,9 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 32px;justify-content:space-bet
 .trackform{display:grid;gap:10px;align-content:start;border:1px solid var(--line);border-radius:12px;padding:18px}
 .trackform label{font-weight:600}
 .trackform input{font:16px ui-monospace,Consolas,monospace;padding:12px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);min-width:0}
-.trackform button{min-height:48px;font:600 16px "Instrument Sans",sans-serif;border:0;border-radius:6px;background:var(--red);color:#fff;cursor:pointer}
+.trackform .lead{margin:0;font-weight:600}
+.trackform .mapbtn{display:flex;align-items:center;justify-content:center;min-height:48px;font:600 16px "Instrument Sans",sans-serif;border-radius:6px;background:var(--red);color:#fff;text-decoration:none}
+.trackform .mapbtn:hover{filter:brightness(1.1)}
 .trackform .note{margin:0;font-size:15px;color:var(--muted)}
 .reasons .tool p{font-size:16px}
 .closing{margin-top:26px;font-size:18px;max-width:72ch}

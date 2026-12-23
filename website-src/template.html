@@ -160,13 +160,11 @@
       <h2>{{track_h2}}</h2>
       <p>{{track_p}}</p>
     </div>
-    <form class="trackform" action="{{root}}tracking/" method="get">
-      <label for="geraet">{{track_label}}</label>
-      <input id="geraet" name="geraet" required pattern="[A-Za-z0-9_\-]{16,64}" autocomplete="off" spellcheck="false" placeholder="3f9c2a…">
-      <input type="hidden" name="lang" value="{{lang}}">
-      <button type="submit">{{track_btn}}</button>
+    <div class="trackform">
+      <p class="lead">{{track_label}}</p>
+      <a class="mapbtn" href="{{root}}tracking/?lang={{lang}}">{{track_btn}}</a>
       <p class="note">{{track_note}}</p>
-    </form>
+    </div>
   </div>
 </section>
 

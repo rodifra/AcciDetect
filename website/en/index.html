@@ -11,7 +11,7 @@
 <link rel="alternate" hreflang="x-default" href="https://accidetect.zagboom.ch/">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <link rel="preload" href="../fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../assets/site.css?v=f4faedb884">
+<link rel="stylesheet" href="../assets/site.css?v=950ad745e2">
 </head>
 <body>
 <!-- Generated from website-src/ by build.py. Do not edit directly. -->
@@ -168,13 +168,11 @@
       <h2>Live tracking of test flights</h2>
       <p>Anyone who starts tracking in the test app appears on a shared map with everyone else who is tracking: with a self-chosen display name, position, track and current state. Alerted contacts open the detailed view with all events and reasons through the link in their SMS and confirm there.</p>
     </div>
-    <form class="trackform" action="../tracking/" method="get">
-      <label for="geraet">Device ID (shown in the app under “Test tracking”)</label>
-      <input id="geraet" name="geraet" required pattern="[A-Za-z0-9_\-]{16,64}" autocomplete="off" spellcheck="false" placeholder="3f9c2a…">
-      <input type="hidden" name="lang" value="en">
-      <button type="submit">Open map</button>
+    <div class="trackform">
+      <p class="lead">Everyone who is tracking now or has tracked in the last 12 hours, on one map. Pilots who have ended tracking appear grey.</p>
+      <a class="mapbtn" href="../tracking/?lang=en">Open the shared map</a>
       <p class="note">Before the map opens you confirm with one click that you are a person. The check runs in your browser, without third parties. For tests only – not an alerting service.</p>
-    </form>
+    </div>
   </div>
 </section>
 
@@ -234,6 +232,6 @@
 </div></footer>
 
 <script>window.ACCI = {"start": "Take-off 0:15", "tags": [["3:06", "Impact 8 g", 1], ["3:26", "Check-in “Are you OK?”", 0], ["4:06", "Siren, full volume", 1], ["4:26", "Alarm to contact 1", 1], ["7:26", "Alarm to contact 2", 1]], "steps": [["w", "Wait", "Walking, running, flying?", 20, "20 s"], ["q", "Check-in", "“Are you OK?” with vibration", 40, "40 s"], ["s", "Siren", "full volume", 20, "20 s"], ["c", "Contact 1", "alarm with position", 180, "3 min"], ["c", "Contact 2 …", "if not confirmed", 180, "3 min"]], "tiers": [["Minimum", "GNSS + motion sensor"], ["+ Barometer", "vario, touchdown behaviour"], ["+ Maps", "terrain, landing fields"], ["+ Traffic", "FLARM, FANET, OGN"]], "head": "Module", "planned": ", planned", "rows": [["P1", "Flight phase", "core function"], ["P2", "Vario", "core function"], ["C1", "Walking or running", "all-clear"], ["C2", "New flight", "all-clear"], ["E1", "Hard impact", "scenario"], ["N1", "No movement for a long time", "scenario"], ["M1", "Touchdown behaviour", "amplifier / attenuator"], ["E5", "Take-off accident", "scenario"], ["F1", "Spiral, autorotation", "scenario"], ["F2", "Collapse near the ground", "scenario"], ["F3", "Under the reserve", "scenario"], ["F4", "Collision", "scenario"], ["H2", "Phone lost", "scenario"], ["E2", "Flight ends above ground", "amplifier only"], ["E3", "Unlandable terrain", "amplifier"], ["E4", "Water", "amplifier"], ["M2", "Known landing field", "attenuator"], ["H1", "Phone put down", "attenuator"]]};</script>
-<script src="../assets/site.js?v=f4faedb884"></script>
+<script src="../assets/site.js?v=950ad745e2"></script>
 </body>
 </html>

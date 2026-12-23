@@ -92,3 +92,6 @@ body:not(.overview) .overviewOnly { display: none !important; }
 #pilots .what { color: var(--muted); font-size: .85rem; margin-left: auto; text-align: right; }
 .pilotLabel { background: rgba(255, 255, 255, .9); border: 1px solid var(--line); border-radius: 3px; padding: 0 .3rem; font-weight: 600; box-shadow: none; }
 .pilotLabel::before { display: none; }
+.pilotLabel.off { color: #8a8f98; font-weight: 400; background: rgba(255, 255, 255, .7); }
+#pilots li.off { opacity: .55; }
+#pilots li.off .who { font-weight: 400; }
