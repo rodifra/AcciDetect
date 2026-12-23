@@ -120,23 +120,29 @@ const LIVE_TEXT = {
   en: {
     all_pilots: 'All pilots', pilots_h: 'Pilots', pilots_p: 'Everyone who has tracked in the last 12 hours. Click a name to show the pilot on the map.',
     pilots_none: 'Nobody has tracked in the last 12 hours.', pilots_n: '{0} in the last 12 h', unnamed: 'Pilot without name',
-    p_ended: 'Tracking ended', p_flying: 'Tracking', p_alarm: 'ALARM', p_ask: 'Check-back running', p_wait: 'Suspicion after landing',
+    p_ended: 'Tracking ended', p_alarm: 'ALARM', p_ask: 'Check-back running', p_wait: 'Suspicion after landing',
     p_alt: 'Altitude {0} m', p_last: 'Last event: {0}', p_seen: 'last message {0} ago', b_overview: '{0} tracking now, {1} ended – no alarm.',
-    b_overview_alarm: 'ALARM – {0}', b_overview_none: 'Nobody is tracking right now.', p_stale: 'Tracking – no message for {0}',
+    b_overview_alarm: 'ALARM – {0}', b_overview_none: 'Nobody is tracking right now.', p_stale: 'no message for {0}',
+    p_flying: 'In the air', p_walking: 'On the ground, moving', p_waiting: 'On the ground, waiting',
+    k_fly: 'flying', k_walk: 'walking or running', k_wait: 'waiting', k_alarm: 'check-back or alarm',
   },
   de: {
     all_pilots: 'Alle Piloten', pilots_h: 'Piloten', pilots_p: 'Alle, die in den letzten 12 Stunden getrackt haben. Klicke auf einen Namen, um den Piloten auf der Karte zu zeigen.',
     pilots_none: 'In den letzten 12 Stunden hat niemand getrackt.', pilots_n: '{0} in den letzten 12 h', unnamed: 'Pilot ohne Namen',
-    p_ended: 'Tracking beendet', p_flying: 'Tracking läuft', p_alarm: 'ALARM', p_ask: 'Rückfrage läuft', p_wait: 'Verdacht nach der Landung',
+    p_ended: 'Tracking beendet', p_alarm: 'ALARM', p_ask: 'Rückfrage läuft', p_wait: 'Verdacht nach der Landung',
     p_alt: 'Höhe {0} m', p_last: 'Letztes Ereignis: {0}', p_seen: 'letzte Meldung vor {0}', b_overview: '{0} tracken gerade, {1} beendet – kein Alarm.',
-    b_overview_alarm: 'ALARM – {0}', b_overview_none: 'Zurzeit trackt niemand.', p_stale: 'Tracking läuft – seit {0} keine Meldung',
+    b_overview_alarm: 'ALARM – {0}', b_overview_none: 'Zurzeit trackt niemand.', p_stale: 'seit {0} keine Meldung',
+    p_flying: 'In der Luft', p_walking: 'Am Boden, unterwegs', p_waiting: 'Am Boden, wartet',
+    k_fly: 'fliegend', k_walk: 'gehend oder rennend', k_wait: 'wartend', k_alarm: 'Rückfrage oder Alarm',
   },
   fr: {
     all_pilots: 'Tous les pilotes', pilots_h: 'Pilotes', pilots_p: 'Toutes les personnes qui ont fait du suivi ces 12 dernières heures. Clique sur un nom pour afficher le pilote sur la carte.',
     pilots_none: 'Personne n\'a fait de suivi ces 12 dernières heures.', pilots_n: '{0} ces 12 dernières heures', unnamed: 'Pilote sans nom',
-    p_ended: 'Suivi terminé', p_flying: 'Suivi en cours', p_alarm: 'ALERTE', p_ask: 'Question en cours', p_wait: 'Soupçon après l\'atterrissage',
+    p_ended: 'Suivi terminé', p_alarm: 'ALERTE', p_ask: 'Question en cours', p_wait: 'Soupçon après l\'atterrissage',
     p_alt: 'Altitude {0} m', p_last: 'Dernier événement : {0}', p_seen: 'dernier message il y a {0}', b_overview: '{0} en suivi, {1} terminé(s) – aucune alerte.',
-    b_overview_alarm: 'ALERTE – {0}', b_overview_none: 'Personne ne fait de suivi en ce moment.', p_stale: 'Suivi en cours – aucun message depuis {0}',
+    b_overview_alarm: 'ALERTE – {0}', b_overview_none: 'Personne ne fait de suivi en ce moment.', p_stale: 'aucun message depuis {0}',
+    p_flying: 'En vol', p_walking: 'Au sol, en mouvement', p_waiting: 'Au sol, en attente',
+    k_fly: 'en vol', k_walk: 'marche ou course', k_wait: 'en attente', k_alarm: 'question ou alerte',
   },
 };
 Object.entries(LIVE_TEXT).forEach(([l, t]) => Object.assign(I18N[l], t));
@@ -478,16 +484,42 @@ let redrawing = false;
 const ALARM_STATES = ['ALARM', 'ALLE_KONTAKTE', 'BESTAETIGT'];
 
 const STALE_MS = 15 * 60 * 1000;
+/** From this ground speed on (km/h, over at least a minute) a pilot on the ground counts as walking. */
+const WALK_KMH = 1.5;
+const KIND_COLOR = { fly: '#1f5fa8', walk: '#1d7a46', wait: '#c27a12', alarm: '#a8322a', ended: '#a3a8b0' };
 
+/** Small white pictograms inside the round map badges (own drawings, 24 × 24). */
+const ICON_SVG = {
+  fly: '<path d="M3 10.5Q12 2.5 21 10.5"/><path d="M4.5 10 12 18M19.5 10 12 18M12 9v9"/><circle cx="12" cy="19.5" r="1.6" fill="#fff"/>',
+  walk: '<circle cx="13.5" cy="4.5" r="1.8" fill="#fff"/><path d="M12.5 8 10.5 13.5 7.5 20M10.5 13.5l3.5 2 1 4.5M12 9l3.5 2.5M12 9l-3.5 2.5"/>',
+  wait: '<path d="M7 3h10M7 21h10M8 3c0 5 8 5.5 8 9s-8 4-8 9M16 3c0 5-8 5.5-8 9s8 4 8 9"/>',
+  alarm: '<text x="12" y="15.5" text-anchor="middle" font-size="9.5" font-weight="700" font-family="Arial,sans-serif" fill="#fff" stroke="none">SOS</text>',
+};
+
+function badgeHtml(kind, color, size) {
+  return `<span class="badge" style="background:${color};width:${size}px;height:${size}px">` +
+    `<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON_SVG[kind]}</svg></span>`;
+}
+
+/** What the map shows for a pilot: icon (kind), colour, text and the class for the banner. */
 function pilotState(p) {
+  const ground = p.tempo != null && p.tempo >= WALK_KMH ? 'walk' : 'wait';
   // Ending by hand means "I'm OK": an ended pilot is shown grey, whatever the last stage was.
-  if (p.ende) return { cls: 'ended', color: '#a3a8b0', text: tr('p_ended') };
-  if (ALARM_STATES.includes(p.eskalation)) return { cls: 'bad', color: '#b8322a', text: tr('p_alarm') };
-  if (p.eskalation === 'RUECKFRAGE' || p.eskalation === 'SIRENE') return { cls: 'warn2', color: '#d9661f', text: tr('p_ask') };
-  if (p.eskalation === 'WARTEN') return { cls: 'warn', color: '#c27a12', text: tr('p_wait') };
-  // Still tracking, but no message for a while (e.g. no mobile coverage): not grey, but said.
-  if (Date.now() - p.t > STALE_MS) return { cls: 'ok', color: '#2f7d4f', text: tr('p_stale', ago(p.t)) };
-  return { cls: 'ok', color: '#2f7d4f', text: tr('p_flying') };
+  if (p.ende) return { kind: p.phase === 'FLUG' ? 'fly' : ground, color: KIND_COLOR.ended, cls: 'ended', text: tr('p_ended') };
+  if (ALARM_STATES.includes(p.eskalation)) return { kind: 'alarm', color: KIND_COLOR.alarm, cls: 'bad', text: tr('p_alarm'), pulse: true };
+  if (p.eskalation === 'RUECKFRAGE' || p.eskalation === 'SIRENE') return { kind: 'alarm', color: KIND_COLOR.alarm, cls: 'warn2', text: tr('p_ask') };
+  const kind = p.phase === 'FLUG' ? 'fly' : ground;
+  let text = tr(kind === 'fly' ? 'p_flying' : kind === 'walk' ? 'p_walking' : 'p_waiting');
+  if (p.eskalation === 'WARTEN') return { kind, color: KIND_COLOR[kind], cls: 'warn', text: tr('p_wait') };
+  // Still tracking, but no message for a while (e.g. no mobile coverage): said, not hidden.
+  if (Date.now() - p.t > STALE_MS) text += ' – ' + tr('p_stale', ago(p.t));
+  return { kind, color: KIND_COLOR[kind], cls: 'ok', text };
+}
+
+function showLegend() {
+  $('legend').innerHTML = ['fly', 'walk', 'wait', 'alarm'].map((k) =>
+    `<span>${badgeHtml(k, KIND_COLOR[k], 20)} ${esc(tr('k_' + k))}</span>`).join('') +
+    `<span>${badgeHtml('wait', KIND_COLOR.ended, 20)} ${esc(tr('p_ended'))}</span>`;
 }
 
 const pilotName = (p) => (p.name && p.name.trim()) || tr('unnamed');
@@ -524,18 +556,21 @@ function drawPilots() {
     if (p.spur && p.spur.length > 1) L.polyline(p.spur, { color: s.color, weight: 2, opacity: off ? 0.4 : 0.55, dashArray: off ? '4 6' : null }).addTo(pilotLayer);
     if (p.lat == null) continue;
     bounds.push([p.lat, p.lon]);
-    const m = L.circleMarker([p.lat, p.lon], { radius: off ? 6 : 8, color: '#fff', weight: 2, fillColor: s.color, fillOpacity: off ? 0.7 : 1 })
-      .bindTooltip(esc(pilotName(p)), { permanent: true, direction: 'right', offset: [8, 0], className: off ? 'pilotLabel off' : 'pilotLabel' })
+    const size = off ? 22 : s.kind === 'alarm' ? 32 : 28;
+    const icon = L.divIcon({ html: badgeHtml(s.kind, s.color, size), className: off ? 'pilotIcon off' : 'pilotIcon', iconSize: [size, size], iconAnchor: [size / 2, size / 2], popupAnchor: [0, -size / 2] });
+    const m = L.marker([p.lat, p.lon], { icon, zIndexOffset: off ? -500 : s.kind === 'alarm' ? 1000 : 0 })
+      .bindTooltip(esc(pilotName(p)), { permanent: true, direction: 'right', offset: [size / 2, 0], className: off ? 'pilotLabel off' : 'pilotLabel' })
       .bindPopup(pilotPopup(p)).addTo(pilotLayer);
     m.on('popupopen', () => { selectedPilot = p.id; });
     m.on('popupclose', () => { if (!redrawing && selectedPilot === p.id) selectedPilot = null; });
     p.marker = m;
-    if (s.cls === 'bad') L.circleMarker([p.lat, p.lon], { radius: 16, color: '#b8322a', weight: 4, fill: false, className: 'pulse', interactive: false }).addTo(pilotLayer);
+    if (s.pulse) L.circleMarker([p.lat, p.lon], { radius: 22, color: KIND_COLOR.alarm, weight: 4, fill: false, className: 'pulse', interactive: false }).addTo(pilotLayer);
     if (selectedPilot === p.id) m.openPopup();
   }
   if (!device) {
     if (!fittedPilots && bounds.length) { map.fitBounds(bounds, { padding: [40, 40], maxZoom: 13 }); fittedPilots = true; }
     showPilotList();
+    showLegend();
     overviewBanner();
   }
 }
@@ -544,7 +579,7 @@ function showPilotList() {
   $('pilotCount').textContent = pilots.length ? tr('pilots_n', pilots.length) : '';
   $('pilots').innerHTML = pilots.map((p) => {
     const s = pilotState(p);
-    return `<li data-id="${esc(p.id)}"${s.cls === 'ended' ? ' class="off"' : ''}><span class="dot" style="background:${s.color}"></span><span class="who">${esc(pilotName(p))}</span>` +
+    return `<li data-id="${esc(p.id)}"${s.cls === 'ended' ? ' class="off"' : ''}>${badgeHtml(s.kind, s.color, 22)}<span class="who">${esc(pilotName(p))}</span>` +
       `<span class="what">${esc(s.text)}<br>${tr('ago', ago(p.t))}</span></li>`;
   }).join('') || `<li class="empty">${tr('pilots_none')}</li>`;
 }

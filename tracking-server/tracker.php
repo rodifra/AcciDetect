@@ -59,6 +59,9 @@ const MIN_FREE_BYTES = 2 * 1024 * 1024 * 1024;
 const FLIGHT_NAME = '/^[A-Za-z0-9._-]{1,80}$/';
 const TRACK_POINTS = 400;
 const LIVE_EVENTS = 8;
+/** Ground speed for the map: measured over at least 60 s within the last 180 s, so GNSS jitter does not count as walking. */
+const SPEED_MIN_MS = 60000;
+const SPEED_WINDOW_MS = 180000;
 
 function tracker_main(): void
 {
@@ -229,6 +232,7 @@ function route(string $dir, bool $admin, string $secret): void
             $s = json_decode((string)file_get_contents($f), true);
             if (!is_array($s)) continue;
             $s['id'] = alias(basename($f, '.json'), $secret);
+            unset($s['probe'], $s['tspur']);
             $pilots[] = $s;
         }
         usort($pilots, fn($a, $b) => ($b['t'] ?? 0) <=> ($a['t'] ?? 0));
@@ -304,6 +308,13 @@ function live_position(array &$s, array $r, int $t): void
     $s['hoehe'] = isset($r['hoehe']) ? (float)$r['hoehe'] : null;
     $s['genauigkeit'] = isset($r['genauigkeit']) ? (float)$r['genauigkeit'] : null;
     $s['tpos'] = $t;
+    // Recent positions for the ground speed (walking or waiting on the map).
+    $probe = array_values(array_filter($s['probe'] ?? [], fn($p) => $p[2] >= $t - SPEED_WINDOW_MS && $p[2] < $t));
+    $probe[] = [$s['lat'], $s['lon'], $t];
+    $s['probe'] = $probe;
+    $ref = null;
+    foreach ($probe as $p) if ($p[2] <= $t - SPEED_MIN_MS) $ref = $p;
+    $s['tempo'] = $ref === null ? null : round(distance_m($ref[0], $ref[1], $s['lat'], $s['lon']) / (($t - $ref[2]) / 1000) * 3.6, 1);
     $last = end($s['spur']);
     if ($last === false || $t - (int)($s['tspur'] ?? 0) >= 20000) {
         $s['spur'][] = [round($s['lat'], 5), round($s['lon'], 5)];
@@ -312,6 +323,16 @@ function live_position(array &$s, array $r, int $t): void
             $s['spur'] = array_values(array_filter($s['spur'], fn($k) => $k % 2 === 0, ARRAY_FILTER_USE_KEY));
         }
     }
+}
+
+/** Distance in metres between two positions (haversine). */
+function distance_m(float $lat1, float $lon1, float $lat2, float $lon2): float
+{
+    $r = 6371000.0;
+    $dLat = deg2rad($lat2 - $lat1);
+    $dLon = deg2rad($lon2 - $lon1);
+    $a = sin($dLat / 2) ** 2 + cos(deg2rad($lat1)) * cos(deg2rad($lat2)) * sin($dLon / 2) ** 2;
+    return 2 * $r * asin(min(1.0, sqrt($a)));
 }
 
 /**

@@ -178,7 +178,7 @@ private fun alias(device: String): String {
 
 /** First value of [key] in a JSON line: a string (raw, still escaped), number or boolean. */
 private fun field(line: String, key: String): String? =
-    Regex("\"" + Regex.escape(key) + "\":(\"(?:[^\"\\\\]|\\\\.)*\"|-?[0-9.eE+-]+|true|false)").find(line)?.groupValues?.get(1)
+    Regex("\"" + Regex.escape(key) + "\"\\s*:\\s*(\"(?:[^\"\\\\]|\\\\.)*\"|-?[0-9.eE+-]+|true|false)").find(line)?.groupValues?.get(1)
 
 /**
  * Summary of one device for the shared map, built from its lines since the last restart, in the
@@ -194,6 +194,9 @@ private fun summary(lines: List<String>): String? {
     val track = mutableListOf<String>()
     var lastTrackT = -1L
     var t = 0L
+    // Recent positions for the ground speed, as in tracker.php: at least 60 s within the last 180 s.
+    val probe = ArrayDeque<Triple<Double, Double, Long>>()
+    var speed = "null"
     for (line in current) {
         val lt = field(line, "t")?.toLongOrNull() ?: 0
         t = maxOf(t, lt)
@@ -216,14 +219,30 @@ private fun summary(lines: List<String>): String? {
             out["hoehe"] = field(line, "hoehe") ?: "null"
             out["genauigkeit"] = field(line, "genauigkeit") ?: "null"
             out["tpos"] = lt.toString()
+            val la = lat.toDouble(); val lo = lon.toDouble()
+            while (probe.isNotEmpty() && probe.first().third < lt - 180_000) probe.removeFirst()
+            val ref = probe.lastOrNull { it.third <= lt - 60_000 }
+            speed = if (ref == null) "null" else
+                String.format(java.util.Locale.ROOT, "%.1f", distanceM(ref.first, ref.second, la, lo) / ((lt - ref.third) / 1000.0) * 3.6)
+            probe.addLast(Triple(la, lo, lt))
             if (lastTrackT < 0 || lt - lastTrackT >= 20_000) { track += "[$lat,$lon]"; lastTrackT = lt }
         }
     }
     out["t"] = t.toString()
+    out["tempo"] = speed
     out["ereignisse"] = events.takeLast(8).joinToString(",", "[", "]")
     val step = (track.size + 399) / 400
     out["spur"] = track.filterIndexed { i, _ -> step <= 1 || i % step == 0 }.joinToString(",", "[", "]")
     return out.entries.joinToString(",", "{", "}") { (k, v) -> "\"$k\":$v" }
+}
+
+/** Distance in metres between two positions (haversine). */
+private fun distanceM(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
+    val dLat = Math.toRadians(lat2 - lat1)
+    val dLon = Math.toRadians(lon2 - lon1)
+    val a = Math.sin(dLat / 2).let { it * it } +
+        Math.cos(Math.toRadians(lat1)) * Math.cos(Math.toRadians(lat2)) * Math.sin(dLon / 2).let { it * it }
+    return 2 * 6_371_000.0 * Math.asin(minOf(1.0, Math.sqrt(a)))
 }
 
 private fun lineTime(line: String): Long = Regex("\"t\":(\\d+)").find(line)?.groupValues?.get(1)?.toLongOrNull() ?: 0
