@@ -266,6 +266,14 @@ class AcciDetectTest {
     }
 
     @Test
+    fun trackingJson_restartCarriesTheDisplayNameAndEndIsMarked() {
+        assertEquals("""{"geraet":"d","seq":2,"typ":"neustart","t":5,"text":"Tracking started","name":"Roman D."}""",
+            TrackingJson.restart("d", 2, 5, "Tracking started", " Roman D. "))
+        assertEquals("""{"geraet":"d","seq":3,"typ":"neustart","t":5,"text":"App reset"}""", TrackingJson.restart("d", 3, 5, "App reset"))
+        assertEquals("""{"geraet":"d","seq":4,"typ":"ende","t":6,"text":"Tracking ended"}""", TrackingJson.end("d", 4, 6, "Tracking ended"))
+    }
+
+    @Test
     fun catalogue_everyModuleHasALevelOrIsListed() {
         val matrix = ModuleCatalog.matrixMarkdown()
         ModuleCatalog.all.forEach { assertTrue(matrix.contains("| ${it.id} "), it.id) }

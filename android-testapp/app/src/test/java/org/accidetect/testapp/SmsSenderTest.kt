@@ -105,11 +105,11 @@ class SmsSenderTest {
 
     /** The main screen says whether alarm SMS would go out, and otherwise why not. */
     @Test fun mainScreenShowsWhetherSmsIsReady() {
-        assertTrue("Alarm SMS: NOT possible, no contact entered" in screen())
+        assertTrue("No emergency contacts – nobody is alerted" in screen())
         Settings(app).apply { contacts = listOf("0791234567", "", "") }
-        assertTrue("Alarm SMS: ready, 1 contact(s)" in screen())
+        assertTrue("1 emergency contact(s)" in screen() && "Alarm SMS ready" in screen())
         shadowOf(app).denyPermissions(Manifest.permission.SEND_SMS)
-        assertTrue("Alarm SMS: NOT possible, SMS permission missing" in screen())
+        assertTrue("Alarm SMS not possible: SMS permission missing" in screen())
     }
 
     private fun screen(): String {
@@ -125,16 +125,15 @@ class SmsSenderTest {
 
     @Test fun simulatedImpact_sendsAlarmSms() = simulate(MonitorService.ACTION_SIM_IMPACT)
 
-    /** Without tracking no data is prepared for sending, and the SMS contains no dead map link. */
-    @Test fun trackingOff_smsWithoutMapLink() {
-        assertFalse(Settings(app).trackingEnabled, "off after installation")
-        assertEquals("", Settings(app).activeTrackerUrl)
-        simulate(MonitorService.ACTION_SIM_LAUNCH, tracking = false)
-        val sms = lastSms().parts.joinToString("")
-        assertFalse("geraet=" in sms || "accidetect.zagboom" in sms || "127.0.0.1" in sms, sms)
-        assertTrue("112" in sms, sms)
-        val written = listOf(app.filesDir, app.getExternalFilesDir("logs")!!).flatMap { it.walkTopDown().toList() }.map { it.name }
-        assertTrue(written.any { it.endsWith(".igc") } && written.none { it.endsWith(".ndjson") }, written.toString())
+    /** Without the pilot's agreement tracking does not start: nothing is recorded or sent. */
+    @Test fun withoutConsent_trackingDoesNotStart() {
+        assertFalse(Settings(app).consentGiven, "not agreed after installation")
+        Settings(app).contacts = listOf("0791234567", "", "")
+        val service = Robolectric.buildService(MonitorService::class.java, Intent(MonitorService.ACTION_SIM_IMPACT)).create().startCommand(0, 1)
+        idleAll()
+        assertFalse(MonitorService.running)
+        assertNull(lastSms())
+        service.destroy()
     }
 
     /** The first start explains data and SMS before Android asks for permissions. */
@@ -145,7 +144,7 @@ class SmsSenderTest {
         assertNull(shadowOf(first.get()).lastRequestedPermission)
         dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).performClick()
         main.idle()
-        assertTrue(Settings(app).introSeen)
+        assertTrue(Settings(app).consentGiven)
         assertNotNull(shadowOf(first.get()).lastRequestedPermission)
         first.pause().stop().destroy()
     }
@@ -156,10 +155,10 @@ class SmsSenderTest {
 
     private fun history() = synchronized(MonitorService.eventLog) { MonitorService.eventLog.joinToString("\n") }
 
-    private fun simulate(mode: String, tracking: Boolean = true) {
+    private fun simulate(mode: String) {
         Settings(app).apply {
             trackerUrl = "http://127.0.0.1:9"
-            trackingEnabled = tracking
+            consentGiven = true
             pilotName = "Kim"
             contacts = listOf("0791234567", "", "")
         }
@@ -186,5 +185,9 @@ class SmsSenderTest {
         assertTrue(flight.samples.any { it is ImuSample } && flight.samples.any { it is GnssSample })
         assertTrue(flight.notes.any { "Alarm to contact 1" in it.text }, flight.notes.toString())
         assertTrue(flight.notes.any { it.text == "RESULT,ALARM_DELIVERED,0" }, flight.notes.toString())
+        // After the flight the recording waits, compressed, for the upload (the test server is unreachable).
+        val end2 = System.currentTimeMillis() + 20_000
+        while (RecordingUploader.waiting(app).isEmpty() && System.currentTimeMillis() < end2) { idleAll(); Thread.sleep(50) }
+        assertEquals(listOf(igc.nameWithoutExtension), RecordingUploader.waiting(app))
     }
 }

@@ -38,7 +38,7 @@ AcciDetect can raise an alarm even though nothing has happened. The concept acce
 ## Data and privacy
 
 - The core computes exclusively on the phone and sends nothing itself.
-- The test app stores raw data and events locally on the phone. Live tracking is off by default. Only if the pilot switches it on does the app send position and events to the tracker address, which is pre-filled with the project's test tracking accidetect.zagboom.ch/tracking; the data of a device is only visible to people who know its random device ID (the link from the app) and is deleted after 30 days without new data. Anyone can also run their own server.
+- The test app stores raw data and events locally on the phone. During tracking, which only starts with the pilot's agreement, the app sends position and events to a shared map and uploads the recording after the flight for research, to the tracker address, which is pre-filled with the project's test tracking accidetect.zagboom.ch/tracking. On the shared map everyone with the link sees the display name, position and track of a pilot during tracking and up to 12 hours afterwards; the details are only visible with the random device ID that alerted contacts receive. Tracking data is deleted after 30 days without new data, recordings after the test phase, at most 2 years. Anyone can also run their own server.
 - Anyone who shares flight data with the project decides about it themselves. Shared data is only used for development and anonymised before any publication.
 - Data from accident flights is handled with particular care and respect for those affected and their relatives.
 

@@ -10,6 +10,8 @@ import java.net.InetSocketAddress
 import java.net.URLDecoder
 import java.security.MessageDigest
 import java.security.SecureRandom
+import javax.crypto.Mac
+import javax.crypto.spec.SecretKeySpec
 import java.util.concurrent.Executors
 
 /**
@@ -21,6 +23,10 @@ import java.util.concurrent.Executors
  * Storage: one file per device (<data>/<device>.ndjson), one JSON line per record, exactly as the
  * app sends them. The server only checks size and form; the web app does the evaluation.
  * The API parameters (geraet = device, ab = from line) are German identifiers of the format.
+ *
+ * Shared map: api/v1/live lists all devices active in the last 12 hours with display name, last
+ * position, state, recent events and a thinned-out track, under an alias instead of the secret ID.
+ * Recordings: api/v1/aufzeichnung receives the compressed IGC files of finished flights in parts.
  *
  * Access: the device ID is the key. The test app creates a random ID of at least 16 characters;
  * whoever knows it can send and read the data of this one device. The token is only needed for
@@ -39,6 +45,8 @@ Without --token a random admin token is generated and shown. It is only needed f
 private val DEVICE_NAME = Regex("^[A-Za-z0-9._-]{1,64}$")
 private val DEVICE_ID = Regex("^[A-Za-z0-9_-]{16,64}$")
 private const val MAX_UPLOAD_BYTES = 4 * 1024 * 1024
+private val FLIGHT_NAME = Regex("^[A-Za-z0-9._-]{1,80}$")
+private const val LIVE_MS = 12 * 3600_000L
 
 fun main(args: Array<String>) {
     if ("--help" in args || "--hilfe" in args || "-h" in args) { println(USAGE.trimIndent()); return }
@@ -63,6 +71,7 @@ fun main(args: Array<String>) {
     val store = Store(dataDir)
 
     server.createContext("/") { ex -> handle(ex) { route(ex, store, secret) } }
+    aliasKey = secret
     server.start()
     println("AcciDetect Tracker running at http://localhost:$port")
     println("Data: ${dataDir.absolutePath}")
@@ -126,6 +135,20 @@ private fun api(ex: HttpExchange, path: String, query: Map<String, String>, stor
             send(ex, 200, "application/x-ndjson",
                 lines.filter { "\"typ\":\"quittung\"" in it && lineTime(it) > restart }.joinToString("\n"))
         }
+        ex.requestMethod == "GET" && path == "/api/v1/live" -> {
+            val own = query["geraet"]?.takeIf { pattern.matches(it) }?.let { "\"${alias(it)}\"" } ?: "null"
+            send(ex, 200, "application/json", """{"eigen":$own,"piloten":${store.liveJson()}}""")
+        }
+        ex.requestMethod == "POST" && path == "/api/v1/aufzeichnung" -> {
+            val device = query["geraet"]?.takeIf { pattern.matches(it) }
+            val flight = query["flug"]?.takeIf { FLIGHT_NAME.matches(it) }
+            val part = query["teil"]?.toIntOrNull()?.takeIf { it >= 0 }
+            if (device == null || flight == null || part == null) return send(ex, 400, "text/plain", "Parameters geraet, flug or teil invalid")
+            val bytes = ex.requestBody.readNBytes(MAX_UPLOAD_BYTES + 1)
+            if (bytes.size > MAX_UPLOAD_BYTES) return send(ex, 413, "text/plain", "Too large")
+            val (status, next, done) = store.savePart(device, flight, part, bytes, query["ende"] == "1")
+            send(ex, status, "application/json", """{"naechster":$next,"fertig":$done}""")
+        }
         ex.requestMethod == "GET" && path == "/api/v1/geraete" ->
             if (admin) send(ex, 200, "application/json", store.devicesJson())
             else send(ex, 401, "text/plain", "Admin token missing or wrong")
@@ -143,6 +166,64 @@ private fun api(ex: HttpExchange, path: String, query: Map<String, String>, stor
         }
         else -> send(ex, 404, "text/plain", "Not found")
     }
+}
+
+private var aliasKey = ""
+
+/** Public name of a device on the shared map: derived from the ID, which itself stays secret. */
+private fun alias(device: String): String {
+    val mac = Mac.getInstance("HmacSHA256").apply { init(SecretKeySpec(aliasKey.toByteArray(), "HmacSHA256")) }
+    return mac.doFinal("alias:$device".toByteArray()).joinToString("") { "%02x".format(it) }.take(12)
+}
+
+/** First value of [key] in a JSON line: a string (raw, still escaped), number or boolean. */
+private fun field(line: String, key: String): String? =
+    Regex("\"" + Regex.escape(key) + "\":(\"(?:[^\"\\\\]|\\\\.)*\"|-?[0-9.eE+-]+|true|false)").find(line)?.groupValues?.get(1)
+
+/**
+ * Summary of one device for the shared map, built from its lines since the last restart, in the
+ * same form as the PHP version: display name, last position and state, recent events, track.
+ */
+private fun summary(lines: List<String>): String? {
+    val start = lines.indexOfLast { field(it, "typ") == "\"neustart\"" }
+    val current = if (start >= 0) lines.drop(start) else lines
+    if (current.isEmpty()) return null
+    val name = lines.lastOrNull { field(it, "typ") == "\"neustart\"" && field(it, "name") != null }?.let { field(it, "name") } ?: "\"\""
+    val out = linkedMapOf<String, String>("name" to name, "start" to (field(current.first(), "t") ?: "0"), "ende" to "false")
+    val events = mutableListOf<String>()
+    val track = mutableListOf<String>()
+    var lastTrackT = -1L
+    var t = 0L
+    for (line in current) {
+        val lt = field(line, "t")?.toLongOrNull() ?: 0
+        t = maxOf(t, lt)
+        when (field(line, "typ")) {
+            "\"status\"" -> {
+                listOf("phase", "eskalation").forEach { k -> field(line, k)?.let { out[k] = it } }
+                listOf("frist", "rueckfrage").forEach { k -> out[k] = field(line, k) ?: "null" }
+            }
+            "\"ereignis\"" -> if (field(line, "art") != "\"SensorsChanged\"") {
+                events += listOf("t", "art", "kontakt", "verdacht", "phase", "detail", "widerruf", "text")
+                    .mapNotNull { k -> field(line, k)?.let { "\"$k\":$it" } }.joinToString(",", "{", "}")
+            }
+            "\"quittung\"" -> events += """{"t":$lt,"typ":"quittung","kontakt":${field(line, "kontakt") ?: "0"}}"""
+            "\"ende\"" -> out["ende"] = "true"
+        }
+        val lat = field(line, "lat")
+        val lon = field(line, "lon")
+        if (lat != null && lon != null && field(line, "typ") in setOf("\"status\"", "\"ereignis\"")) {
+            out["lat"] = lat; out["lon"] = lon
+            out["hoehe"] = field(line, "hoehe") ?: "null"
+            out["genauigkeit"] = field(line, "genauigkeit") ?: "null"
+            out["tpos"] = lt.toString()
+            if (lastTrackT < 0 || lt - lastTrackT >= 20_000) { track += "[$lat,$lon]"; lastTrackT = lt }
+        }
+    }
+    out["t"] = t.toString()
+    out["ereignisse"] = events.takeLast(8).joinToString(",", "[", "]")
+    val step = (track.size + 399) / 400
+    out["spur"] = track.filterIndexed { i, _ -> step <= 1 || i % step == 0 }.joinToString(",", "[", "]")
+    return out.entries.joinToString(",", "{", "}") { (k, v) -> "\"$k\":$v" }
 }
 
 private fun lineTime(line: String): Long = Regex("\"t\":(\\d+)").find(line)?.groupValues?.get(1)?.toLongOrNull() ?: 0
@@ -195,6 +276,36 @@ private class Store(private val dir: File) {
     fun archive(device: String) {
         val f = file(device)
         if (f.exists()) f.renameTo(File(dir, "$device.${System.currentTimeMillis()}.archiv"))
+    }
+
+    /** Devices active in the last 12 hours, newest first, with alias instead of ID. */
+    @Synchronized
+    fun liveJson(): String = dir.listFiles { f -> f.name.endsWith(".ndjson") && f.lastModified() > System.currentTimeMillis() - LIVE_MS }.orEmpty()
+        .sortedByDescending { it.lastModified() }
+        .mapNotNull { f -> summary(f.readLines(Charsets.UTF_8))?.let { "{\"id\":\"${alias(f.name.removeSuffix(".ndjson"))}\"," + it.drop(1) } }
+        .joinToString(",", "[", "]")
+
+    /** One part of a recording; parts sent twice are acknowledged without storing them again. */
+    @Synchronized
+    fun savePart(device: String, flight: String, part: Int, bytes: ByteArray, last: Boolean): Triple<Int, Int, Boolean> {
+        val recDir = File(dir, "aufzeichnungen/$device").apply { mkdirs() }
+        val done = File(recDir, "$flight.igc.gz")
+        if (done.exists()) return Triple(200, part + 1, true)
+        val partial = File(recDir, "$flight.igc.gz.part")
+        val state = File(recDir, "$flight.next")
+        var next = state.takeIf { it.exists() }?.readText()?.trim()?.toIntOrNull() ?: 0
+        if (part > next) return Triple(409, next, false)
+        if (part == next) {
+            partial.appendBytes(bytes)
+            next++
+            state.writeText(next.toString())
+            if (last) {
+                partial.renameTo(done)
+                state.delete()
+                return Triple(200, next, true)
+            }
+        }
+        return Triple(200, next, false)
     }
 
     @Synchronized

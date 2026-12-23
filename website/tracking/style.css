@@ -81,3 +81,14 @@ h2 { font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; color: 
 @media (max-width: 900px) { main { grid-template-columns: 1fr; grid-template-rows: 45vh auto; } aside { overflow: visible; } }
 details summary { cursor: pointer; font-size: .85rem; }
 .small { font-size: .8rem; margin: .4rem 0; }
+body.overview .detail { display: none !important; }
+body:not(.overview) .overviewOnly { display: none !important; }
+#allLink { color: var(--info); }
+#pilots { list-style: none; margin: 0; padding: 0; overflow-y: auto; flex: 1; }
+#pilots li { display: flex; gap: .5rem; align-items: baseline; padding: .4rem .3rem; border-bottom: 1px solid #f0eee8; cursor: pointer; }
+#pilots li:hover { background: #f7f6f2; }
+#pilots .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; align-self: center; }
+#pilots .who { font-weight: 600; }
+#pilots .what { color: var(--muted); font-size: .85rem; margin-left: auto; text-align: right; }
+.pilotLabel { background: rgba(255, 255, 255, .9); border: 1px solid var(--line); border-radius: 3px; padding: 0 .3rem; font-weight: 600; box-shadow: none; }
+.pilotLabel::before { display: none; }

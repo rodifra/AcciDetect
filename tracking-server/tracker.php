@@ -14,6 +14,8 @@
  *   POST   api/v1/ack?geraet=ID&kontakt=N  an alerted contact (1-based) confirms the alarm
  *   GET    api/v1/acks?geraet=ID       confirmations since the last start or reset (polled by the app, no human check)
  *   GET    api/v1/w3w?geraet=ID&lat=&lon=&lang=  what3words address (only if a key is stored)
+ *   GET    api/v1/live[?geraet=ID]     all pilots active in the last LIVE_HOURS, for the shared map
+ *   POST   api/v1/aufzeichnung?geraet=ID&flug=NAME&teil=N[&ende=1]  one part of a recording (gzip)
  *   GET    api/v1/challenge            proof-of-work task for the human check
  *   POST   api/v1/verify               solved task → cookie, valid for HUMAN_HOURS
  *
@@ -21,6 +23,13 @@
  * proof-of-work task in the style of ALTCHA: the browser has to find a number by trying, which
  * takes a person a moment but makes mass queries by bots expensive. It runs on this server; no
  * third-party service and no tracking cookie is involved. Uploads from the app need no check.
+ *
+ * Shared map: every upload also updates a small summary per device (live/<ID>.json: display name,
+ * last position and state, recent events, thinned-out track). api/v1/live returns these summaries
+ * without the device IDs, which stay secret: each pilot appears under an alias derived from the ID.
+ *
+ * Recordings: after a flight the app uploads its IGC file, compressed with gzip, in parts of at
+ * most MAX_UPLOAD_BYTES. They are kept for RECORDING_DAYS for research and are not public.
  *
  * Access: the device ID is the key. The test app creates a random ID of at least 16 characters,
  * and whoever knows it can send and read the data of this one device. The admin token (hash in
@@ -44,6 +53,12 @@ const CHALLENGE_MAX_NUMBER = 60000;
 const CHALLENGE_SECONDS = 600;
 const HUMAN_COOKIE = 'acci_human';
 const RETENTION_DAYS = 30;
+const RECORDING_DAYS = 730;
+const LIVE_HOURS = 12;
+const MIN_FREE_BYTES = 2 * 1024 * 1024 * 1024;
+const FLIGHT_NAME = '/^[A-Za-z0-9._-]{1,80}$/';
+const TRACK_POINTS = 400;
+const LIVE_EVENTS = 8;
 
 function tracker_main(): void
 {
@@ -88,6 +103,7 @@ function route(string $dir, bool $admin, string $secret): void
         if ($lines) {
             $ok = file_put_contents($file, implode("\n", $lines) . "\n", FILE_APPEND | LOCK_EX);
             if ($ok === false) reply(500, 'text/plain', 'Saving failed');
+            live_update($dir, $device, $lines);
         }
         reply(200, 'application/json', json_encode(['angenommen' => count($lines)]));
     }
@@ -102,6 +118,17 @@ function route(string $dir, bool $admin, string $secret): void
             'bytes' => filesize($f),
         ], $files);
         reply(200, 'application/json', json_encode($list));
+    }
+    if ($method === 'POST' && $route === 'v1/aufzeichnung') {
+        $flight = (string)($_GET['flug'] ?? '');
+        $part = filter_var($_GET['teil'] ?? '', FILTER_VALIDATE_INT);
+        if (!$validDevice || preg_match(FLIGHT_NAME, $flight) !== 1 || $part === false || $part < 0) {
+            reply(400, 'text/plain', 'Parameters geraet, flug or teil invalid');
+        }
+        $body = file_get_contents('php://input', false, null, 0, MAX_UPLOAD_BYTES + 1);
+        if ($body === false) reply(400, 'text/plain', 'No content');
+        if (strlen($body) > MAX_UPLOAD_BYTES) reply(413, 'text/plain', 'Too large');
+        reply(200, 'application/json', json_encode(save_recording_part($dir, $device, $flight, $part, $body, ($_GET['ende'] ?? '') === '1')));
     }
     if ($method === 'GET' && $route === 'v1/challenge') {
         if ($admin || is_human($secret)) reply(200, 'application/json', '{"required":true,"valid":true}');
@@ -153,7 +180,7 @@ function route(string $dir, bool $admin, string $secret): void
         $out = array_filter($acks, fn($l) => line_time($l) > $restart);
         reply(200, 'application/x-ndjson', implode("\n", $out));
     }
-    if ((($method === 'GET' || $method === 'DELETE') && $route === 'v1/log' || $route === 'v1/ack') && !$admin && !is_human($secret)) {
+    if ((($method === 'GET' || $method === 'DELETE') && $route === 'v1/log' || $route === 'v1/ack' || $route === 'v1/live') && !$admin && !is_human($secret)) {
         reply(403, 'text/plain', 'Human check required');
     }
     if ($method === 'POST' && $route === 'v1/ack') {
@@ -164,6 +191,7 @@ function route(string $dir, bool $admin, string $secret): void
         $line = json_encode(['geraet' => $device, 'typ' => 'quittung', 't' => (int)round(microtime(true) * 1000),
             'kontakt' => $contact - 1, 'text' => "Contact $contact confirmed on the map: tries to reach the pilot and sends help if that fails"]);
         file_put_contents($file, $line . "\n", FILE_APPEND | LOCK_EX);
+        live_update($dir, $device, [$line]);
         reply(200, 'application/json', '{"ok":true}');
     }
     if ($method === 'GET' && $route === 'v1/log') {
@@ -189,9 +217,149 @@ function route(string $dir, bool $admin, string $secret): void
         if (!$validDevice) reply(400, 'text/plain', 'Parameter geraet (device ID) missing or invalid');
         $file = "$dir/$device.ndjson";
         if (is_file($file)) rename($file, "$dir/$device." . round(microtime(true) * 1000) . '.archiv');
+        @unlink("$dir/live/$device.json");
         reply(200, 'application/json', '{"archiviert":true}');
     }
+    if ($method === 'GET' && $route === 'v1/live') {
+        if (random_int(1, 200) === 1) cleanup($dir);
+        $pilots = [];
+        $limit = time() - LIVE_HOURS * 3600;
+        foreach (glob("$dir/live/*.json") ?: [] as $f) {
+            if (filemtime($f) < $limit) continue;
+            $s = json_decode((string)file_get_contents($f), true);
+            if (!is_array($s)) continue;
+            $s['id'] = alias(basename($f, '.json'), $secret);
+            $pilots[] = $s;
+        }
+        usort($pilots, fn($a, $b) => ($b['t'] ?? 0) <=> ($a['t'] ?? 0));
+        $own = $validDevice ? alias($device, $secret) : null;
+        reply(200, 'application/json', json_encode(['eigen' => $own, 'piloten' => $pilots]));
+    }
     reply(404, 'text/plain', 'Not found');
+}
+
+/** Public name of a device on the shared map: derived from the ID, which itself stays secret. */
+function alias(string $device, string $secret): string
+{
+    return substr(hash_hmac('sha256', "alias:$device", $secret), 0, 12);
+}
+
+/**
+ * Updates the summary of a device for the shared map with newly arrived lines. A restart line
+ * starts a new flight: track and events begin anew, the display name comes from that line.
+ */
+function live_update(string $dir, string $device, array $lines): void
+{
+    $liveDir = "$dir/live";
+    if (!is_dir($liveDir)) @mkdir($liveDir, 0700, true);
+    $file = "$liveDir/$device.json";
+    $fh = fopen($file, 'c+');
+    if ($fh === false) return;
+    flock($fh, LOCK_EX);
+    $s = json_decode((string)stream_get_contents($fh), true);
+    if (!is_array($s)) $s = ['name' => '', 'start' => 0, 't' => 0, 'ende' => false, 'ereignisse' => [], 'spur' => []];
+    foreach ($lines as $line) {
+        $r = json_decode($line, true);
+        if (!is_array($r) || !isset($r['typ'])) continue;
+        $t = (int)($r['t'] ?? 0);
+        switch ($r['typ']) {
+            case 'neustart':
+                $s = ['name' => (string)($r['name'] ?? $s['name']), 'start' => $t, 't' => $t, 'ende' => false, 'ereignisse' => [], 'spur' => []];
+                break;
+            case 'status':
+                foreach (['phase', 'eskalation'] as $k) if (isset($r[$k])) $s[$k] = (string)$r[$k];
+                foreach (['frist', 'rueckfrage'] as $k) $s[$k] = isset($r[$k]) ? (int)$r[$k] : null;
+                live_position($s, $r, $t);
+                break;
+            case 'ereignis':
+                if (($r['art'] ?? '') === 'SensorsChanged') break;
+                $e = ['t' => $t];
+                foreach (['art', 'kontakt', 'verdacht', 'phase', 'detail', 'widerruf', 'text'] as $k) if (isset($r[$k])) $e[$k] = $r[$k];
+                $s['ereignisse'][] = $e;
+                live_position($s, $r, $t);
+                break;
+            case 'quittung':
+                $s['ereignisse'][] = ['t' => $t, 'typ' => 'quittung', 'kontakt' => (int)($r['kontakt'] ?? 0)];
+                break;
+            case 'ende':
+                $s['ende'] = true;
+                break;
+        }
+        $s['t'] = max((int)$s['t'], $t);
+    }
+    $s['ereignisse'] = array_slice($s['ereignisse'], -LIVE_EVENTS);
+    ftruncate($fh, 0);
+    rewind($fh);
+    fwrite($fh, json_encode($s));
+    flock($fh, LOCK_UN);
+    fclose($fh);
+}
+
+/** Last position; the track gets a point at most every 20 s and is thinned out when it gets long. */
+function live_position(array &$s, array $r, int $t): void
+{
+    if (!isset($r['lat'], $r['lon'])) return;
+    $s['lat'] = (float)$r['lat'];
+    $s['lon'] = (float)$r['lon'];
+    $s['hoehe'] = isset($r['hoehe']) ? (float)$r['hoehe'] : null;
+    $s['genauigkeit'] = isset($r['genauigkeit']) ? (float)$r['genauigkeit'] : null;
+    $s['tpos'] = $t;
+    $last = end($s['spur']);
+    if ($last === false || $t - (int)($s['tspur'] ?? 0) >= 20000) {
+        $s['spur'][] = [round($s['lat'], 5), round($s['lon'], 5)];
+        $s['tspur'] = $t;
+        if (count($s['spur']) > TRACK_POINTS) {
+            $s['spur'] = array_values(array_filter($s['spur'], fn($k) => $k % 2 === 0, ARRAY_FILTER_USE_KEY));
+        }
+    }
+}
+
+/**
+ * Stores one part of a recording. Parts arrive in order; a part sent twice is acknowledged without
+ * storing it again, so the app can simply resend after a broken connection.
+ */
+function save_recording_part(string $dir, string $device, string $flight, int $part, string $body, bool $last): array
+{
+    $recDir = "$dir/aufzeichnungen/$device";
+    if (!is_dir($recDir) && !mkdir($recDir, 0700, true) && !is_dir($recDir)) reply(500, 'text/plain', 'Cannot create the folder');
+    $done = "$recDir/$flight.igc.gz";
+    if (is_file($done)) return ['naechster' => $part + 1, 'fertig' => true];
+    $partial = "$done.part";
+    $state = "$recDir/$flight.next";
+    $fh = fopen($state, 'c+');
+    flock($fh, LOCK_EX);
+    $next = (int)trim((string)stream_get_contents($fh));
+    if ($part > $next) {
+        flock($fh, LOCK_UN);
+        fclose($fh);
+        http_response_code(409);
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(['naechster' => $next, 'fertig' => false]);
+        exit;
+    }
+    if ($part === $next) {
+        $free = @disk_free_space($recDir);
+        if ($free !== false && $free < MIN_FREE_BYTES + strlen($body)) {
+            flock($fh, LOCK_UN);
+            fclose($fh);
+            reply(507, 'text/plain', 'Storage full');
+        }
+        if (file_put_contents($partial, $body, FILE_APPEND) === false) reply(500, 'text/plain', 'Saving failed');
+        $next++;
+        ftruncate($fh, 0);
+        rewind($fh);
+        fwrite($fh, (string)$next);
+        if ($last) {
+            rename($partial, $done);
+            flock($fh, LOCK_UN);
+            fclose($fh);
+            @unlink($state);
+            return ['naechster' => $next, 'fertig' => true];
+        }
+    }
+    flock($fh, LOCK_UN);
+    fclose($fh);
+    return ['naechster' => $next, 'fertig' => false];
 }
 
 function line_time(string $line): int
@@ -247,12 +415,19 @@ function verify_solution(string $dir, string $secret, array $in): bool
     return !$seen;
 }
 
-/** Deletes logs and archives that have not been changed for longer than RETENTION_DAYS. */
+/**
+ * Deletes logs, archives and map summaries that have not been changed for longer than
+ * RETENTION_DAYS, and recordings older than RECORDING_DAYS.
+ */
 function cleanup(string $dir): void
 {
     $limit = time() - RETENTION_DAYS * 86400;
-    foreach (array_merge(glob("$dir/*.ndjson") ?: [], glob("$dir/*.archiv") ?: []) as $f) {
+    foreach (array_merge(glob("$dir/*.ndjson") ?: [], glob("$dir/*.archiv") ?: [], glob("$dir/live/*.json") ?: []) as $f) {
         if (filemtime($f) < $limit) @unlink($f);
+    }
+    $recLimit = time() - RECORDING_DAYS * 86400;
+    foreach (glob("$dir/aufzeichnungen/*/*") ?: [] as $f) {
+        if (filemtime($f) < $recLimit) @unlink($f);
     }
 }
 

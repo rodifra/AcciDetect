@@ -94,13 +94,23 @@ object TrackingJson {
 
     /**
      * Marks a new beginning: the map and the list of confirmations ignore everything before this
-     * line. Written at every start of monitoring and when the app is reset. The older lines stay in
-     * the log.
+     * line. Written at every start of tracking and when the app is reset. The older lines stay in
+     * the log. [name] is the display name the pilot chose for the shared map (optional).
      */
-    fun restart(device: String, seq: Long, tMs: Long, text: String): String = obj {
+    fun restart(device: String, seq: Long, tMs: Long, text: String, name: String = ""): String = obj {
         common(device, seq, "neustart", tMs)
         str("text", text)
+        if (name.isNotBlank()) str("name", name.trim().take(MAX_NAME))
     }
+
+    /** Tracking has ended: the shared map shows the pilot as finished. */
+    fun end(device: String, seq: Long, tMs: Long, text: String): String = obj {
+        common(device, seq, "ende", tMs)
+        str("text", text)
+    }
+
+    /** Longest display name on the shared map. */
+    const val MAX_NAME = 40
 
     // --- minimal JSON writer -------------------------------------------------------------------
 

@@ -70,13 +70,15 @@ The map web app runs at **https://accidetect.zagboom.ch/tracking/**. Its server 
 | Admin token hash | `tracking-server/config.php` (only SHA-256, not the token) | no |
 | Data | `tracking-data/` on the server, created on the first upload | no, not in the repo |
 
-- **App:** the address `https://accidetect.zagboom.ch/tracking` is pre-filled. Each installation creates a random device ID of 32 characters; the ID is the key to the data of that device, so app and map need no token. The map opens a device with `tracking/?geraet=<ID>`.
+- **App:** the address `https://accidetect.zagboom.ch/tracking` is pre-filled. Each installation creates a random device ID of 32 characters; the ID is the key to the data of that device, so app and map need no token. Without parameters the map shows all pilots of the last 12 hours (`api/v1/live`); `tracking/?geraet=<ID>` adds the details of one device, as the link in the alarm SMS does.
+- **Shared map:** every upload also updates a small summary per device in `tracking-data/live/<ID>.json` (display name, last position and state, recent events, track with at most 400 points). `api/v1/live` returns them under an alias derived from the ID, so the IDs stay secret.
+- **Recordings:** after a flight the app uploads the compressed IGC file in parts of 1 MB to `api/v1/aufzeichnung`. They are stored in `tracking-data/aufzeichnungen/<ID>/<flight>.igc.gz`, are not reachable from the web and are deleted after 730 days. Uploads are refused when less than 2 GB of disk space is left. Estimate: about 3 MB per flight hour; check the space in Plesk under the subscription's statistics.
 - **Limits:** without a token only IDs of 16–64 characters are accepted; at most 500 devices and 20 MB per device log. Logs are deleted after 30 days without new data.
 - **Human check:** reading a log (the map) needs a cookie that the browser gets after solving a small proof-of-work task (`api/v1/challenge`, `api/v1/verify`, ALTCHA style, no third party). The signing key is created on first use as `tracking-data/.secret`. Uploads from the app need no check.
 - **what3words (optional):** the SMS and the map always link to `what3words.com/<lat>,<lon>`, which shows the three words without any key. To have the words themselves in the SMS and on the map, store a what3words API key in `tracking-data/w3w.key` (one line, not in the repo). The tracker then answers `api/v1/w3w`.
 - **Languages:** the map follows `?lang=de|fr|en` (set by the app and the website), otherwise the browser language.
 - **Admin token:** only needed for the device list (`api/v1/geraete`) and for short device names (e.g. `tools-replay --device demo`). Stored locally in `tracking-token.txt` (not in the repo). New token: create the hash with
   `printf %s NEWTOKEN | sha256sum`, put it into `config.php`, commit and push.
-- **Retention:** logs and archives are deleted once a device has sent nothing for 30 days.
+- **Retention:** logs, archives and map summaries are deleted once a device has sent nothing for 30 days; recordings after 730 days (end of the test phase at the latest). Deletion on request: remove the device's files in `tracking-data/` and `tracking-data/aufzeichnungen/<ID>/` with the Plesk file manager.
 - **Limits:** meant for a few test pilots. The map polls every 3 s; with many devices at the same time a web hosting plan gets tight.
 - The Java tracker (`tools-tracker/`) remains available for local tests.

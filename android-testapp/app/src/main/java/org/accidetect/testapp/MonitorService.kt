@@ -91,6 +91,11 @@ class MonitorService : Service() {
         @Volatile var trackingInfo: String = ""
         @Volatile var logFile: String = ""
         @Volatile var lastAlarmContact: Int? = null
+        /** Start of the running tracking, for the duration on the screen. */
+        @Volatile var startedAt: Long = 0
+        @Volatile var isSimulation = false
+        /** Last time the tracker accepted data; 0 = not yet. */
+        @Volatile var trackingSentAt: Long = 0
 
         /** Name of the running library trial, otherwise null. */
         @Volatile var libraryTrial: String? = null
@@ -103,6 +108,7 @@ class MonitorService : Service() {
             status = null
             capabilitySummary = ""
             trackingInfo = ""
+            trackingSentAt = 0
             logFile = ""
             lastAlarmContact = null
         }
@@ -184,8 +190,16 @@ class MonitorService : Service() {
     }
 
     private fun start(mode: String) {
+        // Tracking sends data; without the pilot's agreement it does not start (the app asks first).
+        if (mode != ACTION_LIB_ALERT && !settings.consentGiven) {
+            note("Not started: the explanation of tracking has not been agreed to yet")
+            stopSelf()
+            return
+        }
         running = true
         simulation = mode != ACTION_START
+        isSimulation = simulation
+        startedAt = System.currentTimeMillis()
         val mySession = ++session
         startInForeground()
         clearDisplay()
@@ -201,16 +215,16 @@ class MonitorService : Service() {
         val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.ROOT).format(Date())
         val dir = getExternalFilesDir("logs") ?: filesDir
         val prefix = if (simulation) "sim-$stamp" else stamp
-        uploader = if (!settings.trackingEnabled) null else TrackingUploader(settings.activeTrackerUrl,
-            settings.deviceName, File(dir, "$prefix-tracking.ndjson"),
-            File(filesDir, TrackingUploader.PENDING_DIR)).also { it.start(); it.addRestart("Monitoring started") }
+        // Tracking always sends to the map and always records (the pilot agreed to both).
+        uploader = TrackingUploader(settings.trackerUrl, settings.deviceName, File(dir, "$prefix-tracking.ndjson"),
+            File(filesDir, TrackingUploader.PENDING_DIR)).also { it.start(); it.addRestart("Tracking started", settings.displayName) }
         acked.clear()
         alarmActive = false
         ackPoller = java.util.concurrent.Executors.newSingleThreadScheduledExecutor().also {
             it.scheduleWithFixedDelay({ runCatching { pollAcks() } }, 10, 10, java.util.concurrent.TimeUnit.SECONDS)
         }
-        val target = if (settings.recordIgc) File(dir, "$prefix.igc") else null
-        logFile = target?.absolutePath ?: ""
+        val target = File(dir, "$prefix.igc")
+        logFile = target.absolutePath
 
         wakeLock = (getSystemService(POWER_SERVICE) as PowerManager)
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "accidetect:monitor").also { it.acquire(12 * 3600 * 1000L) }
@@ -218,7 +232,7 @@ class MonitorService : Service() {
         coreHandler.post {
             if (session != mySession) return@post
             nextStatusMs = 0L
-            if (target != null) openIgc(target)
+            openIgc(target)
             val profile = PilotProfile(settings.discipline, contactCount = contacts.size)
             core = AcciDetect(profile, settings.parameterSet()) { onCoreEvent(it) }
             val modeText = when (mode) {
@@ -228,7 +242,7 @@ class MonitorService : Service() {
                 ACTION_SIM_LAUNCH -> " (simulation launch accident: take-off run, fall, lying still)"
                 else -> ""
             }
-            note("Monitoring started$modeText, ${contacts.size} contact(s), SMS ${smsState()}")
+            note("Tracking started$modeText, ${contacts.size} contact(s), SMS ${smsState()}")
             if (simulation) startSimulation(mode, mySession) else startSensors(mySession)
             scheduleTick(mySession)
         }
@@ -242,7 +256,8 @@ class MonitorService : Service() {
      */
     private fun stopMonitoring(reset: Boolean = false) {
         if (!running) return
-        note("Monitoring stopped")
+        note("Tracking stopped")
+        uploader?.let { it.add(TrackingJson.end(settings.deviceName, it.nextSeq(), System.currentTimeMillis(), "Tracking ended")) }
         running = false
         session++
         alarmActive = false
@@ -254,6 +269,7 @@ class MonitorService : Service() {
         ackPoller = null
         val oldUploader = uploader
         uploader = null
+        val recordingPath = logFile
         coreHandler.post {
             sensors?.stop()
             sensors = null
@@ -261,6 +277,17 @@ class MonitorService : Service() {
             igc = null
             igcFile?.close()
             igcFile = null
+            // The finished recording goes to the server for research (the pilot agreed to it).
+            val recording = File(recordingPath)
+            val app = applicationContext
+            val url = settings.trackerUrl
+            val device = settings.deviceName
+            if (recordingPath.isNotEmpty() && recording.isFile) Thread {
+                runCatching { RecordingUploader.enqueue(app, recording) }
+                val report = RecordingUploader.sendAll(app, url, device)
+                if (report.isNotEmpty()) synchronized(eventLog) { eventLog.addFirst(SimpleDateFormat("HH:mm:ss", Locale.ROOT).format(Date()) + "  App: " + report) }
+                changed()
+            }.start()
         }
         if (reset) oldUploader?.addRestart("App reset")
         // Sends what is left; can take several seconds without network.
@@ -327,7 +354,8 @@ class MonitorService : Service() {
             val s = c.status()
             status = s
             uploader?.let { it.add(TrackingJson.status(settings.deviceName, it.nextSeq(), s)) }
-            trackingInfo = uploader?.let { "Tracking: ${it.lastResult}" } ?: "Tracking off"
+            trackingInfo = uploader?.let { "Tracking: ${it.lastResult}" } ?: ""
+            trackingSentAt = uploader?.lastSentMs ?: 0
             changed()
         }
     }
@@ -599,7 +627,7 @@ class MonitorService : Service() {
 
     private fun createChannels() {
         val nm = notificationManager()
-        nm.createNotificationChannel(NotificationChannel(CH_MONITOR, "Monitoring", NotificationManager.IMPORTANCE_LOW))
+        nm.createNotificationChannel(NotificationChannel(CH_MONITOR, "Tracking", NotificationManager.IMPORTANCE_LOW))
         nm.createNotificationChannel(NotificationChannel(CH_ALERT, "Check-back and alarm", NotificationManager.IMPORTANCE_HIGH).apply {
             enableVibration(true)
             setBypassDnd(true)
@@ -620,11 +648,10 @@ class MonitorService : Service() {
     private fun startInForeground() {
         val n = Notification.Builder(this, CH_MONITOR)
             .setSmallIcon(android.R.drawable.ic_menu_mylocation)
-            .setContentTitle(if (simulation) "AcciDetect Test – simulation" else "AcciDetect Test – monitoring active")
-            .setContentText("Tap to open")
+            .setContentTitle(Texts.get(settings.pilotLang, if (simulation) "notif_sim" else "notif_title"))
+            .setContentText(Texts.get(settings.pilotLang, "notif_text"))
             .setContentIntent(openAppIntent())
             .setOngoing(true)
-            .addAction(Notification.Action.Builder(null, "Beenden", actionIntent(ACTION_STOP, 10)).build())
             .build()
         if (Build.VERSION.SDK_INT >= 29) startForeground(NOTIF_MONITOR, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)
         else startForeground(NOTIF_MONITOR, n)
@@ -642,8 +669,8 @@ class MonitorService : Service() {
             .setContentIntent(openAppIntent())
             .setFullScreenIntent(openAppIntent(), true)
             .setOnlyAlertOnce(silent)
-            .addAction(Notification.Action.Builder(null, "Alles OK", actionIntent(ACTION_OK, 11)).build())
-            .addAction(Notification.Action.Builder(null, "Hilfe!", actionIntent(ACTION_HELP, 12)).build())
+            .addAction(Notification.Action.Builder(null, Texts.get(settings.pilotLang, "btn_ok"), actionIntent(ACTION_OK, 11)).build())
+            .addAction(Notification.Action.Builder(null, Texts.get(settings.pilotLang, "btn_help"), actionIntent(ACTION_HELP, 12)).build())
             .build()
         notificationManager().notify(NOTIF_ALERT, n)
         if (!silent) vibrate(longArrayOf(0, 400, 200, 400))

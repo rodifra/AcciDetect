@@ -35,18 +35,19 @@ class Settings(context: Context) {
         get() = prefs.getString("sprache", null)?.takeIf { it in Texts.LANGS } ?: Texts.defaultLang()
         set(v) = prefs.edit().putString("sprache", v).apply()
 
-    /** Off by default: position and events only leave the phone if the pilot switches this on. */
-    var trackingEnabled: Boolean
-        get() = prefs.getBoolean("tracking", false)
-        set(v) = prefs.edit().putBoolean("tracking", v).apply()
+    /**
+     * The pilot has agreed to what tracking does (live map, upload of the recordings, SMS) in the
+     * current version of the explanation. Without it no tracking starts. A new version of the
+     * explanation, e.g. because more data is sent, asks again.
+     */
+    var consentGiven: Boolean
+        get() = prefs.getInt("zustimmung", 0) >= CONSENT_VERSION
+        set(v) = prefs.edit().putInt("zustimmung", if (v) CONSENT_VERSION else 0).apply()
 
-    /** Tracker address for the uploader; empty means that nothing is sent. */
-    val activeTrackerUrl: String get() = if (trackingEnabled) trackerUrl else ""
-
-    /** The explanation of data and SMS has been read. */
-    var introSeen: Boolean
-        get() = prefs.getBoolean("introGelesen", false)
-        set(v) = prefs.edit().putBoolean("introGelesen", v).apply()
+    /** Name on the shared map, chosen by the pilot (e.g. "Kim B."). Empty: "Pilot without name". */
+    var displayName: String
+        get() = prefs.getString("anzeigename", "") ?: ""
+        set(v) = prefs.edit().putString("anzeigename", v.trim().take(40)).apply()
 
     /** Tracker address; empty means the project's hosted test tracking. */
     var trackerUrl: String
@@ -60,15 +61,15 @@ class Settings(context: Context) {
     val deviceName: String
         get() = prefs.getString("geraetId", null) ?: newDeviceId().also { prefs.edit().putString("geraetId", it).apply() }
 
+    /** Own map with details, as the contacts see it. */
     fun mapUrl(lang: String = pilotLang): String = "$trackerUrl/?geraet=$deviceName&lang=$lang"
+
+    /** Shared map of all pilots; safe to pass on, because it does not contain the device ID. */
+    fun sharedMapUrl(lang: String = pilotLang): String = "$trackerUrl/?lang=$lang"
 
     var discipline: Discipline
         get() = runCatching { Discipline.valueOf(prefs.getString("disziplin", "") ?: "") }.getOrDefault(Discipline.GLEITSCHIRM)
         set(v) = prefs.edit().putString("disziplin", v.name).apply()
-
-    var recordIgc: Boolean
-        get() = prefs.getBoolean("rohdaten", true)
-        set(v) = prefs.edit().putBoolean("rohdaten", v).apply()
 
     /** Changed parameters in the file format "key = value". */
     var paramsText: String
@@ -90,5 +91,7 @@ class Settings(context: Context) {
     companion object {
         const val PRIVACY_URL = "https://accidetect.zagboom.ch/%s#datenschutz"
         const val DEFAULT_TRACKER = "https://accidetect.zagboom.ch/tracking"
+        /** Version 2: tracking always sends and recordings are uploaded (0.4.0). */
+        const val CONSENT_VERSION = 2
     }
 }

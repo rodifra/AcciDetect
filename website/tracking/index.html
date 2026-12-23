@@ -13,9 +13,8 @@
 <header>
   <div class="brand"><b>AcciDetect</b> <span data-i18n="brand">Test tracking</span> <span class="warn" data-i18n="warn">for tests only – not an alerting service</span></div>
   <div class="controls">
-    <label><span data-i18n="device">Device</span> <select id="device"></select></label>
-    <label class="check"><input type="checkbox" id="follow" checked> <span data-i18n="follow">Follow live</span></label>
-    <button id="addDevice" type="button" data-i18n="other">Other device…</button>
+    <a id="allLink" class="detail" href="./" data-i18n="all_pilots">All pilots</a>
+    <label class="check detail"><input type="checkbox" id="follow" checked> <span data-i18n="follow">Follow live</span></label>
   </div>
 </header>
 
@@ -30,7 +29,13 @@
   <section id="mapWrap"><div id="map"></div></section>
 
   <aside>
-    <div class="panel" id="statePanel">
+    <div class="panel overviewOnly grow">
+      <h2><span data-i18n="pilots_h">Pilots</span> <span class="muted" id="pilotCount"></span></h2>
+      <p class="muted small" data-i18n="pilots_p">Everyone who has tracked in the last 12 hours. Click a name to show the pilot on the map.</p>
+      <ol id="pilots"></ol>
+    </div>
+
+    <div class="panel detail" id="statePanel">
       <h2 data-i18n="state">State</h2>
       <div class="stages" id="stages"></div>
       <dl class="kv">
@@ -42,7 +47,7 @@
       </dl>
     </div>
 
-    <div class="panel">
+    <div class="panel detail">
       <h2 data-i18n="sensors_h">Sensors and modules</h2>
       <div id="sensors" class="chips"></div>
       <p id="capSummary" class="muted small"></p>
@@ -51,7 +56,7 @@
       </details>
     </div>
 
-    <div class="panel grow">
+    <div class="panel grow detail">
       <h2><span data-i18n="history">History</span> <span class="muted" id="count"></span></h2>
       <div class="filters">
         <label class="check"><input type="checkbox" id="showStatus"> <span data-i18n="showstatus">Show status messages</span></label>
@@ -69,15 +74,6 @@
     <p id="gateMsg" class="muted small"></p>
   </div>
 </div>
-
-<dialog id="deviceDialog">
-  <form method="dialog">
-    <p data-i18n="dev_p">Device ID, as shown in the test app.</p>
-    <p id="deviceMsg" style="color:#b8322a"></p>
-    <input id="deviceInput" type="text" autocomplete="off" spellcheck="false" size="32">
-    <menu><button value="cancel" formnovalidate data-i18n="cancel">Cancel</button> <button value="ok" data-i18n="open">Open</button></menu>
-  </form>
-</dialog>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
         integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>

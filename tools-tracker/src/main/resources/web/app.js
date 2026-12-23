@@ -1,6 +1,8 @@
 /* AcciDetect test tracking – web app. Reads the tracker's JSON lines and displays them.
  * The JSON keys and enum values are German identifiers of the tracking format.
- * Access works with the device ID alone: tracking/?geraet=<ID> opens the map of that device. */
+ * Without parameters the page shows all pilots who tracked in the last 12 hours (api/v1/live).
+ * tracking/?geraet=<ID> adds the details of that device; the alarm SMS links there, with
+ * &kontakt=<N> for the confirmation by the alerted contact. */
 'use strict';
 
 // --- Languages: ?lang=de|fr|en (the app adds it to its links), otherwise the browser language ----
@@ -113,6 +115,32 @@ const I18N = {
   },
 };
 
+// Texts of the shared map.
+const LIVE_TEXT = {
+  en: {
+    all_pilots: 'All pilots', pilots_h: 'Pilots', pilots_p: 'Everyone who has tracked in the last 12 hours. Click a name to show the pilot on the map.',
+    pilots_none: 'Nobody has tracked in the last 12 hours.', pilots_n: '{0} in the last 12 h', unnamed: 'Pilot without name',
+    p_ended: 'Tracking ended', p_flying: 'Tracking', p_alarm: 'ALARM', p_ask: 'Check-back running', p_wait: 'Suspicion after landing',
+    p_alt: 'Altitude {0} m', p_last: 'Last event: {0}', p_seen: 'last message {0} ago', b_overview: '{0} pilots in the last 12 hours – no alarm.',
+    b_overview_alarm: 'ALARM – {0}', b_overview_none: 'Nobody is tracking right now.',
+  },
+  de: {
+    all_pilots: 'Alle Piloten', pilots_h: 'Piloten', pilots_p: 'Alle, die in den letzten 12 Stunden getrackt haben. Klicke auf einen Namen, um den Piloten auf der Karte zu zeigen.',
+    pilots_none: 'In den letzten 12 Stunden hat niemand getrackt.', pilots_n: '{0} in den letzten 12 h', unnamed: 'Pilot ohne Namen',
+    p_ended: 'Tracking beendet', p_flying: 'Tracking läuft', p_alarm: 'ALARM', p_ask: 'Rückfrage läuft', p_wait: 'Verdacht nach der Landung',
+    p_alt: 'Höhe {0} m', p_last: 'Letztes Ereignis: {0}', p_seen: 'letzte Meldung vor {0}', b_overview: '{0} Piloten in den letzten 12 Stunden – kein Alarm.',
+    b_overview_alarm: 'ALARM – {0}', b_overview_none: 'Zurzeit trackt niemand.',
+  },
+  fr: {
+    all_pilots: 'Tous les pilotes', pilots_h: 'Pilotes', pilots_p: 'Toutes les personnes qui ont fait du suivi ces 12 dernières heures. Clique sur un nom pour afficher le pilote sur la carte.',
+    pilots_none: 'Personne n\'a fait de suivi ces 12 dernières heures.', pilots_n: '{0} ces 12 dernières heures', unnamed: 'Pilote sans nom',
+    p_ended: 'Suivi terminé', p_flying: 'Suivi en cours', p_alarm: 'ALERTE', p_ask: 'Question en cours', p_wait: 'Soupçon après l\'atterrissage',
+    p_alt: 'Altitude {0} m', p_last: 'Dernier événement : {0}', p_seen: 'dernier message il y a {0}', b_overview: '{0} pilotes ces 12 dernières heures – aucune alerte.',
+    b_overview_alarm: 'ALERTE – {0}', b_overview_none: 'Personne ne fait de suivi en ce moment.',
+  },
+};
+Object.entries(LIVE_TEXT).forEach(([l, t]) => Object.assign(I18N[l], t));
+
 function tr(key, ...args) {
   let s = (I18N[LANG] && I18N[LANG][key]) || I18N.en[key] || key;
   args.forEach((a, i) => { s = s.split('{' + i + '}').join(a); });
@@ -153,7 +181,7 @@ const DEVICE_ID = /^[A-Za-z0-9_-]{16,64}$/;
 let device = null;
 let records = new Map();   // seq -> record
 let lineCount = 0;
-let map, trackLine, posMarker, accuracyCircle, eventLayer, alertRing;
+let map, trackLine, posMarker, accuracyCircle, eventLayer, alertRing, pilotLayer;
 const baseTitle = tr('title');
 
 // --- Data -------------------------------------------------------------------------------------
@@ -208,24 +236,8 @@ async function solve(c) {
   return -1;
 }
 
-// Devices opened in this browser, newest first. The server does not list devices.
-function knownDevices() {
-  try { return JSON.parse(localStorage.getItem('accidetect-devices') || '[]').filter((d) => DEVICE_ID.test(d)); } catch (e) { return []; }
-}
-
-function showDevices() {
-  const sel = $('device');
-  sel.innerHTML = knownDevices().map((d) => `<option value="${esc(d)}">${esc(d)}</option>`).join('');
-  if (device) sel.value = device;
-}
-
 function selectDevice(name) {
-  if (!DEVICE_ID.test(name)) { askDevice(tr('dev_invalid')); return; }
   device = name;
-  localStorage.setItem('accidetect-devices', JSON.stringify([name, ...knownDevices().filter((d) => d !== name)].slice(0, 10)));
-  const k = new URLSearchParams(location.search).get('kontakt');
-  history.replaceState(null, '', '?geraet=' + encodeURIComponent(name) + (k ? '&kontakt=' + encodeURIComponent(k) : '') + '&lang=' + LANG);
-  showDevices();
   $('timeline').innerHTML = `<li class="empty">${tr('no_data_app')}</li>`;
   records = new Map();
   lineCount = 0;
@@ -456,13 +468,91 @@ function ago(t) {
   return s < 90 ? `${s} s` : s < 5400 ? `${Math.round(s / 60)} min` : `${Math.round(s / 3600)} h`;
 }
 
-// --- Controls --------------------------------------------------------------------------------
+// --- Shared map: all pilots -------------------------------------------------------------------
 
-function askDevice(message) {
-  $('deviceMsg').textContent = message || '';
-  $('deviceInput').value = '';
-  if (!$('deviceDialog').open) $('deviceDialog').showModal();
+let pilots = [];
+let fittedPilots = false;
+let selectedPilot = null;
+let redrawing = false;
+
+const ALARM_STATES = ['ALARM', 'ALLE_KONTAKTE', 'BESTAETIGT'];
+
+function pilotState(p) {
+  if (ALARM_STATES.includes(p.eskalation)) return { cls: 'bad', color: '#b8322a', text: tr('p_alarm') };
+  if (p.eskalation === 'RUECKFRAGE' || p.eskalation === 'SIRENE') return { cls: 'warn2', color: '#d9661f', text: tr('p_ask') };
+  if (p.eskalation === 'WARTEN') return { cls: 'warn', color: '#c27a12', text: tr('p_wait') };
+  if (p.ende) return { cls: 'none', color: '#8a8f98', text: tr('p_ended') };
+  return { cls: 'ok', color: '#2f7d4f', text: tr('p_flying') };
 }
+
+const pilotName = (p) => (p.name && p.name.trim()) || tr('unnamed');
+
+async function refreshLive() {
+  await ensureHuman();
+  const text = await api('api/v1/live' + (device ? `?geraet=${encodeURIComponent(device)}` : ''));
+  const data = JSON.parse(text);
+  pilots = (data.piloten || []).filter((p) => p.id !== data.eigen);
+  drawPilots();
+}
+
+function pilotPopup(p) {
+  const s = pilotState(p);
+  const last = (p.ereignisse || []).filter((e) => e.art !== 'PhaseChanged').pop();
+  const lat = p.lat != null ? p.lat.toFixed(5) : null, lon = p.lon != null ? p.lon.toFixed(5) : null;
+  return `<b>${esc(pilotName(p))}</b><br><span style="color:${s.color};font-weight:600">${esc(s.text)}</span> · ${tr('p_seen', ago(p.t))}` +
+    (p.hoehe != null ? `<br>${tr('p_alt', Math.round(p.hoehe))}` : '') +
+    (last ? `<br>${tr('p_last', fmtTime(last.t) + ' ' + esc(evText(last)))}` : '') +
+    (lat ? `<br>${lat}, ${lon} · <a href="https://what3words.com/${lat},${lon}" target="_blank" rel="noopener">what3words</a> · ` +
+      `<a href="https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=16/${lat}/${lon}" target="_blank" rel="noopener">OpenStreetMap</a>` : '');
+}
+
+function drawPilots() {
+  redrawing = true;
+  pilotLayer.clearLayers();
+  redrawing = false;
+  const bounds = [];
+  for (const p of pilots) {
+    const s = pilotState(p);
+    if (p.spur && p.spur.length > 1) L.polyline(p.spur, { color: s.color, weight: 2, opacity: 0.55 }).addTo(pilotLayer);
+    if (p.lat == null) continue;
+    bounds.push([p.lat, p.lon]);
+    const m = L.circleMarker([p.lat, p.lon], { radius: 8, color: '#fff', weight: 2, fillColor: s.color, fillOpacity: 1 })
+      .bindTooltip(esc(pilotName(p)), { permanent: true, direction: 'right', offset: [8, 0], className: 'pilotLabel' })
+      .bindPopup(pilotPopup(p)).addTo(pilotLayer);
+    m.on('popupopen', () => { selectedPilot = p.id; });
+    m.on('popupclose', () => { if (!redrawing && selectedPilot === p.id) selectedPilot = null; });
+    p.marker = m;
+    if (s.cls === 'bad') L.circleMarker([p.lat, p.lon], { radius: 16, color: '#b8322a', weight: 4, fill: false, className: 'pulse', interactive: false }).addTo(pilotLayer);
+    if (selectedPilot === p.id) m.openPopup();
+  }
+  if (!device) {
+    if (!fittedPilots && bounds.length) { map.fitBounds(bounds, { padding: [40, 40], maxZoom: 13 }); fittedPilots = true; }
+    showPilotList();
+    overviewBanner();
+  }
+}
+
+function showPilotList() {
+  $('pilotCount').textContent = pilots.length ? tr('pilots_n', pilots.length) : '';
+  $('pilots').innerHTML = pilots.map((p) => {
+    const s = pilotState(p);
+    return `<li data-id="${esc(p.id)}"><span class="dot" style="background:${s.color}"></span><span class="who">${esc(pilotName(p))}</span>` +
+      `<span class="what">${esc(s.text)}<br>${tr('ago', ago(p.t))}</span></li>`;
+  }).join('') || `<li class="empty">${tr('pilots_none')}</li>`;
+}
+
+function overviewBanner() {
+  const alarms = pilots.filter((p) => pilotState(p).cls === 'bad');
+  const asks = pilots.filter((p) => ['warn', 'warn2'].includes(pilotState(p).cls));
+  let cls = 'none', text = pilots.length ? tr('b_overview', pilots.length) : tr('b_overview_none');
+  if (alarms.length) { cls = 'bad'; text = tr('b_overview_alarm', alarms.map((p) => esc(pilotName(p))).join(', ')); }
+  else if (asks.length) { cls = 'warn2'; text = asks.map((p) => `${esc(pilotName(p))}: ${esc(pilotState(p).text)}`).join(' · '); }
+  $('alertBar').className = 'bar ' + cls;
+  $('alertBar').innerHTML = text;
+  document.title = (cls === 'bad' ? '🔴 ALARM – ' : cls === 'warn2' ? '🟠 ' : '') + baseTitle;
+}
+
+// --- Controls --------------------------------------------------------------------------------
 
 function init() {
   document.documentElement.lang = LANG;
@@ -477,13 +567,17 @@ function init() {
   accuracyCircle = L.circle([0, 0], { radius: 0, color: '#1d232a', weight: 1, fillOpacity: 0.08 });
   eventLayer = L.layerGroup().addTo(map);
   alertRing = L.circleMarker([0, 0], { radius: 16, color: '#b8322a', weight: 4, fill: false, className: 'pulse', interactive: false });
+  pilotLayer = L.layerGroup().addTo(map);
 
-  $('device').addEventListener('change', (e) => selectDevice(e.target.value));
   $('showStatus').addEventListener('change', () => render(false));
-  $('addDevice').addEventListener('click', () => askDevice(''));
-  $('deviceDialog').addEventListener('close', () => {
-    const id = $('deviceInput').value.trim();
-    if ($('deviceDialog').returnValue === 'ok' && id) selectDevice(id);
+  $('allLink').href = '?lang=' + LANG;
+  $('pilots').addEventListener('click', (e) => {
+    const li = e.target.closest('li[data-id]');
+    const p = li && pilots.find((x) => x.id === li.dataset.id);
+    if (!p || p.lat == null) return;
+    selectedPilot = p.id;
+    map.setView([p.lat, p.lon], Math.max(map.getZoom(), 13));
+    if (p.marker) p.marker.openPopup();
   });
   $('timeline').addEventListener('click', (e) => {
     const li = e.target.closest('li[data-lat]');
@@ -493,8 +587,11 @@ function init() {
   ensureHuman().catch(() => {});
   setupAck();
   const fromUrl = new URLSearchParams(location.search).get('geraet');
-  const start = fromUrl || knownDevices()[0];
-  if (start) selectDevice(start); else { showDevices(); askDevice(''); }
+  if (fromUrl && DEVICE_ID.test(fromUrl)) selectDevice(fromUrl);
+  else document.body.classList.add('overview');
+  const live = () => refreshLive().catch((e) => console.error('Live', e));
+  live();
+  setInterval(live, 5000);
   setInterval(() => refresh().catch(() => {}), 3000);
 }
 

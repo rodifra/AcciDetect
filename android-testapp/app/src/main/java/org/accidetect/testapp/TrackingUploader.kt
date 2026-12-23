@@ -33,6 +33,10 @@ class TrackingUploader(
     @Volatile var lastResult: String = "nothing sent yet"
         private set
 
+    /** Last time a batch arrived at the tracker; 0 = not yet. */
+    @Volatile var lastSentMs: Long = 0
+        private set
+
     val enabled: Boolean get() = baseUrl.isNotBlank()
 
     fun start() {
@@ -52,7 +56,7 @@ class TrackingUploader(
     }
 
     /** From here on the map starts empty and older confirmations no longer count. */
-    fun addRestart(text: String) = add(TrackingJson.restart(device, nextSeq(), System.currentTimeMillis(), text))
+    fun addRestart(text: String, name: String = "") = add(TrackingJson.restart(device, nextSeq(), System.currentTimeMillis(), text, name))
 
     /** Reset without running monitoring. Blocks, so do not call it on the UI thread. */
     fun sendRestart() {
@@ -155,6 +159,7 @@ class TrackingUploader(
             if (code == 200) {
                 synchronized(this) { queue.subList(0, minOf(batch.size, queue.size)).clear() }
                 lastResult = "${batch.size} lines sent"
+                lastSentMs = System.currentTimeMillis()
                 return true
             }
             lastResult = "${explain(code)} (${queueSize()} waiting)"

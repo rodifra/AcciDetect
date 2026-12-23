@@ -36,9 +36,9 @@ Google may ask for these already for the internal test, and does so before any w
 |---|---|
 | Privacy policy | `https://accidetect.zagboom.ch/#datenschutz` |
 | SMS permission (`SEND_SMS`) | Use case "Physical safety / emergency alerts to send SMS": the app detects a possible paragliding accident, asks the pilot and, without an answer, sends the position to the contacts the pilot has entered. It reads no SMS. Google decides on this exception case by case. |
-| Foreground service, type location | Monitoring of a flight that the pilot starts and stops; the notification is visible all the time. |
+| Foreground service, type location | Tracking of a flight that the pilot starts and stops; the notification is visible all the time. |
 | Full-screen notification | The question "Are you OK?" and the alarm must appear on the lock screen. |
-| Data safety | Location, name and phone numbers are used only for the functions the pilot switches on; tracking is off by default; data is encrypted in transit; deletion on request. No advertising, no analytics. |
+| Data safety | Collected and shared with the project's server: precise location, app activity (flight events) and sensor recordings, for app functionality (shared live map, alarm) and for research on accident detection. The display name is chosen freely. Phone numbers of contacts stay on the phone and are only used to send the SMS. Collection is required for tracking, explained before the first start and agreed to in the app. Encrypted in transit; tracking data deleted after 30 days without use, recordings after the test phase, at most 2 years; deletion on request. No advertising, no analytics. |
 
 ## Before a wider release
 
