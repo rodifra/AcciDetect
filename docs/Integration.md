@@ -11,7 +11,15 @@ The detection is the same at every stage. The stages differ only in how much the
 
 Each line is sufficient on its own; it brings along everything it needs. Stages 1 to 3 are for Android and have been checked with automated tests, but **not yet on real phones or in flight**.
 
-The libraries are **not published yet**. For now, build them with `./gradlew -p android-testapp publishToMavenLocal`, add `mavenLocal()` to the repositories of your app and use the version `0.1.0-SNAPSHOT`. See [Publishing.md](Publishing.md).
+The libraries are on **Maven Central**. The current version is the preview `0.1.0-alpha1`; `mavenCentral()` is already in the repositories of every new Android project:
+
+```kotlin
+dependencies {
+    implementation("io.github.rodifra:accidetect-android-alert:0.1.0-alpha1")
+}
+```
+
+Versions and changes: [Maven Central](https://central.sonatype.com/namespace/io.github.rodifra). To try changes of your own before a release, build them with `./gradlew -p android-testapp publishToMavenLocal`, add `mavenLocal()` to the repositories and use the version `0.1.0-SNAPSHOT`. See [Publishing.md](Publishing.md).
 
 > The default values have not been validated with flight data. Do not present the result to pilots as a safety function yet. See the [disclaimer](../DISCLAIMER.md).
 

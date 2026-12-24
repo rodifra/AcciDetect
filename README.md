@@ -89,9 +89,16 @@ With tracking on, the app buffers without network and sends later. As soon as a 
 
 ## Integration
 
-**The short way (Android):** three ready-made stages, each integrated with one line: detect, ask the pilot, alert the contacts. Details and what remains the app's responsibility: [docs/Integration.md](docs/Integration.md). They are not published yet, see [docs/Publishing.md](docs/Publishing.md).
+**The short way (Android):** three ready-made stages, each integrated with one line: detect, ask the pilot, alert the contacts. Details and what remains the app's responsibility: [docs/Integration.md](docs/Integration.md). They are on Maven Central as a preview (`0.1.0-alpha1`), see [docs/Publishing.md](docs/Publishing.md).
 
 Stage 1 as an example:
+
+```kotlin
+// build.gradle.kts of the app; mavenCentral() is in the repositories of every new Android project
+dependencies {
+    implementation("io.github.rodifra:accidetect-android:0.1.0-alpha1")
+}
+```
 
 ```kotlin
 val safety = AcciDetectMonitor.start(context) { result ->

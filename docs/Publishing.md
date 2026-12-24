@@ -1,6 +1,6 @@
 # Publishing the libraries
 
-Goal: apps integrate AcciDetect with a single line. **Nothing has been published yet.** The build is prepared (`gradle/publishing.gradle`).
+Goal: apps integrate AcciDetect with a single line. **Published on Maven Central:** `0.1.0-alpha1` (24 December 2026). The build is in `gradle/publishing.gradle`.
 
 ## Options
 
@@ -25,6 +25,8 @@ Goal: apps integrate AcciDetect with a single line. **Nothing has been published
 3. Create a user token there and a GPG key; publish the public key on a key server.
 4. Store both as GitHub Actions secrets of this repository, **never in the repository itself**: `MAVEN_CENTRAL_USERNAME`, `MAVEN_CENTRAL_PASSWORD`, `SIGNING_KEY` (whole ASCII-armoured private key), `SIGNING_PASSWORD`.
 
+Done: account, namespace `io.github.rodifra`, signing key (on keyserver.ubuntu.com) and the four secrets.
+
 ## Every release
 
 1. On GitHub: Actions → "Publish libraries" → "Run workflow". Enter the version, leave "Upload" off. This builds, tests and signs everything without uploading.
@@ -32,6 +34,8 @@ Goal: apps integrate AcciDetect with a single line. **Nothing has been published
 3. Check the upload at [central.sonatype.com/publishing/deployments](https://central.sonatype.com/publishing/deployments). It is not public yet. **"Publish" makes it public for good, "Drop" discards it.**
 
 Versions: `0.1.0-alpha1`, `-beta1`, `-rc1` for previews, `0.1.0` for a release. Every version can only be used once.
+
+If a run fails, the failed tests or Gradle's error text appear as annotations on the run (the full log needs a GitHub login). Tests that fail only now and then: start the run again; nothing is uploaded unless all tests pass.
 
 The workflow (`.github/workflows/publish.yml`) only starts by hand. The iOS parts of the core are included as Kotlin libraries for Kotlin Multiplatform apps; Swift apps need a framework, which is not published yet.
 
