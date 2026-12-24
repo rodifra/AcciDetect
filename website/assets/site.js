@@ -2,6 +2,16 @@
 (() => {
   const T = window.ACCI;
 
+  // Copy buttons of the integration lines
+  for (const b of document.querySelectorAll('.copy')) {
+    b.addEventListener('click', async () => {
+      const text = b.previousElementSibling.textContent;
+      try { await navigator.clipboard.writeText(text); } catch { return; }
+      b.textContent = T.copied;
+      setTimeout(() => { b.textContent = T.copy; }, 2000);
+    });
+  }
+
   // Tables on narrow screens: column header as the label of each cell.
   const labelCells = () => {
     for (const c of document.querySelectorAll('.stack td:not([data-l])')) {

@@ -14,6 +14,25 @@ Open, platform-independent core for **detecting paragliding accidents** – incl
 
 Background and concept: [docs/01_Research_and_Ideas.md](docs/01_Research_and_Ideas.md) · [docs/02_Concept.md](docs/02_Concept.md)
 
+## Integrate it into your Android app
+
+Three ready-made stages on Maven Central, each integrated with one line. Each stage brings along the ones below it.
+
+| Stage | The library does | Your app does | Add to `build.gradle.kts` |
+|---|---|---|---|
+| 1 Detect | reads the sensors, detects flight, landing and a suspected accident | asks the pilot, informs somebody | `implementation("io.github.rodifra:accidetect-android:0.1.0-alpha1")` |
+| 2 Ask | also "Are you OK?" with countdown and siren, also on the lock screen | informs somebody if nobody answers | `implementation("io.github.rodifra:accidetect-android-ask:0.1.0-alpha1")` |
+| **3 Alert** (recommended) | also the emergency contacts one after another, ready-made texts (de/fr/en), all-clear | sends the ready-made messages | `implementation("io.github.rodifra:accidetect-android-alert:0.1.0-alpha1")` |
+
+```kotlin
+val safety = AcciDetectAlert.start(context, pilotName, contacts) { message ->
+    mySender.send(message.contact.address, message.text, onSuccess = { message.delivered() })
+}
+safety.stop()   // ending by hand means "I'm OK"
+```
+
+Try it on the ground with `simulate = true`. Which stage fits, what happens when, the foreground service and Google Play: **[docs/Integration.md](docs/Integration.md)**. A complete example app: [android-sample/](android-sample). Preview version, not yet tested on real phones or in flight.
+
 **Installing and testing the Android test app:** [docs/Install_and_Test.md](docs/Install_and_Test.md)
 
 ## Implementation status
@@ -47,6 +66,7 @@ core/            Kotlin Multiplatform core (JVM for Android, framework for iOS)
 android-library/ Android library for integration stage 1 (reads the sensors)
 android-ask/     Stage 2: "Are you OK?" screen, countdown, siren
 android-alert/   Stage 3: contacts one after another, ready-made messages
+android-sample/  Example app for docs/Integration.md (stage 3 with a foreground service)
 tools-replay/    Command-line tool: replay logs, show events with reasons
 tools-tracker/   Test tracking: server with web view (map, level, history with reasons)
 tracking-server/ PHP version of the test tracking for ordinary web hosting
@@ -89,23 +109,7 @@ With tracking on, the app buffers without network and sends later. As soon as a 
 
 ## Integration
 
-**The short way (Android):** three ready-made stages, each integrated with one line: detect, ask the pilot, alert the contacts. Details and what remains the app's responsibility: [docs/Integration.md](docs/Integration.md). They are on Maven Central as a preview (`0.1.0-alpha1`), see [docs/Publishing.md](docs/Publishing.md).
-
-Stage 1 as an example:
-
-```kotlin
-// build.gradle.kts of the app; mavenCentral() is in the repositories of every new Android project
-dependencies {
-    implementation("io.github.rodifra:accidetect-android:0.1.0-alpha1")
-}
-```
-
-```kotlin
-val safety = AcciDetectMonitor.start(context) { result ->
-    if (result.level == SafetyLevel.SUSPECTED) askPilotOrInformSomebody(result)
-}
-safety.stop()
-```
+**The short way (Android):** see [Integrate it into your Android app](#integrate-it-into-your-android-app) above and [docs/Integration.md](docs/Integration.md).
 
 The following shows the full core (stage 4), where the app takes care of sensors, display and alerting.
 

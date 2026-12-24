@@ -120,6 +120,29 @@ tr.sep td{border-bottom:2px solid var(--ink)}
 .tool{border:1px solid var(--line);border-radius:12px;padding:18px;display:grid;gap:8px;align-content:start}
 .tool svg{width:48px;height:48px}
 .tool p{margin:0;font-size:16px}
+/* Integration stages */
+.stages{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin-top:24px}
+.stage{border:1px solid var(--line);border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:8px}
+.stage.rec{border:2px solid var(--red)}
+.stage .no{font-size:14px;font-weight:700;color:var(--soft)}
+.stage .no em{font-style:normal;background:var(--redsoft);color:var(--reddeep);border-radius:6px;padding:2px 8px;margin-left:6px}
+.stage h3{margin:0}
+.stage p{margin:0;font-size:16px}
+.stage .fit{color:var(--soft);font-style:italic;margin-top:auto}
+.code{display:flex;gap:8px;align-items:stretch;background:var(--card);border-radius:8px;padding:8px}
+.code code{flex:1;min-width:0;font:13px/1.45 ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+.code .copy{flex:none;align-self:center;font:600 14px "Instrument Sans",sans-serif;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:6px;padding:6px 10px;cursor:pointer}
+.tlh{margin:32px 0 10px}
+.timeline{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px;counter-reset:t}
+.timeline li{border:1px solid var(--line);border-radius:8px;padding:10px 12px 14px;font-size:15px;position:relative}
+.timeline li::after{content:"";position:absolute;left:10px;right:10px;bottom:5px;height:5px;border-radius:3px}
+.s1::after,.legend .s1::before{background:#3b7dd8}
+.s2::after,.legend .s2::before{background:#1d9e75}
+.s3::after,.legend .s3::before{background:var(--red)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--soft);margin:8px 0 0}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.intlinks{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin:24px 0 16px}
+.intlinks .mapbtn{display:inline-flex;align-items:center;min-height:48px;padding:0 20px;font:600 16px "Instrument Sans",sans-serif;border-radius:6px;background:var(--red);color:#fff;text-decoration:none}
 .dark{background:#121417;color:#eef0f2;position:relative;overflow:hidden}
 .dark .wrap{position:relative}
 .dark svg.glider{position:absolute;right:-20px;top:-30px;width:min(340px,45vw);pointer-events:none}
