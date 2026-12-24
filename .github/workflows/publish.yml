@@ -44,12 +44,13 @@ jobs:
           cache: gradle
       # Tested twice at most: a first failure (often a download error at GitHub) is reported as a
       # warning and the tests run once more. Annotations can be read without a GitHub login.
-      - name: Test the core and the Android libraries
+      # The example app of docs/Integration.md is built and linted too, so that the guide cannot go stale.
+      - name: Test the core and the Android libraries, build the example app
         run: |
           set -o pipefail
           attempt() {
             ./gradlew :core:jvmTest 2>&1 | tee gradle-out.txt &&
-              ./gradlew -p android-testapp testDebugUnitTest --continue 2>&1 | tee -a gradle-out.txt
+              ./gradlew -p android-testapp testDebugUnitTest :sample:assembleDebug :sample:lintDebug --continue 2>&1 | tee -a gradle-out.txt
           }
           attempt && exit 0
           python3 .github/scripts/report_failures.py warning gradle-out.txt
