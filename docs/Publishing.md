@@ -35,7 +35,7 @@ Done: account, namespace `io.github.rodifra`, signing key (on keyserver.ubuntu.c
 
 Versions: `0.1.0-alpha1`, `-beta1`, `-rc1` for previews, `0.1.0` for a release. Every version can only be used once.
 
-If a run fails, the failed tests or Gradle's error text appear as annotations on the run (the full log needs a GitHub login). Tests that fail only now and then: start the run again; nothing is uploaded unless all tests pass.
+If the tests fail, the workflow reports the failed tests or Gradle's error text as warnings and runs them once more; two early runs failed only through download errors at GitHub (15 repetitions on Linux found no unreliable test). Only a second failure stops the run, with the same reports as errors. The annotations can be read on the run without a GitHub login, the full log needs one. Nothing is uploaded unless all tests pass.
 
 The workflow (`.github/workflows/publish.yml`) only starts by hand. The iOS parts of the core are included as Kotlin libraries for Kotlin Multiplatform apps; Swift apps need a framework, which is not published yet.
 
