@@ -42,9 +42,13 @@ jobs:
           distribution: temurin
           java-version: 21
       - name: Test the core
-        run: ./gradlew :core:jvmTest
+        run: |
+          set -o pipefail
+          ./gradlew :core:jvmTest 2>&1 | tee -a gradle-out.txt
       - name: Test the Android libraries
-        run: ./gradlew -p android-testapp testDebugUnitTest --continue
+        run: |
+          set -o pipefail
+          ./gradlew -p android-testapp testDebugUnitTest --continue 2>&1 | tee -a gradle-out.txt
       # Logs need a GitHub login; annotations can be read by anyone, so failed tests are reported as such.
       - name: Report failed tests
         if: failure()
@@ -57,6 +61,15 @@ jobs:
                       text = (bad.get('message') or '') + ' | ' + ' / '.join((bad.text or '').strip().splitlines()[:6])
                       text = text.replace('%', '%25').replace('\r', '').replace('\n', ' ')[:900]
                       print(f"::error title={case.get('classname')}.{case.get('name')}::{text}")
+          # Errors that are not failed tests (build, download): Gradle's own explanation.
+          try:
+              lines = open('gradle-out.txt', errors='replace').read().splitlines()
+          except OSError:
+              lines = []
+          for i, line in enumerate(lines):
+              if 'What went wrong' in line:
+                  text = ' / '.join(l.strip() for l in lines[i + 1:i + 12] if l.strip())
+                  print('::error title=Gradle::' + text.replace('%', '%25')[:900])
           PY
       # The secrets are only available from here on.
       - name: Build and sign
