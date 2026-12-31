@@ -47,8 +47,8 @@ object LogFormat {
     private fun readIgc(lines: List<String>): List<LogEntry> {
         val flight = Igc.read(lines)
         val inputs = flight.notes.filter { it.text.startsWith("ACTION,") || it.text.startsWith("RESULT,") }
-            // A reset ends an alarm like "I'm OK".
-            .map { n -> parse("${n.tMs},${n.text.replace("ACTION,RESET", "ACTION,IM_OK")}".split(',')) }
+            // A reset or stopping the app ends an alarm like "I'm OK".
+            .map { n -> parse("${n.tMs},${n.text.replace("ACTION,RESET", "ACTION,IM_OK").replace("ACTION,STOP", "ACTION,IM_OK")}".split(',')) }
         return (flight.samples.map { LogEntry.Data(it) } + inputs).sortedBy { it.tMs }
     }
 
