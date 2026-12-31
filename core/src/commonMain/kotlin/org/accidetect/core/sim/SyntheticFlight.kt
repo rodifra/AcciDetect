@@ -43,6 +43,7 @@ class SyntheticFlight(
         verticalMs: Double,
         turnRadS: Double = 0.0,
         gyroX: ((Double) -> Double)? = null,
+        move: Boolean = true,
         accel: (Double) -> Double,
     ) {
         val stepMs = 1000L / imuHz
@@ -59,7 +60,7 @@ class SyntheticFlight(
                 out += BaroSample(tMs, 1013.25 * (1.0 - altM / 44_330.0).pow(1.0 / 0.190263))
                 nextBaroMs += 100
             }
-            lat += speedMs * stepMs / 1000.0 / 111_111.0
+            if (move) lat += speedMs * stepMs / 1000.0 / 111_111.0
             altM += verticalMs * stepMs / 1000.0
             tMs += stepMs
         }
@@ -67,7 +68,8 @@ class SyntheticFlight(
 
     /** Device lies practically still (on the ground or on a motionless pilot). */
     fun still(seconds: Double) = apply {
-        segment(seconds, 0.2, 0.0) { G + 0.05 * sin(it * 7.0) }
+        // Ground speed shows GNSS noise, the position stays (otherwise it would drift 12 m a minute).
+        segment(seconds, 0.2, 0.0, move = false) { G + 0.05 * sin(it * 7.0) }
     }
 
     /** Gliding flight with light turbulence. */

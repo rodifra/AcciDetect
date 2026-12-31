@@ -22,7 +22,10 @@ import org.accidetect.core.params.ParameterSet
  * Safety Framework (I2 `level`: normal, watch, critical_suspect); its level `warning` is not used.
  */
 enum class SafetyLevel {
-    /** GNSS or motion data is missing: nothing can be detected right now. Not the same as [NORMAL]. */
+    /**
+     * GNSS data is missing: nothing can be detected right now. Not the same as [NORMAL]. Without the
+     * motion sensor the base version runs (GNSS only); [SafetyResult.reasons] then says so.
+     */
     NOT_READY,
 
     /** No suspicion (I2 `normal`). */
@@ -121,8 +124,7 @@ class SimpleDetector(
             EscalationState.RUECKFRAGE, EscalationState.SIRENE, EscalationState.ALARM,
             EscalationState.ALLE_KONTAKTE, EscalationState.BESTAETIGT -> SafetyLevel.CRITICAL_SUSPECT
             EscalationState.INAKTIV, EscalationState.ERLEDIGT ->
-                if (SensorKind.GNSS in s.sensors && SensorKind.BESCHLEUNIGUNG in s.sensors) SafetyLevel.NORMAL
-                else SafetyLevel.NOT_READY
+                if (SensorKind.GNSS in s.sensors) SafetyLevel.NORMAL else SafetyLevel.NOT_READY
         }
         val flying = s.phase == FlightPhase.FLUG
         val old = result
@@ -130,13 +132,17 @@ class SimpleDetector(
         val reasons = when (level) {
             SafetyLevel.WATCH, SafetyLevel.CRITICAL_SUSPECT ->
                 s.reasons.filter { it.effect != Effect.HINWEIS }.map { it.text }
-            SafetyLevel.NORMAL -> if (old != null && old.level >= SafetyLevel.WATCH) listOfNotNull(clearedBy) else emptyList()
-            SafetyLevel.NOT_READY -> SensorKind.entries
-                .filter { (it == SensorKind.GNSS || it == SensorKind.BESCHLEUNIGUNG) && it !in s.sensors }
-                .map { "No data from: ${it.label}" }
+            SafetyLevel.NORMAL -> if (old != null && old.level >= SafetyLevel.WATCH) listOfNotNull(clearedBy)
+                else if (SensorKind.BESCHLEUNIGUNG !in s.sensors) listOf(BASE_VERSION_NOTE) else emptyList()
+            SafetyLevel.NOT_READY -> listOf("No data from: ${SensorKind.GNSS.label}")
         }
         val new = SafetyResult(level, s.tMs, flying, s.position, reasons)
         result = new
         onResult(new)
+    }
+
+    private companion object {
+        const val BASE_VERSION_NOTE =
+            "Base version: GNSS only, no motion sensor – impacts and steps are not detected, walking away 40 m gives the all-clear"
     }
 }

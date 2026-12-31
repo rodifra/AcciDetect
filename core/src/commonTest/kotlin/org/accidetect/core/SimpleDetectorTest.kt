@@ -83,4 +83,12 @@ class SimpleDetectorTest {
         assertEquals(listOf(SafetyLevel.NOT_READY), results.map { it.level }.distinct())
         assertTrue(results.first().reasons.isNotEmpty())
     }
+
+    @Test
+    fun withGnssOnly_runsTheBaseVersionAndSaysSo() {
+        val results = run(SyntheticFlight().still(60.0).samples().filter { it is GnssSample })
+        val normal = results.last()
+        assertEquals(SafetyLevel.NORMAL, normal.level)
+        assertTrue(normal.reasons.single().startsWith("Base version"), normal.reasons.toString())
+    }
 }

@@ -146,6 +146,7 @@ class AcciDetectAlert private constructor(
          * @param style texts and colours of the check-back; by default in the language of the phone
          * @param simulate plays a synthetic flight with an impact. The messages are passed on for real!
          * @param onStatus optional: the results of stage 1, e.g. missing sensors
+         * @param gpsOnly base version: GNSS only, the motion sensors stay off (see `AcciDetectMonitor.start`)
          * @throws IllegalArgumentException if [contacts] is empty, because nobody could be alerted.
          * Use stage 2 for pilots without contacts.
          */
@@ -161,11 +162,12 @@ class AcciDetectAlert private constructor(
             params: ParameterSet = ParameterSet(),
             simulate: Boolean = false,
             onStatus: (SafetyResult) -> Unit = {},
+            gpsOnly: Boolean = false,
             onMessage: (AlertMessage) -> Unit,
         ): AcciDetectAlert {
             require(contacts.isNotEmpty()) { "At least one contact is needed; use stage 2 for pilots without contacts" }
             val alert = AcciDetectAlert(pilotName, contacts.toList(), confirmLink, onMessage)
-            alert.controller = AskController(context, style, discipline, params, contacts.size, simulate, alert::handle, onStatus)
+            alert.controller = AskController(context, style, discipline, params, contacts.size, simulate, alert::handle, onStatus, gpsOnly)
             alert.controller.start()
             return alert
         }

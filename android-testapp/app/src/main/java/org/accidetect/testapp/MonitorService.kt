@@ -334,7 +334,7 @@ class MonitorService : Service() {
 
     /** The sensor code comes from the library in android-library/. */
     private fun startSensors(mySession: Int) {
-        val s = PhoneSensors(this, coreHandler) { if (session == mySession) feed(it) }
+        val s = PhoneSensors(this, coreHandler, motionSensors = !settings.gpsOnly) { if (session == mySession) feed(it) }
         sensors = s
         s.start()
         note(s.description)

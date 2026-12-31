@@ -34,12 +34,19 @@ import kotlin.math.abs
  * core does not need it (outside the flight). Locations that the app already has can be passed in
  * with [addLocation]; the own GNSS then pauses and starts again by itself when they stop.
  *
+ * **Base version:** with `motionSensors = false` only GNSS (and the barometer) is read. The core
+ * then runs its base version: flight, landing, strong sink and walking away from the landing point,
+ * but no impacts, steps or rotation. Uses the least battery; no wake lock is needed, because the
+ * locations themselves wake the processor.
+ *
  * Used by [AcciDetectMonitor]; also useful on its own for apps that use the full core. [onSample] is
  * called on the thread of [handler]. Call all methods on that thread.
  */
 class PhoneSensors(
     context: Context,
     private val handler: Handler,
+    /** False: base version, GNSS only, accelerometer and gyroscope stay off. */
+    private val motionSensors: Boolean = true,
     private val onSample: (Sample) -> Unit,
 ) {
     private val app = context.applicationContext
@@ -50,8 +57,8 @@ class PhoneSensors(
     private val clockOffsetMs = System.currentTimeMillis() - SystemClock.elapsedRealtime()
     private fun wallMs(elapsedNanos: Long) = clockOffsetMs + elapsedNanos / 1_000_000
 
-    private val accelerometer = pick(Sensor.TYPE_ACCELEROMETER)
-    private val gyroscope = pick(Sensor.TYPE_GYROSCOPE)
+    private val accelerometer = if (motionSensors) pick(Sensor.TYPE_ACCELEROMETER) else null
+    private val gyroscope = if (motionSensors) pick(Sensor.TYPE_GYROSCOPE) else null
     private val barometer = pick(Sensor.TYPE_PRESSURE)
 
     /**
@@ -62,11 +69,13 @@ class PhoneSensors(
         accelerometer.fifoMaxEventCount >= MIN_FIFO_EVENTS
 
     /** Without batching the phone stops delivering motion data soon after the screen goes off. */
-    val needsWakeLock: Boolean get() = !batching
+    val needsWakeLock: Boolean get() = motionSensors && !batching
 
     /** One line for logs: how the sensors are read. */
     val description: String
-        get() = if (batching) {
+        get() = if (!motionSensors) {
+            "Base version: GNSS only, motion sensors switched off"
+        } else if (batching) {
             "Battery saving: motion data in batches of ${BATCH_LATENCY_US / 1_000_000} s from wake-up sensors" +
                 if (gyroscope?.isWakeUpSensor == false) " (gyroscope without wake-up variant)" else ""
         } else {

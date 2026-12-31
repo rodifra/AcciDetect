@@ -26,6 +26,7 @@ import android.view.View
 import android.view.WindowInsets
 import android.widget.ArrayAdapter
 import android.widget.Button
+import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
@@ -83,6 +84,7 @@ class MainActivity : Activity() {
     private lateinit var contactEdits: List<EditText>
     private lateinit var contactLangSpinners: List<Spinner>
     private lateinit var disciplineSpinner: Spinner
+    private lateinit var gpsOnlyBox: CheckBox
     private lateinit var urlEdit: EditText
     private lateinit var toolsBox: LinearLayout
     private lateinit var infoView: TextView
@@ -457,6 +459,9 @@ class MainActivity : Activity() {
             adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, Discipline.entries.map { it.name })
         }
         pilot += disciplineSpinner
+        gpsOnlyBox = CheckBox(this).apply { text = t("set_gps_only"); textSize = 15f; minHeight = dp(48) }
+        pilot += gpsOnlyBox
+        pilot += text(t("set_gps_only_note"), 13f, MUTED)
         root += pilot
 
         val contacts = card()
@@ -519,6 +524,7 @@ class MainActivity : Activity() {
         langSpinner.setSelection(Texts.LANGS.indexOf(settings.pilotLang))
         urlEdit.setText(settings.trackerUrl)
         disciplineSpinner.setSelection(settings.discipline.ordinal)
+        gpsOnlyBox.isChecked = settings.gpsOnly
     }
 
     private fun saveSettings(askSms: Boolean = true) {
@@ -530,6 +536,7 @@ class MainActivity : Activity() {
         settings.contactLangs = contactLangSpinners.map { Texts.LANGS[it.selectedItemPosition] }
         settings.trackerUrl = urlEdit.text.toString()
         settings.discipline = Discipline.entries[disciplineSpinner.selectedItemPosition]
+        settings.gpsOnly = gpsOnlyBox.isChecked
         if (askSms && settings.activeContacts.isNotEmpty()) ensureSmsPermission()
         if (settings.pilotLang != oldLang) handler.post { build() }
     }

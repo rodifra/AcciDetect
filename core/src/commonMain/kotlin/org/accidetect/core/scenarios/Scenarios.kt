@@ -27,6 +27,8 @@ internal class FlightEndContext(
     val sensors: Set<SensorKind>,
     /** Highest GNSS ground speed in the period [from, to] in m/s, null without GNSS data there. */
     val maxGroundSpeed: (fromMs: Long, toMs: Long) -> Double? = { _, _ -> null },
+    /** Mean vertical speed (best available source) in the period [from, to] in m/s, null with too few values. */
+    val meanVerticalSpeed: (fromMs: Long, toMs: Long) -> Double? = { _, _ -> null },
 )
 
 /** Result of a module: reason with effect; for scenarios also the base level. */
@@ -170,6 +172,22 @@ internal fun reasonE5Launch(impact: MotionAnalyzer.Impact, threshold: Double, ru
         "${fmt(((impact.tMs - runEndMs).coerceAtLeast(0)) / 1000.0)} s after the last running steps, no flight detected",
         Effect.BEGRUENDET)
 
+/** E7 – strong sink before the end of flight (scenario, GNSS is enough). */
+internal object ModuleE7 : FlightEndModule {
+    override val info = info("E7")
+    override fun evaluate(ctx: FlightEndContext): Evidence? {
+        val window = ctx.params.ms(Params.E7_WINDOW)
+        val sink = -(ctx.meanVerticalSpeed(ctx.flightEndMs - window, ctx.flightEndMs) ?: return null)
+        val threshold = ctx.params[Params.E7_SINK]
+        if (sink < threshold) return null
+        return Evidence(
+            Reason("E7", "Mean descent ${fmt(sink)} m/s in the last ${fmt(window / 1000.0)} s before the end of flight " +
+                "(threshold ${fmt(threshold)} m/s)", Effect.BEGRUENDET),
+            Suspicion.ERHOEHT,
+        )
+    }
+}
+
 /** M1 – touchdown behaviour (amplifier or attenuator, needs barometer). */
 internal object ModuleM1 : FlightEndModule {
     override val info = info("M1")
@@ -190,7 +208,7 @@ internal object ModuleM1 : FlightEndModule {
 }
 
 /** All modules evaluated at the end of flight. New modules are added here. */
-internal val flightEndModules: List<FlightEndModule> = listOf(ModuleE1, ModuleE5, ModuleE6, ModuleF1, ModuleM1)
+internal val flightEndModules: List<FlightEndModule> = listOf(ModuleE1, ModuleE5, ModuleE6, ModuleE7, ModuleF1, ModuleM1)
 
 /**
  * Evaluates all modules and combines them:

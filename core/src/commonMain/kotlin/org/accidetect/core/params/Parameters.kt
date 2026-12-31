@@ -92,6 +92,12 @@ object Params {
     val E6_SPEED_WINDOW = p("e6.geschwindigkeit.fenster", 3.0, "s",
         "Period before the impact in which the ground speed is checked")
 
+    // --- E7 Strong sink before the end of flight (GNSS) -------------------------------------
+    val E7_SINK = p("e7.sinken", 4.0, "m/s",
+        "Mean descent just before the end of flight from which it counts as a strong sink (reserve, spiral, collapse)")
+    val E7_WINDOW = p("e7.fenster", 10.0, "s",
+        "Period before the end of flight over which the descent is averaged")
+
     // --- All-clear by walking or running ---------------------------------------------------
     val STEP_PEAK = p("gehen.schritt.spitze", 2.0, "m/s²",
         "Minimum height of an acceleration peak (without gravity) that counts as a step")
@@ -121,6 +127,12 @@ object Params {
         "How long before the end of flight steps count (run-out after the touchdown)")
     val IDLE_TIMEOUT = p("entwarnung.vorlaeufig.ruhe", 60.0, "s",
         "After a provisional all-clear: check-back when no step was detected for this long")
+
+    // --- All-clear by walking away (base version: GNSS without motion sensor) ---------------
+    val MOVE_AWAY_DISTANCE = p("entwarnung.weggehen.distanz", 40.0, "m",
+        "Without motion sensor: distance from the landing point that counts as walking away")
+    val MOVE_AWAY_ACCURACY = p("entwarnung.weggehen.genauigkeit", 20.0, "m",
+        "Only GNSS positions with at least this accuracy count for walking away")
 
     // --- Escalation ------------------------------------------------------------------------
     // 90 s: after a perfectly soft speed landing (30 Dec 2026) the check-back came after 20 s, while the

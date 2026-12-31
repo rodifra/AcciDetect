@@ -43,11 +43,12 @@ class AskController(
     simulate: Boolean,
     private val onEvent: (DetectionEvent) -> Unit,
     onResult: (SafetyResult) -> Unit,
+    gpsOnly: Boolean = false,
 ) {
     private val app = context.applicationContext
     private val notifications = app.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
     private val siren = Siren(app)
-    private val runner = DetectionRunner(app, discipline, params, contactCount, simulate, ::handle, onResult)
+    private val runner = DetectionRunner(app, discipline, params, contactCount, simulate, ::handle, onResult, gpsOnly)
 
     val result: SafetyResult? get() = runner.result
     val sirenActive: Boolean get() = siren.active

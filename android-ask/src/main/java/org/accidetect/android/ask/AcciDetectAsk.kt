@@ -101,6 +101,7 @@ class AcciDetectAsk private constructor(private val controller: AskController) {
          * @param style texts and colours; by default in the language of the phone (de, fr, en)
          * @param simulate plays a synthetic flight with an impact, to try it out on the ground
          * @param onStatus optional: the results of stage 1, e.g. missing sensors
+         * @param gpsOnly base version: GNSS only, the motion sensors stay off (see `AcciDetectMonitor.start`)
          */
         @JvmStatic
         @JvmOverloads
@@ -111,12 +112,13 @@ class AcciDetectAsk private constructor(private val controller: AskController) {
             params: ParameterSet = ParameterSet(),
             simulate: Boolean = false,
             onStatus: (SafetyResult) -> Unit = {},
+            gpsOnly: Boolean = false,
             onResult: (AskResult) -> Unit,
         ): AcciDetectAsk {
             lateinit var controller: AskController
             controller = AskController(context, style, discipline, params, contactCount = 0, simulate, onEvent = { e ->
                 askResult(e, controller.result?.position) { controller.delivered(null) }?.let(onResult)
-            }, onStatus)
+            }, onStatus, gpsOnly)
             controller.start()
             return AcciDetectAsk(controller)
         }

@@ -57,6 +57,8 @@ class AcciDetectMonitor private constructor(private val runner: DetectionRunner)
          *
          * @param simulate plays a synthetic flight with an impact instead of reading the sensors, to
          * try out the integration on the ground
+         * @param gpsOnly base version: GNSS only, the motion sensors stay off. Uses the least battery,
+         * but impacts and steps are not detected; walking 40 m away from the landing point gives the all-clear
          */
         @JvmStatic
         @JvmOverloads
@@ -65,9 +67,10 @@ class AcciDetectMonitor private constructor(private val runner: DetectionRunner)
             discipline: Discipline = Discipline.GLEITSCHIRM,
             params: ParameterSet = ParameterSet(),
             simulate: Boolean = false,
+            gpsOnly: Boolean = false,
             onResult: (SafetyResult) -> Unit,
         ): AcciDetectMonitor {
-            val runner = DetectionRunner(context, discipline, params, contactCount = 0, simulate, onEvent = {}, onResult)
+            val runner = DetectionRunner(context, discipline, params, contactCount = 0, simulate, onEvent = {}, onResult, gpsOnly)
             runner.start()
             return AcciDetectMonitor(runner)
         }

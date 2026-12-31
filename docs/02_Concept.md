@@ -70,6 +70,8 @@ The core is **modular**. It runs with a minimum of sensors and becomes more reli
 
 **Minimum: GNSS + motion sensor (accelerometer and gyroscope).** Both are present in practically every smartphone. The accelerometer is needed for impact and steps, the gyroscope for rotation in flight (planned scenarios F1–F3).
 
+**Base version: GNSS only** (decided with the project owner on 31.12.2026). For apps and devices that cannot or do not want to read the motion sensor, e.g. to save battery. It detects flight and landing (P1, P2), a strong sink right before the end of flight (E7, see 4.9) and, after the landing, the safety net N1. Instead of steps, **walking away** gives the all-clear (C4): a position at least `entwarnung.weggehen.distanz` (40 m) from the first accurate position after the landing, counting only positions with an accuracy of `entwarnung.weggehen.genauigkeit` (20 m) or better. 40 m follows the walking box of the Paragliding Safety Framework. Impacts (E1, E5, E6), steps, the provisional all-clear and rotation (F1) are not available. Consequence: a pilot who packs up at the landing spot gets the check-back after the waiting time without suspicion (5 min), unless they end the flight in the app. In the Android library: `gpsOnly = true` at every stage. C4 only runs without motion sensor; with it, steps decide, because being dragged by the wing can also move the position.
+
 The core detects the available sources **itself** from the incoming samples (principle G8). On every change it emits the event `SensorsChanged` with a capability overview. The app shows this to the pilot, e.g. "Minimum met + barometer. Active: … Missing sensor for: …". If a sensor fails in flight, the overview changes as well.
 
 **Modules** (in the code: `ModuleCatalog`):
@@ -171,6 +173,7 @@ Landings are only possible where there are no obstacles. A precomputed map asses
 | **E4** | Water | End of flight on a water surface, GNSS drops out | S8 |
 | **E5** | Launch accident | Take-off run or short flight, then an impact and no walking, running or flying (see 4.7) | S6 |
 | **E6** | Tumble or fall on the ground | Impact at the landing while the pilot was still moving fast, with or without rotation (see 4.8) | new |
+| **E7** | Strong sink before the end of flight | Mean descent above 4 m/s just before the end of flight; GNSS is enough (see 4.9) | new |
 | **N1** | **No locomotion for a long time after the flight** | Independent of height (see 4.3) | new |
 | **N2** | Device goes silent | Only for partner apps with their own live-tracking backend: last message suspicious, then silence. The core provides the rule, the app's backend runs it | S9 |
 | **H1** | **Landed safely, phone put down** | Special case against false alarms (see 4.4) | new |
@@ -270,16 +273,26 @@ Decided with the project owner on 31.12.2026: a pilot who tumbles at the landing
 - **Impacts of 6 g and more** are caught by E1 independently of the speed.
 - **Thresholds** must still be checked with real recordings, in particular speed landings with a run-out and landings in strong wind.
 
-### 4.9 F3 – Descent under the reserve: data first
+### 4.9 E7 – Strong sink before the end of flight (implemented in a first version)
+
+Added for the base version (GNSS only) on 31.12.2026, but it runs with every sensor combination. A normal final approach sinks at about 1–2 m/s; a descent under the reserve (4–7.5 m/s, see 4.10), a spiral or a collapse down to the ground sinks faster.
+
+- **Detection:** the mean vertical speed (best available source: barometer, GNSS Doppler or GNSS altitude) over the `e7.fenster` (10 s) before the end of flight is a descent of at least `e7.sinken` (4 m/s), from at least 3 values. Suspicion ELEVATED, so the check-back comes after 2 min; steps at the landing still give the provisional all-clear.
+- **Same threshold as the Paragliding Safety Framework** (movement label `sink_strong`, ≤ −4 m/s).
+- **Without gyroscope** a spiral into the ground is not seen as rotation (F1), but as a strong sink.
+- **Pitfalls:** a steep approach with big ears or a wingover close to the ground; with GNSS altitude alone the estimate is rough. To be checked with real recordings.
+
+### 4.10 F3 – Descent under the reserve: data first
 
 Sink rates, pendulum and down-plane behaviour under round, cruciform and Rogallo canopies, and whether the wing is pulled in, can only be decided with real data. Working range for the descent: **4–7.5 m/s** (project owner, 22.12.2026). The first own recording (collapse, cruciform canopy, about 1900 m, GNSS and barometer only) shows 5–7 m/s, a heading that changes by 50–150° per second, 9 s from collapse to steady descent and 12 s from there to the ground at about 100 m above ground. Recordings from safety training over water (reserve throws under supervision) are the source for this; the website asks for them. Nobody should provoke real accidents such as tree landings for data.
 
-### 4.10 All-clear (G4 in detail)
+### 4.11 All-clear (G4 in detail)
 
 | Signal | Condition (parameter) | Pitfalls |
 |---|---|---|
 | **Walking** | Regular step frequency 1.4–2.5 Hz, at least N steps in T s, if possible with change of position according to GNSS | Swinging in a tree has a lower frequency and no change of position. Being dragged by the wing is irregular and has no step pattern |
 | **Running** | Step frequency 2.5–3.5 Hz, higher peaks | |
+| **Walking away** (base version, C4) | Without motion sensor: an accurate position at least 40 m from the landing point | Only without motion sensor, because being dragged by the wing also moves the position |
 | **Flying** | Flight state detected again (airspeed, gliding, climbing) | A top landing followed by another launch is a normal all-clear |
 | **Skiing** (speedriding) | Profile-specific | |
 | Phone use | Unlock, tap | Only as "OK" during an active check-back; otherwise an attenuator (could be a person helping) |

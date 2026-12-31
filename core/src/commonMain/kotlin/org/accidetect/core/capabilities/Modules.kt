@@ -56,12 +56,17 @@ data class CapabilityReport(
 ) {
     val minimumMet: Boolean get() = sensors.containsAll(ModuleCatalog.MINIMUM)
 
+    /** Only GNSS, no motion sensor: the base version runs (see [ModuleCatalog.BASE]). */
+    val baseOnly: Boolean get() = GNSS in sensors && BESCHLEUNIGUNG !in sensors
+
     fun summary(): String = buildString {
         val missingMin = ModuleCatalog.MINIMUM - sensors
         if (missingMin.isEmpty()) {
             val extras = sensors - ModuleCatalog.MINIMUM
             append("Minimum met")
             if (extras.isNotEmpty()) append(" + ").append(extras.joinToString { it.label })
+        } else if (baseOnly) {
+            append("Base version (GNSS only) – missing for the full version: ").append(missingMin.joinToString { it.label })
         } else {
             append("Below the minimum – missing: ").append(missingMin.joinToString { it.label })
             append(" – detection is not reliable")
@@ -82,8 +87,16 @@ object ModuleCatalog {
     /** Absolute minimum: GNSS and motion sensor (accelerometer and gyroscope). */
     val MINIMUM: Set<SensorKind> = setOf(GNSS, BESCHLEUNIGUNG, GYROSKOP)
 
+    /**
+     * Base version: GNSS alone. It detects flight and landing, a strong sink before the end of flight
+     * (E7) and walking away from the landing point (C4); impacts, steps and rotation need the motion
+     * sensor.
+     */
+    val BASE: Set<SensorKind> = setOf(GNSS)
+
     /** Standard levels for overviews: each level includes the previous one. */
     val TIERS: List<Pair<String, Set<SensorKind>>> = listOf(
+        "Base (GNSS only)" to BASE,
         "Minimum" to MINIMUM,
         "+ barometer" to MINIMUM + BAROMETER,
         "+ maps" to MINIMUM + BAROMETER + KARTEN,
@@ -114,16 +127,22 @@ object ModuleCatalog {
             summary = "New launch after landing"),
         m("C3", "Phone use", ModuleKind.ENTWARNUNG, true, emptySet(),
             summary = "\"I'm OK\" or \"End flight\" in the app"),
+        m("C4", "Walking away (base version)", ModuleKind.ENTWARNUNG, true, setOf(GNSS),
+            summary = "Without motion sensor: the position moves at least 40 m away from the landing point"),
 
         // Scenarios
         m("E1", "Hard impact", ModuleKind.SZENARIO, true, setOf(GNSS, BESCHLEUNIGUNG),
             summary = "Impact peak above the threshold shortly before the end of flight"),
-        m("N1", "No locomotion for a long time", ModuleKind.SZENARIO, true, setOf(GNSS, BESCHLEUNIGUNG),
+        m("N1", "No locomotion for a long time", ModuleKind.SZENARIO, true, setOf(GNSS),
+            mapOf(BESCHLEUNIGUNG to "steps detect walking and running; without it only walking away (C4) counts"),
             summary = "Safety net: no walking, running or flying within the deadline after the end of flight"),
         m("E5", "Launch accident", ModuleKind.SZENARIO, true, setOf(GNSS, BESCHLEUNIGUNG),
             summary = "Take-off run or short flight, then an impact and no walking, running or flying"),
         m("E6", "Tumble or fall on the ground", ModuleKind.SZENARIO, true, setOf(GNSS, BESCHLEUNIGUNG),
             summary = "Impact at the landing while the pilot was still moving fast, with or without rotation"),
+        m("E7", "Strong sink before the end of flight", ModuleKind.SZENARIO, true, setOf(GNSS),
+            mapOf(BAROMETER to "precise descent rate instead of the GNSS estimate"),
+            "Mean descent above the threshold just before the end of flight, e.g. under the reserve or in a spiral"),
         m("F1", "Spiral, autorotation, twist", ModuleKind.SZENARIO, true, setOf(BESCHLEUNIGUNG, GYROSKOP),
             mapOf(
                 BAROMETER to "rotation below 15 m above the landing point counts even if recovered",

@@ -82,6 +82,10 @@ class AcciDetect(
     private var lastRunMs: Long? = null
     private var handledLaunchImpactMs: Long? = null
     private val groundSpeeds = ArrayDeque<Pair<Long, Double>>()
+    private val verticalSpeeds = ArrayDeque<Pair<Long, Double>>()
+
+    /** Base version (no motion sensor): position at the landing, for walking away (C4). */
+    private var landingFix: GnssSample? = null
 
     val phase: FlightPhase get() = tracker.phase
 
@@ -134,6 +138,8 @@ class AcciDetect(
                 vario.onGnss(sample)
                 val vertical = vario.verticalSpeed(sample)
                 lastVarioSource = vertical.source
+                if (vertical.source != VarioSource.KEINE) verticalSpeeds.addLast(sample.tMs to vertical.value)
+                while (verticalSpeeds.isNotEmpty() && sample.tMs - verticalSpeeds.first().first > SPEED_MEMORY_MS) verticalSpeeds.removeFirst()
                 tracker.onGnss(sample, vertical)?.let { handle(it, now) }
             }
             is TrafficSample, is Tick -> Unit
@@ -184,9 +190,15 @@ class AcciDetect(
             }
             is FlightPhaseTracker.Transition.Landing -> {
                 listener.onEvent(DetectionEvent.PhaseChanged(now, FlightPhase.NACH_DEM_FLUG))
-                val ctx = FlightEndContext(now, transition.flightEndMs, takeoffMs, motion, vario, params, sensors.available) { from, to ->
-                    groundSpeeds.filter { it.first in from..to }.maxOfOrNull { it.second }
-                }
+                val ctx = FlightEndContext(
+                    now, transition.flightEndMs, takeoffMs, motion, vario, params, sensors.available,
+                    maxGroundSpeed = { from, to -> groundSpeeds.filter { it.first in from..to }.maxOfOrNull { it.second } },
+                    meanVerticalSpeed = { from, to ->
+                        verticalSpeeds.filter { it.first in from..to }.takeIf { it.size >= MIN_VERTICAL_VALUES }
+                            ?.map { it.second }?.average()
+                    },
+                )
+                landingFix = null
                 val result = assessFlightEnd(ctx)
                 val landingSteps = motion.stepTimes(transition.flightEndMs - params.ms(Params.LANDING_STEP_WINDOW))
                 escalation.startPostFlight(now, transition.flightEndMs, result.base, result.final, result.reasons, landingSteps)
@@ -236,6 +248,7 @@ class AcciDetect(
             FlightPhase.NACH_DEM_FLUG -> {
                 if (!escalation.isMonitoring) return
                 val flightEnd = tracker.flightEndMs ?: return
+                if (SensorKind.BESCHLEUNIGUNG !in sensors.available && checkWalkingAway()) return
                 motion.locomotion(now, flightEnd)?.let {
                     escalation.locomotion(now, describe(it))
                     return
@@ -259,6 +272,27 @@ class AcciDetect(
         }
     }
 
+    /**
+     * C4, base version without motion sensor: the first accurate position after the landing is the
+     * reference; an accurate position at least [Params.MOVE_AWAY_DISTANCE] away gives the all-clear.
+     */
+    private fun checkWalkingAway(): Boolean {
+        val gnss = lastGnss ?: return false
+        if (gnss.horizontalAccuracyM > params[Params.MOVE_AWAY_ACCURACY]) return false
+        val reference = landingFix ?: run { landingFix = gnss; return false }
+        val distance = distanceM(reference, gnss)
+        if (distance < params[Params.MOVE_AWAY_DISTANCE]) return false
+        escalation.locomotion(gnss.tMs, "Walked ${fmt(distance)} m away from the landing point (GNSS, no motion sensor)")
+        return true
+    }
+
+    private fun distanceM(a: GnssSample, b: GnssSample): Double {
+        val metresPerDegree = 111_320.0
+        val dy = (b.lat - a.lat) * metresPerDegree
+        val dx = (b.lon - a.lon) * metresPerDegree * kotlin.math.cos(a.lat * kotlin.math.PI / 180.0)
+        return kotlin.math.sqrt(dx * dx + dy * dy)
+    }
+
     private fun describe(l: MotionAnalyzer.Locomotion) =
         "${if (l.running) "Running" else "Walking"}: ${l.steps} steps, ${fmt(l.cadenceHz)} Hz"
 
@@ -269,5 +303,8 @@ class AcciDetect(
     private companion object {
         /** How long GNSS ground speeds are kept for the evaluation at the end of flight (E6). */
         const val SPEED_MEMORY_MS = 120_000L
+
+        /** E7 averages the vertical speed only over at least this many values. */
+        const val MIN_VERTICAL_VALUES = 3
     }
 }

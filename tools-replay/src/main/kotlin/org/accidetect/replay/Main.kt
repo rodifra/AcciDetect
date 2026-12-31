@@ -8,6 +8,7 @@ import org.accidetect.core.capabilities.Availability
 import org.accidetect.core.capabilities.ModuleCatalog
 import org.accidetect.core.model.DetectionEvent
 import org.accidetect.core.model.Discipline
+import org.accidetect.core.model.ImuSample
 import org.accidetect.core.model.PilotProfile
 import org.accidetect.core.model.Reason
 import org.accidetect.core.model.Tick
@@ -34,6 +35,7 @@ Usage:
   accidetect-replay --params-list [--params file]              All parameters with values and description
 
 Simulate demo sensors:     --no-gyro  --with-baro  --no-doppler
+Base version (GNSS only):  --gps-only   drops all motion data, also from recorded flights
 Send to the test tracking: --tracking <url> --token <token> [--device name]
 
 CSV recordings of version 0.1 can still be read.
@@ -62,6 +64,7 @@ fun main(args: Array<String>) {
     var trackingUrl: String? = null
     var token = ""
     var device = "replay-demo"
+    var gpsOnly = false
 
     var i = 0
     while (i < args.size) {
@@ -76,6 +79,7 @@ fun main(args: Array<String>) {
             "--no-gyro", "--ohne-gyro" -> gyro = false
             "--with-baro", "--mit-baro" -> baro = true
             "--no-doppler", "--ohne-doppler" -> doppler = false
+            "--gps-only", "--nur-gps" -> gpsOnly = true
             "--tracking" -> trackingUrl = args[++i]
             "--token" -> token = args[++i]
             "--device", "--geraet" -> device = args[++i]
@@ -101,7 +105,7 @@ fun main(args: Array<String>) {
         demo -> demoFlight().map { LogEntry.Data(it) }
         logFile != null -> LogFormat.read(File(logFile))
         else -> { println(USAGE.trimIndent()); return }
-    }
+    }.filter { !gpsOnly || !(it is LogEntry.Data && it.sample is ImuSample) }
     replay(entries, params, contacts, tracking)
     tracking?.flush()
 }

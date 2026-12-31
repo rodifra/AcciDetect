@@ -71,6 +71,11 @@ class Settings(context: Context) {
         get() = runCatching { Discipline.valueOf(prefs.getString("disziplin", "") ?: "") }.getOrDefault(Discipline.GLEITSCHIRM)
         set(v) = prefs.edit().putString("disziplin", v.name).apply()
 
+    /** Base version: GNSS only, the motion sensors stay off. */
+    var gpsOnly: Boolean
+        get() = prefs.getBoolean("nur_gps", false)
+        set(v) = prefs.edit().putBoolean("nur_gps", v).apply()
+
     /** Changed parameters in the file format "key = value". */
     var paramsText: String
         get() = prefs.getString("parameter", "") ?: ""

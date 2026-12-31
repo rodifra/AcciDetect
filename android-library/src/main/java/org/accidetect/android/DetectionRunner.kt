@@ -13,6 +13,7 @@ import android.os.SystemClock
 import org.accidetect.core.model.ActionResult
 import org.accidetect.core.model.DetectionEvent
 import org.accidetect.core.model.Discipline
+import org.accidetect.core.model.ImuSample
 import org.accidetect.core.model.Tick
 import org.accidetect.core.params.ParameterSet
 import org.accidetect.core.sim.SyntheticFlight
@@ -34,6 +35,8 @@ class DetectionRunner(
     private val simulate: Boolean,
     onEvent: (DetectionEvent) -> Unit,
     onResult: (SafetyResult) -> Unit,
+    /** Base version: GNSS only, the motion sensors stay off (see [PhoneSensors]). */
+    private val gpsOnly: Boolean = false,
 ) {
     private val main = Handler(Looper.getMainLooper())
     private val thread = HandlerThread("accidetect").also { it.start() }
@@ -52,7 +55,7 @@ class DetectionRunner(
         result = r
         main.post { if (!stopped) onResult(r) }
     }
-    private val sensors: PhoneSensors = PhoneSensors(context, handler) {
+    private val sensors: PhoneSensors = PhoneSensors(context, handler, motionSensors = !gpsOnly) {
         if (!stopped) {
             detector.onSample(it)
             if (!simulate) sensors.setGyroscope(detector.gyroscopeNeeded)
@@ -113,6 +116,7 @@ class DetectionRunner(
         val start = System.currentTimeMillis()
         val samples = SyntheticFlight(startMs = start, baro = true, doppler = false)
             .still(10.0).fly(150.0).impact(8.0).still(900.0).samples()
+            .filter { !gpsOnly || it !is ImuSample }
         var index = 0
         var simNow = start
         var lastReal = SystemClock.elapsedRealtime()

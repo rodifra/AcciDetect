@@ -315,6 +315,57 @@ class AcciDetectTest {
         ModuleCatalog.all.forEach { assertTrue(matrix.contains("| ${it.id} "), it.id) }
     }
 
+    // --- Base version: GNSS only, no motion sensor ---------------------------------------------
+
+    private fun List<Sample>.gnssOnly() = filter { it is org.accidetect.core.model.GnssSample }
+
+    @Test
+    fun baseVersion_walkingAwayFromTheLandingPoint_clears() {
+        val events = replay(SyntheticFlight().still(5.0).fly(120.0).still(30.0).walk(60.0).still(600.0).samples().gnssOnly())
+
+        assertTrue(events.ofType<PhaseChanged>().any { it.phase == FlightPhase.FLUG }, "Launch not detected")
+        val clear = events.ofType<AllClear>().single()
+        assertEquals(ClearReason.GEHEN_ODER_RENNEN, clear.reason)
+        assertTrue("landing point" in clear.detail, clear.detail)
+        assertTrue(events.ofType<AskPilot>().isEmpty(), "Unnecessary check-back")
+        val report = events.ofType<DetectionEvent.SensorsChanged>().last().report
+        assertTrue(report.baseOnly)
+        assertTrue(report.summary().startsWith("Base version"), report.summary())
+    }
+
+    @Test
+    fun baseVersion_noMovement_asksAfterTheWaitingTimeWithoutSuspicion() {
+        val events = replay(SyntheticFlight().still(5.0).fly(120.0).still(700.0).samples().gnssOnly())
+
+        val ended = events.ofType<FlightEnded>().single()
+        assertEquals(Suspicion.KEINE, ended.suspicion)
+        assertTrue(ended.reasons.any { it.scenarioId == "E1" && it.effect == Effect.HINWEIS }, "Note that E1 is not evaluated is missing")
+        val ask = events.ofType<AskPilot>().single()
+        val expected = ended.flightEndMs + ParameterSet().ms(Params.N1_TIMEOUT)
+        assertTrue(kotlin.math.abs(ask.tMs - expected) <= 1_000, "Check-back at ${ask.tMs}, expected about $expected")
+    }
+
+    @Test
+    fun baseVersion_standingAtTheLandingWithGnssNoise_isNoWalkingAway() {
+        val events = replay(SyntheticFlight().still(5.0).fly(120.0).still(250.0).samples().gnssOnly())
+        assertTrue(events.ofType<AllClear>().isEmpty(), "Standing still must not count as walking away")
+    }
+
+    @Test
+    fun strongSinkBeforeTheEndOfFlight_isE7Elevated() {
+        val events = replay(SyntheticFlight().still(5.0).fly(120.0).fly(20.0, speedMs = 3.0, verticalMs = -5.5).still(300.0).samples())
+
+        val ended = events.ofType<FlightEnded>().single()
+        assertEquals(Suspicion.ERHOEHT, ended.baseSuspicion)
+        assertTrue(ended.reasons.any { it.scenarioId == "E7" && it.effect == Effect.BEGRUENDET }, ended.reasons.toString())
+    }
+
+    @Test
+    fun normalApproach_isNoE7() {
+        val events = replay(SyntheticFlight().still(5.0).fly(120.0, verticalMs = -1.5).still(300.0).samples())
+        assertTrue(events.ofType<FlightEnded>().single().reasons.none { it.scenarioId == "E7" })
+    }
+
     // --- Irregular steps after landing ---------------------------------------------------------
 
     @Test
@@ -401,11 +452,13 @@ class AcciDetectTest {
     }
 
     @Test
-    fun withoutGyro_F1NotEvaluated_note() {
+    fun withoutGyro_F1NotEvaluated_butSpiralIntoTheGroundIsE7() {
         val events = replay(SyntheticFlight(gyro = false).still(5.0).fly(60.0).spiral(10.0).still(60.0).samples())
         val ended = events.ofType<FlightEnded>().single()
-        assertEquals(Suspicion.KEINE, ended.baseSuspicion)
+        // Without gyroscope the rotation is not seen, but the strong sink right before the end of flight is.
+        assertEquals(Suspicion.ERHOEHT, ended.baseSuspicion)
         assertTrue(ended.reasons.any { it.scenarioId == "F1" && it.effect == Effect.HINWEIS })
+        assertTrue(ended.reasons.any { it.scenarioId == "E7" && it.effect == Effect.BEGRUENDET })
     }
 
     @Test
