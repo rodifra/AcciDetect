@@ -1,6 +1,6 @@
 # Publishing the libraries
 
-Goal: apps integrate AcciDetect with a single line. **Published on Maven Central:** `0.1.0-alpha1` (24 December 2026). The build is in `gradle/publishing.gradle`.
+Goal: apps integrate AcciDetect with a single line. **Published on Maven Central:** `0.1.0-alpha1` (24 December 2026), `0.1.0-alpha2` (prepared, see [CHANGELOG](../CHANGELOG.md)). The build is in `gradle/publishing.gradle`.
 
 ## Options
 

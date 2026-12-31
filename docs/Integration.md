@@ -22,9 +22,9 @@ AcciDetect detects suspected accidents after a paragliding flight with the phone
 
 | Stage | The library does | Your app does | The one line |
 |---|---|---|---|
-| **1 Detect** | reads the sensors, detects take-off, landing and a suspected accident; walking, running or flying ends the suspicion | reacts to the suspicion: asks the pilot, informs somebody | `implementation("io.github.rodifra:accidetect-android:0.1.0-alpha1")` |
-| **2 Ask** | also shows "Are you OK?" with countdown and siren, also on the lock screen | informs somebody if nobody answers | `implementation("io.github.rodifra:accidetect-android-ask:0.1.0-alpha1")` |
-| **3 Alert** (recommended) | also alerts the emergency contacts one after another, with ready-made texts in German, French and English, and sends the all-clear | sends the ready-made messages (own server, SMS, messenger …) | `implementation("io.github.rodifra:accidetect-android-alert:0.1.0-alpha1")` |
+| **1 Detect** | reads the sensors, detects take-off, landing and a suspected accident; walking, running or flying ends the suspicion | reacts to the suspicion: asks the pilot, informs somebody | `implementation("io.github.rodifra:accidetect-android:0.1.0-alpha2")` |
+| **2 Ask** | also shows "Are you OK?" with countdown and siren, also on the lock screen | informs somebody if nobody answers | `implementation("io.github.rodifra:accidetect-android-ask:0.1.0-alpha2")` |
+| **3 Alert** (recommended) | also alerts the emergency contacts one after another, with ready-made texts in German, French and English, and sends the all-clear | sends the ready-made messages (own server, SMS, messenger …) | `implementation("io.github.rodifra:accidetect-android-alert:0.1.0-alpha2")` |
 
 Three questions lead to the right stage:
 
@@ -66,7 +66,7 @@ The smallest complete integration is in [`android-sample/`](../android-sample): 
 
 ```kotlin
 dependencies {
-    implementation("io.github.rodifra:accidetect-android-alert:0.1.0-alpha1")
+    implementation("io.github.rodifra:accidetect-android-alert:0.1.0-alpha2")
 }
 ```
 
@@ -236,7 +236,7 @@ The [test app](Install_and_Test.md) shows every step in the history and on a liv
 
 ## Stage 4: full core
 
-The app takes care of sensors, display and alerting and uses the core directly: `implementation("io.github.rodifra:accidetect-core:0.1.0-alpha1")`. See the section "Integration" in the [README](../README.md). On Android, `PhoneSensors` from `accidetect-android` can take over reading the sensors; the test app works this way.
+The app takes care of sensors, display and alerting and uses the core directly: `implementation("io.github.rodifra:accidetect-core:0.1.0-alpha2")`. See the section "Integration" in the [README](../README.md). On Android, `PhoneSensors` from `accidetect-android` can take over reading the sensors; the test app works this way.
 
 ## iOS
 

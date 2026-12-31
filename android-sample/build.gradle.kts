@@ -1,7 +1,7 @@
 // Example app for docs/Integration.md: stage 3 with a foreground service, the smallest complete integration.
 // Built as part of the build in android-testapp/:  ./gradlew -p android-testapp :sample:assembleDebug
 // Your app uses the published library instead of the project:
-//   implementation("io.github.rodifra:accidetect-android-alert:0.1.0-alpha1")
+//   implementation("io.github.rodifra:accidetect-android-alert:0.1.0-alpha2")
 plugins {
     id("com.android.application")
     kotlin("android")

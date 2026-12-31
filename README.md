@@ -26,9 +26,9 @@ Three ready-made stages on Maven Central, each integrated with one line. Each st
 
 | Stage | The library does | Your app does | Add to `build.gradle.kts` |
 |---|---|---|---|
-| 1 Detect | reads the sensors, detects flight, landing and a suspected accident (`NORMAL`, `WATCH`, `CRITICAL_SUSPECT`) | asks the pilot, informs somebody | `implementation("io.github.rodifra:accidetect-android:0.1.0-alpha1")` |
-| 2 Ask | also "Are you OK?" with countdown and siren, also on the lock screen | informs somebody if nobody answers | `implementation("io.github.rodifra:accidetect-android-ask:0.1.0-alpha1")` |
-| **3 Alert** (recommended) | also the emergency contacts one after another, ready-made texts (de/fr/en), all-clear | sends the ready-made messages | `implementation("io.github.rodifra:accidetect-android-alert:0.1.0-alpha1")` |
+| 1 Detect | reads the sensors, detects flight, landing and a suspected accident (`NORMAL`, `WATCH`, `CRITICAL_SUSPECT`) | asks the pilot, informs somebody | `implementation("io.github.rodifra:accidetect-android:0.1.0-alpha2")` |
+| 2 Ask | also "Are you OK?" with countdown and siren, also on the lock screen | informs somebody if nobody answers | `implementation("io.github.rodifra:accidetect-android-ask:0.1.0-alpha2")` |
+| **3 Alert** (recommended) | also the emergency contacts one after another, ready-made texts (de/fr/en), all-clear | sends the ready-made messages | `implementation("io.github.rodifra:accidetect-android-alert:0.1.0-alpha2")` |
 
 ```kotlin
 val safety = AcciDetectAlert.start(context, pilotName, contacts) { message ->

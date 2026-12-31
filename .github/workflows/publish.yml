@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: Version, e.g. 0.1.0-alpha1 (cannot be used again after the release)
+        description: Version, e.g. 0.1.0-alpha2 (cannot be used again after the release)
         required: true
-        default: 0.1.0-alpha1
+        default: 0.1.0-alpha2
       upload:
         description: Upload to Maven Central (off = only build, test and sign)
         type: boolean
