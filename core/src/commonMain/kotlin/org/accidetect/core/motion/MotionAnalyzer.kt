@@ -20,15 +20,31 @@ internal class MotionAnalyzer(private val p: ParameterSet) {
 
     data class Impact(val tMs: Long, val g: Double)
 
-    /** A rotation episode: spiral, autorotation or twist. [endMs] is null while it is still running. */
-    data class Rotation(val startMs: Long, val endMs: Long?, val maxRateDegS: Double, val meanLoadG: Double)
+    /**
+     * A rotation episode: spiral, autorotation or twist. [endMs] is null while it is still running.
+     * [coherence] is the share of the rotation that goes in one direction: the magnitude of the summed
+     * rotation vector divided by the summed rotation angle. Close to 1 for a spiral or a SAT (the phone
+     * turns about a fixed axis), close to 0 for a cockpit that swings or flaps back and forth.
+     */
+    data class Rotation(
+        val startMs: Long,
+        val endMs: Long?,
+        val maxRateDegS: Double,
+        val meanLoadG: Double,
+        val coherence: Double = 1.0,
+    )
 
     private class OpenRotation(val startMs: Long) {
         var lastMs = startMs
         var maxRate = 0.0
         var loadSum = 0.0
         var count = 0
-        fun close(endMs: Long?) = Rotation(startMs, endMs, maxRate, if (count == 0) 1.0 else loadSum / count)
+        var sumX = 0.0
+        var sumY = 0.0
+        var sumZ = 0.0
+        var angle = 0.0
+        fun close(endMs: Long?) = Rotation(startMs, endMs, maxRate, if (count == 0) 1.0 else loadSum / count,
+            if (angle <= 0.0) 1.0 else sqrt(sumX * sumX + sumY * sumY + sumZ * sumZ) / angle)
     }
 
     data class Locomotion(val firstStepMs: Long, val steps: Int, val cadenceHz: Double, val running: Boolean)
@@ -63,6 +79,12 @@ internal class MotionAnalyzer(private val p: ParameterSet) {
                 loadG += dt / (ROTATION_TAU_S + dt) * (magnitude / STANDARD_GRAVITY - loadG)
             }
             trackRotation(s.tMs)
+            openRotation?.takeIf { dt > 0.0 }?.let {
+                it.sumX += s.gx * dt
+                it.sumY += s.gy * dt
+                it.sumZ += s.gz * dt
+                it.angle += sqrt(s.gx * s.gx + s.gy * s.gy + s.gz * s.gz) * dt
+            }
         }
 
         detectImpact(s.tMs, magnitude / STANDARD_GRAVITY)
@@ -162,6 +184,22 @@ internal class MotionAnalyzer(private val p: ParameterSet) {
         val pairs = recent.zipWithNext { a, b -> (b - a).toDouble() }.count { it in shortest..longest }
         if (pairs < p[Params.IRREGULAR_PAIRS].toInt()) return null
         return IrregularSteps(recent.first(), recent.size, pairs, window / 1000.0)
+    }
+
+    /**
+     * Times of steps since [fromMs] that have a neighbouring step at a step-like interval (cadence
+     * between CADENCE_MIN and CADENCE_MAX), also when the rhythm is irregular. Single peaks and slow
+     * swinging, e.g. hanging in a tree, do not count.
+     */
+    fun stepTimes(fromMs: Long): List<Long> {
+        val shortest = 1000.0 / p[Params.CADENCE_MAX]
+        val longest = 1000.0 / p[Params.CADENCE_MIN]
+        val all = steps.toList()
+        return all.indices.filter { i ->
+            all[i] >= fromMs && (
+                (i > 0 && (all[i] - all[i - 1]).toDouble() in shortest..longest) ||
+                    (i < all.lastIndex && (all[i + 1] - all[i]).toDouble() in shortest..longest))
+        }.map { all[it] }
     }
 
     /** All impact peaks in the period [fromMs, toMs]. */

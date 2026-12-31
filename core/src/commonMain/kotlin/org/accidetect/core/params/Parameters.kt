@@ -64,6 +64,9 @@ object Params {
         "Minimum duration of a rotation episode")
     val F1_LOAD = p("f1.lastvielfaches", 2.0, "g",
         "Mean load factor from which a rotation counts as a spiral; below it as an uncontrolled rotation")
+    val F1_COHERENCE = p("f1.gleichrichtung", 0.7, "",
+        "Share of the rotation that must go in one direction (1 = always the same axis and sense). A swinging " +
+            "or flapping cockpit, e.g. after unzipping the harness before landing, stays far below")
     val F1_RECOVERY = p("f1.ausleitung", 15.0, "s",
         "Normal flight needed between the end of a rotation and the end of flight; less means not recovered")
     val F1_MIN_HEIGHT = p("f1.hoehe.min", 15.0, "m",
@@ -110,6 +113,14 @@ object Params {
         "Pairs of consecutive steps with a step-like interval (cadence between min and max) needed in that window")
     val STEP_IRREGULARITY = p("gehen.unregelmaessigkeit.max", 0.35, "",
         "Largest allowed spread of step intervals (coefficient of variation)")
+
+    // --- Provisional all-clear by steps at the landing ---------------------------------------
+    val LANDING_STEPS = p("entwarnung.landung.schritte", 4.0, "",
+        "Steps from shortly before the end of flight on that count as a provisional all-clear")
+    val LANDING_STEP_WINDOW = p("entwarnung.landung.fenster", 10.0, "s",
+        "How long before the end of flight steps count (run-out after the touchdown)")
+    val IDLE_TIMEOUT = p("entwarnung.vorlaeufig.ruhe", 60.0, "s",
+        "After a provisional all-clear: check-back when no step was detected for this long")
 
     // --- Escalation ------------------------------------------------------------------------
     // 90 s: after a perfectly soft speed landing (30 Dec 2026) the check-back came after 20 s, while the

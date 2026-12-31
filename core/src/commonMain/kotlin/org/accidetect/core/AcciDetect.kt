@@ -179,7 +179,8 @@ class AcciDetect(
                     groundSpeeds.filter { it.first in from..to }.maxOfOrNull { it.second }
                 }
                 val result = assessFlightEnd(ctx)
-                escalation.startPostFlight(now, transition.flightEndMs, result.base, result.final, result.reasons)
+                val landingSteps = motion.stepTimes(transition.flightEndMs - params.ms(Params.LANDING_STEP_WINDOW))
+                escalation.startPostFlight(now, transition.flightEndMs, result.base, result.final, result.reasons, landingSteps)
             }
         }
     }
@@ -232,9 +233,20 @@ class AcciDetect(
                 }
                 motion.irregularSteps(now, flightEnd)?.let {
                     escalation.locomotion(now, "Irregular steps (e.g. gathering the wing): ${it.pairs} step pairs in ${fmt(it.windowS)} s")
+                    return
                 }
+                checkLandingSteps(flightEnd)
             }
             FlightPhase.BEREIT -> Unit
+        }
+    }
+
+    /** Steps from shortly before the end of flight on give a provisional all-clear (see [Escalation.stepsAfterLanding]). */
+    private fun checkLandingSteps(flightEndMs: Long) {
+        val steps = motion.stepTimes(flightEndMs - params.ms(Params.LANDING_STEP_WINDOW))
+        if (steps.isEmpty()) return
+        if (escalation.provisional || steps.size >= params[Params.LANDING_STEPS].toInt()) {
+            escalation.stepsAfterLanding(steps.size, steps.last())
         }
     }
 

@@ -68,8 +68,10 @@ internal object ModuleE1 : FlightEndModule {
  * Deliberate ground spirals close to the terrain can trigger false alarms.
  *
  * Only rotations that start before or at the touchdown count (the end of flight is the start of the
- * standstill). After a landing the cockpit falls forward and swings as soon as the pilot stands up
- * and the harness is no longer under tension; that must not count as a rotation in flight.
+ * standstill), and only rotations that go mostly in one direction ([Params.F1_COHERENCE]): spirals and
+ * SAT-like configurations. Pilots often get out of the harness before the landing; the cockpit then
+ * tips forward and swings or flaps back and forth, already in flight and while running out. That
+ * must not count.
  */
 internal object ModuleF1 : FlightEndModule {
     override val info = info("F1")
@@ -77,7 +79,8 @@ internal object ModuleF1 : FlightEndModule {
 
     override fun evaluate(ctx: FlightEndContext): Evidence? {
         val episodes = ctx.motion.rotations(ctx.nowMs).filter {
-            it.startMs >= (ctx.takeoffMs ?: Long.MIN_VALUE) && it.startMs <= ctx.flightEndMs
+            it.startMs >= (ctx.takeoffMs ?: Long.MIN_VALUE) && it.startMs <= ctx.flightEndMs &&
+                it.coherence >= ctx.params[Params.F1_COHERENCE]
         }
         if (episodes.isEmpty()) return null
         val recovery = ctx.params.ms(Params.F1_RECOVERY)

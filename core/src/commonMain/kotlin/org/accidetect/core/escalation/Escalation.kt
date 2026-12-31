@@ -5,6 +5,7 @@ package org.accidetect.core.escalation
 
 import org.accidetect.core.model.ClearReason
 import org.accidetect.core.model.DetectionEvent
+import org.accidetect.core.model.Effect
 import org.accidetect.core.model.EscalationState as State
 import org.accidetect.core.model.Position
 import org.accidetect.core.model.Reason
@@ -12,6 +13,7 @@ import org.accidetect.core.model.Suspicion
 import org.accidetect.core.params.ParameterSet
 import org.accidetect.core.params.Params
 import org.accidetect.core.scenarios.reasonN1
+import org.accidetect.core.util.fmt
 
 /**
  * State machine of the escalation levels (concept section 5):
@@ -38,6 +40,9 @@ internal class Escalation(
     private var contactDeadlineMs = 0L
     private var reasons: List<Reason> = emptyList()
     private var position: Position? = null
+    /** True after a provisional all-clear by steps at the landing, while waiting. */
+    var provisional = false
+        private set
 
     private val beforeAlarm get() = state == State.WARTEN || state == State.RUECKFRAGE || state == State.SIRENE
     private val alarmRaised get() = state == State.ALARM || state == State.ALLE_KONTAKTE || state == State.BESTAETIGT
@@ -48,11 +53,20 @@ internal class Escalation(
     fun reset() {
         state = State.INAKTIV
         reasons = emptyList()
+        provisional = false
     }
 
-    fun startPostFlight(nowMs: Long, flightEndMs: Long, base: Suspicion, suspicion: Suspicion, findings: List<Reason>) {
+    fun startPostFlight(
+        nowMs: Long,
+        flightEndMs: Long,
+        base: Suspicion,
+        suspicion: Suspicion,
+        findings: List<Reason>,
+        landingSteps: List<Long> = emptyList(),
+    ) {
         this.flightEndMs = flightEndMs
         reasons = findings
+        provisional = false
         val wait = when (suspicion) {
             Suspicion.HOCH -> p.ms(Params.WAIT_SUSPECTED)
             Suspicion.ERHOEHT -> p.ms(Params.WAIT_ELEVATED)
@@ -61,7 +75,8 @@ internal class Escalation(
         }
         askAtMs = flightEndMs + wait
         state = State.WARTEN
-        emit(DetectionEvent.FlightEnded(nowMs, flightEndMs, base, suspicion, findings, askAtMs))
+        if (landingSteps.size >= p[Params.LANDING_STEPS].toInt()) stepsAfterLanding(landingSteps.size, landingSteps.last())
+        emit(DetectionEvent.FlightEnded(nowMs, flightEndMs, base, suspicion, reasons, askAtMs))
     }
 
     fun onTime(nowMs: Long, position: Position?) {
@@ -135,6 +150,22 @@ internal class Escalation(
         val previous = if (beforeAlarm) reasons else emptyList()
         reasons = previous + Reason("PILOT", "Pilot asked for help")
         startAlarm(now)
+    }
+
+    /**
+     * Steps at the landing count as a provisional all-clear: whatever the suspicion, the check-back
+     * only comes once no step was detected for [Params.IDLE_TIMEOUT]. Every further step (also an
+     * irregular one) restarts that time. Walking or running still gives the final all-clear.
+     */
+    fun stepsAfterLanding(steps: Int, lastStepMs: Long) {
+        if (state != State.WARTEN) return
+        if (!provisional) {
+            provisional = true
+            reasons = reasons + Reason("C1",
+                "$steps steps at the landing: provisional all-clear, check-back after " +
+                    "${fmt(p[Params.IDLE_TIMEOUT])} s without steps", Effect.HINWEIS)
+        }
+        askAtMs = lastStepMs + p.ms(Params.IDLE_TIMEOUT)
     }
 
     fun endFlight(now: Long) {

@@ -96,6 +96,8 @@ Even with a strong suspicion the core waits 90 s: after landing, pilots usually 
 
 No end of flight goes without a check-back: even at LOW the core asks if no locomotion follows.
 
+**Steps at the landing are a provisional all-clear** (decided with the project owner on 31.12.2026). If at least `entwarnung.landung.schritte` (4) steps are detected from `entwarnung.landung.fenster` (10 s) before the end of flight on, the waiting time above no longer applies, whatever the suspicion. The core keeps watching and asks only when no step was detected for `entwarnung.vorlaeufig.ruhe` (60 s); every further step, also an irregular one, restarts this time. Only peaks with a neighbouring peak at a step-like interval (1.2–4 Hz) count, so single bumps and slow swinging in a tree do not postpone the check-back. Regular walking or running still gives the final all-clear. The reasons contain a note (C1). In the test flight of 30.12.2026 the run-out and the handling afterwards gave 23 steps; walking followed after 78 s, without a check-back.
+
 (In the code these levels are the enum values `HOCH`, `ERHOEHT`, `KEINE`, `NIEDRIG`.)
 
 **Overview** (● full, ◐ limited, – not possible; each level includes the previous one). Generated with `accidetect-replay --sensors`:
@@ -246,6 +248,7 @@ Decided with the project owner on 14.12.2026:
 - **Ground spirals** (deliberate spirals close to the terrain, a dangerous manoeuvre flown by few pilots) can cause false alarms. The reason text says so; the pilot then answers the check-back with "OK".
 - **Detection:** turn rate from the gyroscope (magnitude, independent of how the phone lies) of at least `f1.drehrate` (90 °/s) for at least `f1.dauer.min` (3 s). With a mean load factor of at least `f1.lastvielfaches` (2 g) the episode is called a spiral, below that an uncontrolled rotation (autorotation, twist).
 - **Only rotations in flight:** a rotation counts only if it starts before or at the touchdown (the start of the standstill, about 15 s before the confirmed end of flight). Decided with the project owner on 31.12.2026 after a perfectly soft speed landing on 30.12.2026 raised F1: as soon as the pilot stands up and the harness is no longer under tension, the cockpit falls forward and swings. Before, rotations up to 2 s after the touchdown counted.
+- **Gyroscope only for spirals and SAT-like configurations** (decided with the project owner on 31.12.2026): pilots often get out of the harness before the landing, and the cockpit tips forward and swings or flaps back and forth, in flight already and while running out. A rotation therefore counts only if at least `f1.gleichrichtung` (0.7) of it goes in one direction: the magnitude of the summed rotation vector divided by the summed rotation angle. A spiral or SAT turns about a fixed axis and stays close to 1; the flapping cockpit of the test flight of 30.12.2026 (250–500 °/s, direction changing 2–3 times per second) stays far below.
 - **Without gyroscope** F1 is not evaluated; the reasons contain a note.
 - **Thresholds:** 90 °/s for 3 s is realistic according to the project owner (14.12.2026). They must still be checked with real recordings, in particular wingovers and acro manoeuvres. A pre-alarm during the rotation (level 1) is not implemented yet.
 

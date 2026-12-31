@@ -129,6 +129,32 @@ class AcciDetectTest {
         assertTrue(events.ofType<Alarm>().isEmpty())
     }
 
+    /** A few single steps (short acceleration peaks) with irregular pauses, too few for walking. */
+    private fun SyntheticFlight.fewSteps(): SyntheticFlight =
+        still(0.5).impact(2.0).still(0.7).impact(2.0).still(0.6).impact(2.0).still(0.8).impact(2.0).still(0.5).impact(2.0)
+
+    @Test
+    fun stepsAtLanding_areProvisionalAllClear_checkBackAfter60sWithoutSteps() {
+        // Hard impact (E1, suspicion HIGH), then steps: provisional all-clear, check-back 60 s after the last step.
+        val samples = SyntheticFlight().still(5.0).fly(120.0).impact(8.0).fewSteps().still(200.0).samples()
+        val events = replay(samples)
+        val ended = events.ofType<FlightEnded>().single()
+        assertEquals(Suspicion.HOCH, ended.suspicion)
+        assertTrue(ended.reasons.any { it.scenarioId == "C1" && "provisional" in it.text }, ended.reasons.toString())
+        val ask = events.ofType<AskPilot>().single()
+        val sinceEnd = ask.tMs - ended.flightEndMs
+        assertTrue(sinceEnd in 60_000L..70_000L, "Check-back $sinceEnd ms after the end of flight")
+    }
+
+    @Test
+    fun furtherStepAfterProvisionalAllClear_postponesCheckBack() {
+        val samples = SyntheticFlight().still(5.0).fly(120.0).impact(8.0).fewSteps().still(50.0).impact(2.0).still(0.6).impact(2.0).still(200.0).samples()
+        val events = replay(samples)
+        val ended = events.ofType<FlightEnded>().single()
+        val sinceEnd = events.ofType<AskPilot>().single().tMs - ended.flightEndMs
+        assertTrue(sinceEnd in 110_000L..125_000L, "Check-back $sinceEnd ms after the end of flight")
+    }
+
     @Test
     fun standingAfterLanding_thenWalking_noCheckBack() {
         // Even with a suspicion the pilot first stands for a while (harness, devices) and then walks off.
@@ -339,6 +365,15 @@ class AcciDetectTest {
         // The rotation starts about 1 s after the touchdown, inside the former 2 s tolerance.
         val events = replay(SyntheticFlight().still(5.0).fly(120.0).still(1.0)
             .spiral(5.0, turnRateDegS = 246.0, loadG = 1.2, speedMs = 0.2, verticalMs = 0.0).still(60.0).samples())
+        val ended = events.ofType<FlightEnded>().single()
+        assertEquals(Suspicion.KEINE, ended.baseSuspicion)
+        assertTrue(ended.reasons.none { it.scenarioId == "F1" }, ended.reasons.toString())
+    }
+
+    @Test
+    fun cockpitFlappingBeforeTouchdown_isNoF1() {
+        // Pilot out of the harness before the landing: the cockpit tips forward and flaps back and forth.
+        val events = replay(SyntheticFlight().still(5.0).fly(120.0).flap(8.0).still(60.0).samples())
         val ended = events.ofType<FlightEnded>().single()
         assertEquals(Suspicion.KEINE, ended.baseSuspicion)
         assertTrue(ended.reasons.none { it.scenarioId == "F1" }, ended.reasons.toString())
