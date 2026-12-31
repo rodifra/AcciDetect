@@ -122,6 +122,8 @@ object ModuleCatalog {
             summary = "Safety net: no walking, running or flying within the deadline after the end of flight"),
         m("E5", "Launch accident", ModuleKind.SZENARIO, true, setOf(GNSS, BESCHLEUNIGUNG),
             summary = "Take-off run or short flight, then an impact and no walking, running or flying"),
+        m("E6", "Tumble or fall on the ground", ModuleKind.SZENARIO, true, setOf(GNSS, BESCHLEUNIGUNG),
+            summary = "Impact at the landing while the pilot was still moving fast, with or without rotation"),
         m("F1", "Spiral, autorotation, twist", ModuleKind.SZENARIO, true, setOf(BESCHLEUNIGUNG, GYROSKOP),
             mapOf(
                 BAROMETER to "rotation below 15 m above the landing point counts even if recovered",

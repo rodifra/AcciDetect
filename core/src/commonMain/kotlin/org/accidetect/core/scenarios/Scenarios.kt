@@ -25,6 +25,8 @@ internal class FlightEndContext(
     val vario: VarioEstimator,
     val params: ParameterSet,
     val sensors: Set<SensorKind>,
+    /** Highest GNSS ground speed in the period [from, to] in m/s, null without GNSS data there. */
+    val maxGroundSpeed: (fromMs: Long, toMs: Long) -> Double? = { _, _ -> null },
 )
 
 /** Result of a module: reason with effect; for scenarios also the base level. */
@@ -64,6 +66,10 @@ internal object ModuleE1 : FlightEndModule {
  * Without terrain model: a rotation counts if the flight ends less than [Params.F1_RECOVERY] after it.
  * With barometer: also a rotation that reached below [Params.F1_MIN_HEIGHT] above the landing point.
  * Deliberate ground spirals close to the terrain can trigger false alarms.
+ *
+ * Only rotations that start before or at the touchdown count (the end of flight is the start of the
+ * standstill). After a landing the cockpit falls forward and swings as soon as the pilot stands up
+ * and the harness is no longer under tension; that must not count as a rotation in flight.
  */
 internal object ModuleF1 : FlightEndModule {
     override val info = info("F1")
@@ -71,7 +77,7 @@ internal object ModuleF1 : FlightEndModule {
 
     override fun evaluate(ctx: FlightEndContext): Evidence? {
         val episodes = ctx.motion.rotations(ctx.nowMs).filter {
-            it.startMs >= (ctx.takeoffMs ?: Long.MIN_VALUE) && it.startMs <= ctx.flightEndMs + 2_000
+            it.startMs >= (ctx.takeoffMs ?: Long.MIN_VALUE) && it.startMs <= ctx.flightEndMs
         }
         if (episodes.isEmpty()) return null
         val recovery = ctx.params.ms(Params.F1_RECOVERY)
@@ -107,6 +113,33 @@ internal object ModuleF1 : FlightEndModule {
         } else {
             "Uncontrolled rotation, e.g. autorotation or twist (${fmt(r.maxRateDegS)} °/s at only ${fmt(r.meanLoadG)} g, $seconds s)"
         }
+    }
+}
+
+/**
+ * E6 – tumble or fall on the ground at the landing (scenario): an impact peak while the pilot was
+ * still moving fast, e.g. a tumble, being pulled over by the wing or a fall against a rock. No
+ * minimum rotation: a fall can also happen without rotating.
+ */
+internal object ModuleE6 : FlightEndModule {
+    override val info = info("E6")
+    override fun evaluate(ctx: FlightEndContext): Evidence? {
+        val threshold = ctx.params[Params.E6_IMPACT_G]
+        val minSpeed = ctx.params[Params.E6_SPEED]
+        val window = ctx.params.ms(Params.E6_SPEED_WINDOW)
+        val from = ctx.flightEndMs - ctx.params.ms(Params.IMPACT_WINDOW_BEFORE)
+        val hit = ctx.motion.impacts(from, ctx.nowMs)
+            .filter { it.g >= threshold }
+            .mapNotNull { impact -> ctx.maxGroundSpeed(impact.tMs - window, impact.tMs)?.let { impact to it } }
+            .filter { it.second >= minSpeed }
+            .maxByOrNull { it.first.g } ?: return null
+        val (impact, speed) = hit
+        val deltaS = (ctx.flightEndMs - impact.tMs) / 1000.0
+        val timing = if (deltaS >= 0) "${fmt(deltaS)} s before the end of flight" else "${fmt(-deltaS)} s after the end of flight"
+        return Evidence(Reason("E6",
+            "Impact peak ${fmt(impact.g)} g (threshold ${fmt(threshold)} g) at ${fmt(speed)} m/s ground speed " +
+                "(threshold ${fmt(minSpeed)} m/s), $timing – tumble or fall at the landing", Effect.BEGRUENDET),
+            Suspicion.HOCH)
     }
 }
 
@@ -154,7 +187,7 @@ internal object ModuleM1 : FlightEndModule {
 }
 
 /** All modules evaluated at the end of flight. New modules are added here. */
-internal val flightEndModules: List<FlightEndModule> = listOf(ModuleE1, ModuleE5, ModuleF1, ModuleM1)
+internal val flightEndModules: List<FlightEndModule> = listOf(ModuleE1, ModuleE5, ModuleE6, ModuleF1, ModuleM1)
 
 /**
  * Evaluates all modules and combines them:

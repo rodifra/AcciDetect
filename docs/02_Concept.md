@@ -110,6 +110,7 @@ No end of flight goes without a check-back: even at LOW the core asks if no loco
 | E1 Hard impact | Scenario | implemented | ● | ● | ● | ● |
 | N1 No locomotion for a long time | Scenario | implemented | ● | ● | ● | ● |
 | E5 Launch accident | Scenario | implemented | ● | ● | ● | ● |
+| E6 Tumble or fall on the ground | Scenario | implemented | ● | ● | ● | ● |
 | F1 Spiral, autorotation, twist | Scenario | implemented | ◐ | ◐ | ● | ● |
 | F2 Collapse or stall close to the ground | Scenario | planned | ◐ | ◐ | ● | ● |
 | F3 Descent under the reserve | Scenario | planned | ◐ | ● | ● | ● |
@@ -167,6 +168,7 @@ Landings are only possible where there are no obstacles. A precomputed map asses
 | **E3** | End of flight in unlandable terrain | Landability map (section 3) | S7 |
 | **E4** | Water | End of flight on a water surface, GNSS drops out | S8 |
 | **E5** | Launch accident | Take-off run or short flight, then an impact and no walking, running or flying (see 4.7) | S6 |
+| **E6** | Tumble or fall on the ground | Impact at the landing while the pilot was still moving fast, with or without rotation (see 4.8) | new |
 | **N1** | **No locomotion for a long time after the flight** | Independent of height (see 4.3) | new |
 | **N2** | Device goes silent | Only for partner apps with their own live-tracking backend: last message suspicious, then silence. The core provides the rule, the app's backend runs it | S9 |
 | **H1** | **Landed safely, phone put down** | Special case against false alarms (see 4.4) | new |
@@ -243,6 +245,7 @@ Decided with the project owner on 14.12.2026:
 - **With barometer (and later the terrain model):** a spiral below **15 m** above ground is unintended, even if it was recovered. Without a terrain model the barometer only gives the height above the **landing point**; the comparison is therefore limited to rotations in the last 60 s before the end of flight (`f1.hoehe.fenster`). With the terrain model this becomes the real height above ground everywhere.
 - **Ground spirals** (deliberate spirals close to the terrain, a dangerous manoeuvre flown by few pilots) can cause false alarms. The reason text says so; the pilot then answers the check-back with "OK".
 - **Detection:** turn rate from the gyroscope (magnitude, independent of how the phone lies) of at least `f1.drehrate` (90 °/s) for at least `f1.dauer.min` (3 s). With a mean load factor of at least `f1.lastvielfaches` (2 g) the episode is called a spiral, below that an uncontrolled rotation (autorotation, twist).
+- **Only rotations in flight:** a rotation counts only if it starts before or at the touchdown (the start of the standstill, about 15 s before the confirmed end of flight). Decided with the project owner on 31.12.2026 after a perfectly soft speed landing on 30.12.2026 raised F1: as soon as the pilot stands up and the harness is no longer under tension, the cockpit falls forward and swings. Before, rotations up to 2 s after the touchdown counted.
 - **Without gyroscope** F1 is not evaluated; the reasons contain a note.
 - **Thresholds:** 90 °/s for 3 s is realistic according to the project owner (14.12.2026). They must still be checked with real recordings, in particular wingovers and acro manoeuvres. A pre-alarm during the rotation (level 1) is not implemented yet.
 
@@ -255,11 +258,20 @@ Decided with the project owner on 14.12.2026: the app may well already be runnin
 - In both cases the normal sequence follows: walking, running or flying gives the all-clear, otherwise the check-back starts after the short waiting time.
 - **Threshold:** according to the project owner (14.12.2026) a hard take-off run with the wing on the back hardly exceeds 4 g in the cockpit, so 4 g stays. Whether a dropped phone exceeds it must be checked with data.
 
-### 4.8 F3 – Descent under the reserve: data first
+### 4.8 E6 – Tumble or fall on the ground (implemented in a first version)
+
+Decided with the project owner on 31.12.2026: a pilot who tumbles at the landing, is pulled over by the wing or falls against a rock must be told apart from a cockpit that falls forward after a normal landing (see F1). The decisive difference is the speed at the moment of the impact, not the rotation: an accident can also happen without rotating, so there is **no minimum rotation**.
+
+- **Detection:** an impact peak of at least `e6.aufprall.schwelle` (4 g) from 10 s before the end of flight (`e1.aufprall.fenster_vorher`) until it is confirmed, while the GNSS ground speed reached at least `e6.geschwindigkeit` (3 m/s) in the `e6.geschwindigkeit.fenster` (3 s) before the impact. Suspicion HIGH.
+- **A cockpit falling after the landing** produces neither a speed nor, as a rule, a peak of 4 g: no E6.
+- **Impacts of 6 g and more** are caught by E1 independently of the speed.
+- **Thresholds** must still be checked with real recordings, in particular speed landings with a run-out and landings in strong wind.
+
+### 4.9 F3 – Descent under the reserve: data first
 
 Sink rates, pendulum and down-plane behaviour under round, cruciform and Rogallo canopies, and whether the wing is pulled in, can only be decided with real data. Working range for the descent: **4–7.5 m/s** (project owner, 22.12.2026). The first own recording (collapse, cruciform canopy, about 1900 m, GNSS and barometer only) shows 5–7 m/s, a heading that changes by 50–150° per second, 9 s from collapse to steady descent and 12 s from there to the ground at about 100 m above ground. Recordings from safety training over water (reserve throws under supervision) are the source for this; the website asks for them. Nobody should provoke real accidents such as tree landings for data.
 
-### 4.9 All-clear (G4 in detail)
+### 4.10 All-clear (G4 in detail)
 
 | Signal | Condition (parameter) | Pitfalls |
 |---|---|---|

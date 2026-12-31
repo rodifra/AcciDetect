@@ -334,6 +334,17 @@ class AcciDetectTest {
     }
 
     @Test
+    fun cockpitFallingAfterTouchdown_isNoF1() {
+        // Soft landing, the pilot stands up, the cockpit falls forward and swings (30 Dec 2026).
+        // The rotation starts about 1 s after the touchdown, inside the former 2 s tolerance.
+        val events = replay(SyntheticFlight().still(5.0).fly(120.0).still(1.0)
+            .spiral(5.0, turnRateDegS = 246.0, loadG = 1.2, speedMs = 0.2, verticalMs = 0.0).still(60.0).samples())
+        val ended = events.ofType<FlightEnded>().single()
+        assertEquals(Suspicion.KEINE, ended.baseSuspicion)
+        assertTrue(ended.reasons.none { it.scenarioId == "F1" }, ended.reasons.toString())
+    }
+
+    @Test
     fun withoutGyro_F1NotEvaluated_note() {
         val events = replay(SyntheticFlight(gyro = false).still(5.0).fly(60.0).spiral(10.0).still(60.0).samples())
         val ended = events.ofType<FlightEnded>().single()
@@ -352,6 +363,25 @@ class AcciDetectTest {
 
         val withoutBaro = replay(flight(false)).ofType<FlightEnded>().single()
         assertEquals(Suspicion.KEINE, withoutBaro.baseSuspicion)
+    }
+
+    // --- E6 Tumble or fall on the ground ----------------------------------------------------
+
+    @Test
+    fun impactWhileStillFast_withoutRotation_isE6() {
+        val events = replay(SyntheticFlight().still(5.0).fly(120.0).impact(5.0).still(60.0).samples())
+        val ended = events.ofType<FlightEnded>().single()
+        assertEquals(Suspicion.HOCH, ended.baseSuspicion)
+        assertTrue(ended.reasons.any { it.scenarioId == "E6" && it.effect == Effect.BEGRUENDET }, ended.reasons.toString())
+        assertTrue(ended.reasons.none { it.scenarioId == "E1" || it.scenarioId == "F1" })
+    }
+
+    @Test
+    fun impactAfterStandingStill_isNoE6() {
+        val events = replay(SyntheticFlight().still(5.0).fly(120.0).still(6.0).impact(5.0).still(60.0).samples())
+        val ended = events.ofType<FlightEnded>().single()
+        assertEquals(Suspicion.KEINE, ended.baseSuspicion)
+        assertTrue(ended.reasons.none { it.scenarioId == "E6" }, ended.reasons.toString())
     }
 
     // --- E5 Launch accident ----------------------------------------------------------------

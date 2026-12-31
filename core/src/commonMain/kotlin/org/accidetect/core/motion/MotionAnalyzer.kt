@@ -164,6 +164,9 @@ internal class MotionAnalyzer(private val p: ParameterSet) {
         return IrregularSteps(recent.first(), recent.size, pairs, window / 1000.0)
     }
 
+    /** All impact peaks in the period [fromMs, toMs]. */
+    fun impacts(fromMs: Long, toMs: Long): List<Impact> = impacts.filter { it.tMs in fromMs..toMs }
+
     /** Highest impact peak in the period [fromMs, toMs]. */
     fun maxImpact(fromMs: Long, toMs: Long): Impact? =
         impacts.filter { it.tMs in fromMs..toMs }.maxByOrNull { it.g }

@@ -81,6 +81,14 @@ object Params {
     val E5_MAX_FLIGHT = p("e5.flugdauer.max", 60.0, "s",
         "Flights up to this duration that end with an impact count as a launch accident")
 
+    // --- E6 Tumble or fall on the ground ----------------------------------------------------
+    val E6_IMPACT_G = p("e6.aufprall.schwelle", 4.0, "g",
+        "Acceleration peak at the landing that counts as a tumble or fall if the pilot was still fast")
+    val E6_SPEED = p("e6.geschwindigkeit", 3.0, "m/s",
+        "Ground speed shortly before the impact from which it counts as a tumble or fall")
+    val E6_SPEED_WINDOW = p("e6.geschwindigkeit.fenster", 3.0, "s",
+        "Period before the impact in which the ground speed is checked")
+
     // --- All-clear by walking or running ---------------------------------------------------
     val STEP_PEAK = p("gehen.schritt.spitze", 2.0, "m/s²",
         "Minimum height of an acceleration peak (without gravity) that counts as a step")

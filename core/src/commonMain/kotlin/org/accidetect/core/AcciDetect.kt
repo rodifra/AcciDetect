@@ -81,6 +81,7 @@ class AcciDetect(
     private var takeoffMs: Long? = null
     private var lastRunMs: Long? = null
     private var handledLaunchImpactMs: Long? = null
+    private val groundSpeeds = ArrayDeque<Pair<Long, Double>>()
 
     val phase: FlightPhase get() = tracker.phase
 
@@ -119,6 +120,8 @@ class AcciDetect(
             is BaroSample -> vario.onBaro(sample)
             is GnssSample -> {
                 lastGnss = sample
+                groundSpeeds.addLast(sample.tMs to sample.groundSpeedMs)
+                while (groundSpeeds.isNotEmpty() && sample.tMs - groundSpeeds.first().first > SPEED_MEMORY_MS) groundSpeeds.removeFirst()
                 vario.onGnss(sample)
                 val vertical = vario.verticalSpeed(sample)
                 lastVarioSource = vertical.source
@@ -172,7 +175,9 @@ class AcciDetect(
             }
             is FlightPhaseTracker.Transition.Landing -> {
                 listener.onEvent(DetectionEvent.PhaseChanged(now, FlightPhase.NACH_DEM_FLUG))
-                val ctx = FlightEndContext(now, transition.flightEndMs, takeoffMs, motion, vario, params, sensors.available)
+                val ctx = FlightEndContext(now, transition.flightEndMs, takeoffMs, motion, vario, params, sensors.available) { from, to ->
+                    groundSpeeds.filter { it.first in from..to }.maxOfOrNull { it.second }
+                }
                 val result = assessFlightEnd(ctx)
                 escalation.startPostFlight(now, transition.flightEndMs, result.base, result.final, result.reasons)
             }
@@ -238,5 +243,10 @@ class AcciDetect(
 
     private fun position(): Position? = lastGnss?.let {
         Position(it.lat, it.lon, it.altM, it.horizontalAccuracyM, it.tMs)
+    }
+
+    private companion object {
+        /** How long GNSS ground speeds are kept for the evaluation at the end of flight (E6). */
+        const val SPEED_MEMORY_MS = 120_000L
     }
 }

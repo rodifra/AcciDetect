@@ -45,7 +45,7 @@ Try it on the ground with `simulate = true`. Which stage fits, what happens when
 | Escalation: waiting time → check-back → siren → contacts one after another → delivered/confirmed | implemented |
 | Sensor detection and capability overview (minimum GNSS + motion sensor, concept 2.1) | implemented |
 | M1 Touchdown behaviour (barometer): amplifies or attenuates | implemented (first version) |
-| F1 Uncontrolled flight without recovery, E5 launch accident | implemented (first version) |
+| F1 Uncontrolled flight without recovery, E5 launch accident, E6 tumble or fall at the landing | implemented (first version) |
 | Integration stages 1–3 for Android (detect, ask, alert) | implemented (first version, not yet tested on real phones) |
 | F2–F4, E2–E4, M2, N2, H1, H2 | planned – see concept, sections 2.1 and 4 |
 
