@@ -42,7 +42,7 @@ data class BaroSample(
     val pressureHpa: Double,
 ) : Sample
 
-/** Another aircraft (FLARM, FANET, OGN, ADS-L). Not evaluated yet (scenario F4 planned). */
+/** Another aircraft (FLARM, FANET, OGN, ADS-L). Not evaluated: possible future extension (scenario F4), not pursued for now. */
 data class TrafficSample(
     override val tMs: Long,
     val id: String,

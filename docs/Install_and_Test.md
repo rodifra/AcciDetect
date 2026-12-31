@@ -93,7 +93,7 @@ Do the first tests at home without a contact. Then no SMS is sent.
 
    The app deliberately does not read SMS replies: the permission to receive SMS makes Google Play Protect block apps installed from outside the Play Store.
 
-**Trying the library.** "Try library: stage 3 (alert)" runs a simulated impact exactly as another app would experience it that integrates this library (see [Integration.md](Integration.md)). After about 40 s the screen "Are you OK?" appears; lock the phone beforehand to check that it also appears on the lock screen. The messages to the contacts appear in the history and are sent as SMS, marked as TEST. "Contact confirmed (test)" confirms.
+**Trying the library.** "Try library: stage 3 (alert)" runs a simulated impact exactly as another app would experience it that integrates this library (see [Integration.md](Integration.md)). About 90 s after the simulated landing the screen "Are you OK?" appears; lock the phone beforehand to check that it also appears on the lock screen. The messages to the contacts appear in the history and are sent as SMS, marked as TEST. "Contact confirmed (test)" confirms.
 
 **Starting over.** "Reset – start over" ends tracking, a simulation or an alarm at any point and brings the app back to its initial state; no reinstallation is needed. Settings, contacts, the device ID and the recordings are kept. If contacts have already been alerted, they receive the all-clear. Every new start of tracking begins with an empty track on the map; confirmations of an earlier alarm no longer count.
 

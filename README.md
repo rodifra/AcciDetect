@@ -6,7 +6,7 @@ Open, platform-independent core for **detecting paragliding accidents** – incl
 
 ## Principles
 
-- **The smartphone alone is enough.** Barometer, vario and traffic data improve detection but are not required.
+- **The smartphone alone is enough.** Barometer and vario improve detection but are not required. Traffic data (FLARM, FANET, OGN) are a possible future extension.
 - **Better one check-back too many than a missed accident.** Walking, running or flying ends every suspicion.
 - **Every decision can be explained.** Every event contains a reason with the measured value and the threshold.
 - **Everything is configurable.** Parameters live in simple, readable text files.

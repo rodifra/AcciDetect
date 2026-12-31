@@ -77,7 +77,7 @@ class AcciDetectTest {
         val ended = events.ofType<FlightEnded>().single()
         assertEquals(Suspicion.HOCH, ended.suspicion)
         assertTrue(ended.reasons.any { it.scenarioId == "E1" })
-        assertEquals(ended.flightEndMs + 20_000, ended.askAtMs)
+        assertEquals(ended.flightEndMs + 90_000, ended.askAtMs)
 
         val ask = events.ofType<AskPilot>().single()
         val siren = events.ofType<Siren>().single()
@@ -122,11 +122,21 @@ class AcciDetectTest {
 
     @Test
     fun walkingDuringCountdown_clears() {
-        val events = replay(SyntheticFlight().still(5.0).fly(120.0).impact(8.0).still(40.0).walk(20.0).samples())
+        val events = replay(SyntheticFlight().still(5.0).fly(120.0).impact(8.0).still(110.0).walk(20.0).samples())
 
         assertEquals(1, events.ofType<AskPilot>().size)
         assertEquals(ClearReason.GEHEN_ODER_RENNEN, events.ofType<AllClear>().single().reason)
         assertTrue(events.ofType<Alarm>().isEmpty())
+    }
+
+    @Test
+    fun standingAfterLanding_thenWalking_noCheckBack() {
+        // Even with a suspicion the pilot first stands for a while (harness, devices) and then walks off.
+        val events = replay(SyntheticFlight().still(5.0).fly(120.0).impact(8.0).still(60.0).walk(30.0).samples())
+
+        assertEquals(Suspicion.HOCH, events.ofType<FlightEnded>().single().suspicion)
+        assertTrue(events.ofType<AskPilot>().isEmpty(), "Check-back although the pilot walked off within the waiting time")
+        assertEquals(ClearReason.GEHEN_ODER_RENNEN, events.ofType<AllClear>().single().reason)
     }
 
     @Test

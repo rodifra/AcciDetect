@@ -104,7 +104,9 @@ object Params {
         "Largest allowed spread of step intervals (coefficient of variation)")
 
     // --- Escalation ------------------------------------------------------------------------
-    val WAIT_SUSPECTED = p("eskalation.wartezeit.verdacht", 20.0, "s",
+    // 90 s: after a perfectly soft speed landing (30 Dec 2026) the check-back came after 20 s, while the
+    // pilot was still standing, taking off the harness and switching off devices. Steps need more time.
+    val WAIT_SUSPECTED = p("eskalation.wartezeit.verdacht", 90.0, "s",
         "Waiting time after the end of flight until the check-back when there is a suspicion")
     val WAIT_ELEVATED = p("eskalation.wartezeit.erhoeht", 120.0, "s",
         "Waiting time after the end of flight until the check-back at elevated suspicion")

@@ -51,8 +51,8 @@ As of: 13.12.2026 · Builds on [01_Research_and_Ideas.md](01_Research_and_Ideas.
 | Barometer | **optional**, quality varies widely | Vario, altitude | Estimate quality continuously (noise, comparison with GNSS). In the cockpit or a pocket, dynamic pressure distorts the measurement |
 | Vario without barometer | computed | GNSS vertical speed + acceleration, fused with a Kalman filter | Substitute when there is no barometer |
 | Platform activity recognition | optional | Walking, running, vehicle | Additional confirmation only. The core's own step detection is the main source (explainable and the same everywhere) |
-| External devices via the app | optional | Barometer and vario of a vario device, traffic (FLARM, FANET, ADS-L), FANET status | The app passes on data it has already read; the core does not read devices itself |
-| Traffic via internet | optional | OGN, ADS-L receivers, SafeSky | Mind latency and inaccuracy |
+| External devices via the app | optional | Barometer and vario of a vario device, FANET status; traffic (FLARM, FANET, ADS-L) only as a future extension | The app passes on data it has already read; the core does not read devices itself |
+| Traffic via internet | future extension | OGN, ADS-L receivers, SafeSky | Not pursued for now (see 4.2). Mind latency and inaccuracy |
 | Map data (offline) | download | Landability map, terrain model, landing fields | see section 3 |
 | User interaction | always | Tap, unlock, "End flight" | Reported by the app |
 
@@ -87,10 +87,12 @@ The core detects the available sources **itself** from the incoming samples (pri
 
 | Suspicion | Waiting time (default) |
 |---|---|
-| HIGH | 20 s |
+| HIGH | 90 s |
 | ELEVATED | 120 s |
 | NONE | 300 s (N1) |
 | LOW | 600 s |
+
+Even with a strong suspicion the core waits 90 s: after landing, pilots usually stand for a while to take off the harness and switch off devices before they walk. With 20 s, a test flight with a perfectly soft speed landing (30 December 2026) led to a check-back while the pilot was still standing.
 
 No end of flight goes without a check-back: even at LOW the core asks if no locomotion follows.
 
@@ -125,7 +127,7 @@ No end of flight goes without a check-back: even at LOW the core asks if no loco
 - *Minimum only:* an end of flight without impact and without walking afterwards (e.g. a tree landing) is detected **only via N1**, i.e. after the 5 min waiting time. The system cannot tell whether someone is hanging in a tree.
 - *With barometer:* it can also detect whether there was a flare before touchdown (M1). For a hard touchdown this shortens the waiting time to 2 min.
 - *With maps:* the terrain at the end of flight (forest, rock, water, landing field) amplifies or attenuates. **Height above ground**, however, is not a reliable feature: GNSS altitude (±10–20 m), the terrain model and the canopy height map have overlapping error ranges. 18 m above ground and "on the ground" cannot be reliably distinguished. E2 therefore acts only as an **amplifier**, never as the sole trigger.
-- *With traffic data:* only then can collisions (F4) be detected.
+- *With traffic data:* only then can collisions (F4) be detected. Traffic data are a possible future extension and are not pursued for now (see 4.2).
 
 **New modules** are entered in the catalogue (with `requires` and `improvedBy`) and implemented as a `FlightEndModule`. They then appear automatically in the capability overview, the reasons and the tracking.
 
@@ -173,6 +175,8 @@ Landings are only possible where there are no obstacles. A precomputed map asses
 Dropped: S10 (merged into N1) and S11 (sensor on the reserve handle, no additional sensors).
 
 ### 4.2 F4 – Collision with another aircraft
+
+> **Status: possible future extension, not pursued for now** (decided on 31 December 2026 together with the Paragliding Safety Framework). Collisions in the air are covered as far as possible by F1–F3 without traffic data. The design below stays as a basis for later.
 
 **Data:** traffic from FLARM, FANET, OGN and ADS-L, via a connected device or the internet. Each record contains ID, type, position, velocity vector, timestamp, source and estimated accuracy.
 
@@ -288,11 +292,11 @@ Sink rates, pendulum and down-plane behaviour under round, cruciform and Rogallo
 Example timeline (hard impact, pilot does not respond):
 
 ```
-t=0      end of flight with impact peak 8 g (E1)    → suspicion HIGH, level 2, waiting 20 s
-t=20 s   no locomotion                              → level 3, check-back, countdown 60 s
-t=60 s                                              → level 4, siren at full volume
-t=80 s   no response                                → level 5, contact 1 (deadline 3 min)
-t=260 s  contact 1 does not confirm                 → contact 2 …
+t=0      end of flight with impact peak 8 g (E1)    → suspicion HIGH, level 2, waiting 90 s
+t=90 s   no locomotion                              → level 3, check-back, countdown 60 s
+t=130 s                                             → level 4, siren at full volume
+t=150 s  no response                                → level 5, contact 1 (deadline 3 min)
+t=330 s  contact 1 does not confirm                 → contact 2 …
 ```
 
 ### 5.2 Who does what?

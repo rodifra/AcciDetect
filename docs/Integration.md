@@ -42,7 +42,7 @@ The times are the default values of the core; every value can be changed with a 
 flowchart LR
     F[Flight] --> L[End of flight]
     L -->|walking, running, flying| OK[All clear]
-    L -->|"no movement: 20 s with a suspicion,<br/>120 s elevated, 300 s otherwise"| A["Are you OK?<br/>60 s countdown"]
+    L -->|"no movement: 90 s with a suspicion,<br/>120 s elevated, 300 s otherwise"| A["Are you OK?<br/>60 s countdown"]
     A -->|"I'm OK"| OK
     A -->|last 20 s| S[Siren]
     S -->|"no answer or Help!"| C1[Contact 1]
@@ -206,7 +206,7 @@ safety.contactConfirmed(0)   // the first contact looks after it
 
 ## Testing on the ground
 
-Every stage has the parameter `simulate = true`: instead of the sensors it plays a synthetic flight with an impact, ten times faster up to the end of flight and then in real time. After about 40 s the check-back appears; lock the phone beforehand to see it on the lock screen.
+Every stage has the parameter `simulate = true`: instead of the sensors it plays a synthetic flight with an impact, ten times faster up to the end of flight and then in real time. The check-back appears about 90 s after the simulated landing; lock the phone beforehand to see it on the lock screen.
 
 **In stage 3 the messages are passed on for real**: use test contacts or mark the texts as a test in your sender.
 
