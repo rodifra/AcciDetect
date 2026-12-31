@@ -4,6 +4,7 @@
 package org.accidetect.android
 
 import android.content.Context
+import android.location.Location
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.Looper
@@ -51,16 +52,25 @@ class DetectionRunner(
         result = r
         main.post { if (!stopped) onResult(r) }
     }
-    private val sensors = PhoneSensors(context, handler) { if (!stopped) detector.onSample(it) }
+    private val sensors: PhoneSensors = PhoneSensors(context, handler) {
+        if (!stopped) {
+            detector.onSample(it)
+            if (!simulate) sensors.setGyroscope(detector.gyroscopeNeeded)
+        }
+    }
 
-    // Without a wake lock the phone stops delivering motion data soon after the screen goes off.
+    /** One line for logs: how the sensors are read (battery saving or not). */
+    val sensorMode: String get() = if (simulate) "Simulation" else sensors.description
+
+    // Without batching the phone stops delivering motion data soon after the screen goes off: then
+    // the processor has to stay awake. With batching the wake-up sensors wake it every 2 s.
     private val wakeLock = (context.applicationContext.getSystemService(Context.POWER_SERVICE) as PowerManager)
         .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "accidetect:monitor")
         .apply { setReferenceCounted(false) }
 
     fun start() {
         @Suppress("WakelockTimeout") // released in stop(); a timeout would end monitoring unnoticed
-        wakeLock.acquire()
+        if (simulate || sensors.needsWakeLock) wakeLock.acquire()
         onThread {
             if (simulate) {
                 playSimulation()
@@ -75,6 +85,9 @@ class DetectionRunner(
     fun needHelp() = onThread { detector.needHelp() }
     fun endFlight() = onThread { detector.endFlight() }
     fun report(result: ActionResult) = onThread { detector.report(result) }
+
+    /** A location the app already has; the own GNSS then pauses (see [PhoneSensors.addLocation]). */
+    fun addLocation(location: Location) = onThread { if (!simulate) sensors.addLocation(location) }
 
     fun stop() {
         if (stopped) return

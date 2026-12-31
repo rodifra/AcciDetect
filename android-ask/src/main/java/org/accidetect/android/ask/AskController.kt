@@ -11,6 +11,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.location.Location
 import android.media.AudioAttributes
 import android.media.RingtoneManager
 import android.os.Build
@@ -92,6 +93,8 @@ class AskController(
     }
 
     fun endFlight() = runner.endFlight()
+
+    fun addLocation(location: Location) = runner.addLocation(location)
 
     /** The message has been passed on; [contact] is null at stage 2. */
     fun delivered(contact: Int?) = runner.report(ActionResult.AlarmDelivered(contact))

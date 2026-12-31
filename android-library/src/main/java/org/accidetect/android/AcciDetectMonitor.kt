@@ -4,6 +4,7 @@
 package org.accidetect.android
 
 import android.content.Context
+import android.location.Location
 import org.accidetect.core.model.Discipline
 import org.accidetect.core.params.ParameterSet
 import org.accidetect.core.simple.SafetyLevel
@@ -39,6 +40,13 @@ class AcciDetectMonitor private constructor(private val runner: DetectionRunner)
 
     /** The pilot has ended the flight in the app: ends the current suspicion, monitoring goes on. */
     fun endFlight() = runner.endFlight()
+
+    /**
+     * Passes on a location the app already has, e.g. from its own tracking. As long as such locations
+     * arrive at least every 10 s, the library's own GNSS pauses and uses no battery; it starts again by
+     * itself when they stop.
+     */
+    fun addLocation(location: Location) = runner.addLocation(location)
 
     /** Ends monitoring. No more callbacks. For a new start, call [start] again. */
     fun stop() = runner.stop()

@@ -21,6 +21,22 @@ internal class SensorMonitor {
     private var firstSampleMs: Long? = null
     var mapsAvailable: Boolean = false
 
+    /**
+     * The gyroscope is switched off on purpose (outside the flight, to save battery). A gyroscope
+     * that has delivered data before then stays available; after switching it on again it has
+     * [GYRO_RESUME_MS] to deliver again.
+     */
+    private var gyroPaused = false
+
+    /** True once the gyroscope has delivered data. */
+    val gyroSeen: Boolean get() = SensorKind.GYROSKOP in lastSeen
+
+    fun setGyroPaused(paused: Boolean, nowMs: Long) {
+        if (paused == gyroPaused) return
+        gyroPaused = paused
+        if (!paused && gyroSeen) lastSeen[SensorKind.GYROSKOP] = nowMs + GYRO_RESUME_MS - timeoutMs(SensorKind.GYROSKOP)
+    }
+
     var available: Set<SensorKind> = emptySet()
         private set
 
@@ -44,7 +60,7 @@ internal class SensorMonitor {
         val first = firstSampleMs ?: return false
         if (nowMs - first < WARMUP_MS) return false
         val current = buildSet {
-            for ((kind, t) in lastSeen) if (nowMs - t <= timeoutMs(kind)) add(kind)
+            for ((kind, t) in lastSeen) if (nowMs - t <= timeoutMs(kind) || (kind == SensorKind.GYROSKOP && gyroPaused)) add(kind)
             if (mapsAvailable) add(SensorKind.KARTEN)
         }
         if (current == available) return false
@@ -54,11 +70,13 @@ internal class SensorMonitor {
 
     private companion object {
         const val WARMUP_MS = 5_000L
+        const val GYRO_RESUME_MS = 10_000L
     }
 
     private fun timeoutMs(kind: SensorKind): Long = when (kind) {
         SensorKind.GNSS -> 15_000
-        SensorKind.BESCHLEUNIGUNG, SensorKind.GYROSKOP -> 3_000
+        // Phones may deliver motion data in batches of a few seconds to save battery.
+        SensorKind.BESCHLEUNIGUNG, SensorKind.GYROSKOP -> 6_000
         SensorKind.BAROMETER -> 10_000
         SensorKind.VERKEHR -> 120_000
         SensorKind.KARTEN -> Long.MAX_VALUE

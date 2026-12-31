@@ -203,7 +203,8 @@ safety.contactConfirmed(0)   // the first contact looks after it
 - **Location permission (precise):** your app asks for it. The library notices by itself when it is granted; until then the level is `NOT_READY`.
 - **Notifications (Android 13+):** needed for the check-back of stages 2 and 3.
 - **Screen off:** Android only delivers positions in the background while a foreground service of type `location` is running, see the [Quick start](#quick-start). Tracking apps usually have one already; start and stop the library together with it.
-- **Battery:** the library keeps the processor awake while it runs. Always call `stop()`.
+- **Battery:** where the phone allows it, the library receives the motion data in batches every 2 s from wake-up sensors and lets the processor sleep in between; otherwise it keeps the processor awake. The gyroscope only runs in flight (spirals, SAT). The accelerometer stays at 50 Hz, because impacts, take-off runs and steps need it. Always call `stop()`.
+- **Sharing GNSS:** if your app tracks anyway, pass its locations with `addLocation(location)` (all stages). As long as they arrive at least every 10 s, the library's own GNSS pauses; it starts again by itself when they stop.
 - **Discipline:** `discipline = Discipline.SPEEDFLYING` (or `TANDEM`, `HIKE_AND_FLY`, `HAENGEGLEITER`, `MOTORSCHIRM`) selects the profile; the default is `GLEITSCHIRM` (paraglider).
 
 ## Testing on the ground

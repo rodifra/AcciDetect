@@ -85,6 +85,14 @@ class AcciDetect(
 
     val phase: FlightPhase get() = tracker.phase
 
+    /**
+     * Whether the gyroscope is needed right now: only in flight, where it detects spirals and
+     * SAT-like rotation, and at the start until it has delivered data once (so that it appears in the
+     * capability overview). Apps may switch it off otherwise to save battery; the core then still
+     * counts it as available.
+     */
+    val gyroscopeNeeded: Boolean get() = tracker.phase == FlightPhase.FLUG || !sensors.gyroSeen
+
     /** What the system can and cannot do with the currently available data sources. */
     val capabilities: CapabilityReport get() = ModuleCatalog.report(sensors.available)
 
@@ -113,6 +121,7 @@ class AcciDetect(
         val now = maxOf(nowMs ?: sample.tMs, sample.tMs)
         nowMs = now
         sensors.onSample(sample)
+        sensors.setGyroPaused(!gyroscopeNeeded, now)
         refreshSensors(now)
 
         when (sample) {

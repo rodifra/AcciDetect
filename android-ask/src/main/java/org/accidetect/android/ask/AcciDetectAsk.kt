@@ -4,6 +4,7 @@
 package org.accidetect.android.ask
 
 import android.content.Context
+import android.location.Location
 import org.accidetect.core.model.DetectionEvent
 import org.accidetect.core.model.Discipline
 import org.accidetect.core.model.Position
@@ -80,6 +81,13 @@ class AcciDetectAsk private constructor(private val controller: AskController) {
 
     /** The pilot has ended the flight in the app: no check-back for this flight. */
     fun endFlight() = controller.endFlight()
+
+    /**
+     * Passes on a location the app already has, e.g. from its own tracking. As long as such locations
+     * arrive at least every 10 s, the library's own GNSS pauses and uses no battery; it starts again by
+     * itself when they stop.
+     */
+    fun addLocation(location: Location) = controller.addLocation(location)
 
     /**
      * Ends monitoring, check-back and siren. Ending by hand means "I'm OK": during a check-back or

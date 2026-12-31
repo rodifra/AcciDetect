@@ -79,6 +79,9 @@ class SimpleDetector(
     var result: SafetyResult? = null
         private set
 
+    /** See [AcciDetect.gyroscopeNeeded]: only in flight. Switch the gyroscope off otherwise to save battery. */
+    val gyroscopeNeeded: Boolean get() = core.gyroscopeNeeded
+
     /**
      * Passes on one sample. Without new data, send a [org.accidetect.core.model.Tick] about once per
      * second so that waiting times expire and missing sensors are noticed.

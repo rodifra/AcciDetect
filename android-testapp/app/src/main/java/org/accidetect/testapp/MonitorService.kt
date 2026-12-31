@@ -337,6 +337,9 @@ class MonitorService : Service() {
         val s = PhoneSensors(this, coreHandler) { if (session == mySession) feed(it) }
         sensors = s
         s.start()
+        note(s.description)
+        // With batching the wake-up sensors wake the processor; it may sleep in between.
+        if (!s.needsWakeLock) wakeLock?.let { if (it.isHeld) it.release() }
         if (!s.locationActive) note("No location permission or no GNSS – position missing")
     }
 
@@ -347,6 +350,8 @@ class MonitorService : Service() {
         val c = core ?: return
         igc?.add(sample)
         c.onSample(sample)
+        // The gyroscope only runs in flight (spirals, SAT); outside the flight it is switched off.
+        sensors?.setGyroscope(c.gyroscopeNeeded)
         if (sample.tMs >= nextStatusMs) {
             nextStatusMs = sample.tMs + 5_000
             // So that little is lost if the phone breaks in an accident.

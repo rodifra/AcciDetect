@@ -371,6 +371,27 @@ class AcciDetectTest {
     }
 
     @Test
+    fun gyroscopeOnlyNeededInFlight_switchedOffGyroStaysAvailable() {
+        var sensors: Set<SensorKind> = emptySet()
+        val detector = AcciDetect(PilotProfile(Discipline.GLEITSCHIRM, contactCount = 0), ParameterSet()) {
+            if (it is DetectionEvent.SensorsChanged) sensors = it.sensors
+        }
+        val ground = SyntheticFlight().still(10.0).samples()
+        ground.forEach(detector::onSample)
+        assertTrue(!detector.gyroscopeNeeded, "Gyroscope needed on the ground although it has delivered data")
+
+        // The app switches the gyroscope off: it stays in the capability overview.
+        val off = SyntheticFlight(startMs = ground.last().tMs + 20, gyro = false).still(30.0).samples()
+        off.forEach(detector::onSample)
+        assertTrue(SensorKind.GYROSKOP in sensors, sensors.toString())
+
+        // After the launch it is needed again.
+        SyntheticFlight(startMs = off.last().tMs + 20).fly(30.0).samples().forEach(detector::onSample)
+        assertTrue(detector.gyroscopeNeeded, "Gyroscope not needed in flight")
+        assertTrue(SensorKind.GYROSKOP in sensors, sensors.toString())
+    }
+
+    @Test
     fun cockpitFlappingBeforeTouchdown_isNoF1() {
         // Pilot out of the harness before the landing: the cockpit tips forward and flaps back and forth.
         val events = replay(SyntheticFlight().still(5.0).fly(120.0).flap(8.0).still(60.0).samples())
