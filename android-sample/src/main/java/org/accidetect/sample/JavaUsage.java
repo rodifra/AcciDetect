@@ -17,7 +17,7 @@ public final class JavaUsage {
 
     public static AcciDetectMonitor startStage1(Context context) {
         return AcciDetectMonitor.start(context, result -> {
-            if (result.getLevel() == SafetyLevel.SUSPECTED) {
+            if (result.getLevel() == SafetyLevel.CRITICAL_SUSPECT) {
                 Log.w("AcciDetectSample", "Suspected accident: " + result.getReasons());
             }
             return Unit.INSTANCE;

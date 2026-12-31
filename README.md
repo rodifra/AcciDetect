@@ -14,13 +14,19 @@ Open, platform-independent core for **detecting paragliding accidents** – incl
 
 Background and concept: [docs/01_Research_and_Ideas.md](docs/01_Research_and_Ideas.md) · [docs/02_Concept.md](docs/02_Concept.md)
 
+## Collaboration with the Paragliding Safety Framework
+
+AcciDetect works together with the **[Paragliding Safety Framework](https://github.com/p-a-w/paragliding-safety-framework)** by [@p-a-w](https://github.com/p-a-w). The framework defines open contracts for the input (I1) and the judgement (I2) of a safety analysis and evaluates live-tracking data on the server and device data on the phone. AcciDetect runs on the phone with dense sensor data and adds the check-back and the alarm.
+
+The two projects stay in separate repositories for now and use the same terms: the levels are called `normal`, `watch` and `critical_suspect` in both, a pilot's own statement is `imok`. How the parts fit, the terminology and what is planned together: **[docs/Paragliding_Safety_Framework.md](docs/Paragliding_Safety_Framework.md)**.
+
 ## Integrate it into your Android app
 
 Three ready-made stages on Maven Central, each integrated with one line. Each stage brings along the ones below it.
 
 | Stage | The library does | Your app does | Add to `build.gradle.kts` |
 |---|---|---|---|
-| 1 Detect | reads the sensors, detects flight, landing and a suspected accident | asks the pilot, informs somebody | `implementation("io.github.rodifra:accidetect-android:0.1.0-alpha1")` |
+| 1 Detect | reads the sensors, detects flight, landing and a suspected accident (`NORMAL`, `WATCH`, `CRITICAL_SUSPECT`) | asks the pilot, informs somebody | `implementation("io.github.rodifra:accidetect-android:0.1.0-alpha1")` |
 | 2 Ask | also "Are you OK?" with countdown and siren, also on the lock screen | informs somebody if nobody answers | `implementation("io.github.rodifra:accidetect-android-ask:0.1.0-alpha1")` |
 | **3 Alert** (recommended) | also the emergency contacts one after another, ready-made texts (de/fr/en), all-clear | sends the ready-made messages | `implementation("io.github.rodifra:accidetect-android-alert:0.1.0-alpha1")` |
 

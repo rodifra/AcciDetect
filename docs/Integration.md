@@ -114,7 +114,7 @@ class FlightService : Service() {
 
 ```kotlin
 val safety = AcciDetectMonitor.start(context) { result ->
-    if (result.level == SafetyLevel.SUSPECTED) {
+    if (result.level == SafetyLevel.CRITICAL_SUSPECT) {
         // ask the pilot, show it on the live tracking, inform somebody …
     }
 }
@@ -129,13 +129,15 @@ The callback runs on the main thread whenever the level or `flying` changes:
 | Level | Meaning | What to do |
 |---|---|---|
 | `NOT_READY` | GNSS or motion data is missing, nothing can be detected. `reasons` says what is missing. | Show it to the pilot. Never show it as "everything fine". |
-| `OK` | no suspicion | nothing |
+| `NORMAL` | no suspicion | nothing |
 | `WATCH` | The flight has ended and the pilot has not walked yet. Normal after every landing. | nothing |
-| `SUSPECTED` | The pilot has not moved as expected. An accident is possible. | Somebody has to look at it. |
+| `CRITICAL_SUSPECT` | The pilot has not moved as expected. An accident is possible. | Somebody has to look at it. |
 
 `result` also contains the time, the last known position, `flying` and the `reasons` in plain English.
 
-**Stage 1 alerts nobody.** `SUSPECTED` is a suspicion, not an established accident. It stays until the pilot walks, runs or flies, or until the app calls `imOk()` or `endFlight()`.
+The level names follow the [Paragliding Safety Framework](https://github.com/p-a-w/paragliding-safety-framework) (I2 `level`), see [Paragliding_Safety_Framework.md](Paragliding_Safety_Framework.md). Up to version 0.1.0-alpha1 they were called `OK` and `SUSPECTED`.
+
+**Stage 1 alerts nobody.** `CRITICAL_SUSPECT` is a suspicion, not an established accident. It stays until the pilot walks, runs or flies, or until the app calls `imOk()` or `endFlight()`.
 
 Apps that already read the sensors themselves can use `SimpleDetector` from the core directly: the same result, but the app passes in the samples.
 
@@ -143,7 +145,7 @@ Apps that already read the sensors themselves can use `SimpleDetector` from the 
 
 ```java
 AcciDetectMonitor safety = AcciDetectMonitor.start(context, result -> {
-    if (result.getLevel() == SafetyLevel.SUSPECTED) {
+    if (result.getLevel() == SafetyLevel.CRITICAL_SUSPECT) {
         informSomebody(result.getPosition());
     }
     return Unit.INSTANCE;

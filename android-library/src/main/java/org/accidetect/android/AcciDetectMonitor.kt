@@ -14,7 +14,7 @@ import org.accidetect.core.simple.SafetyResult
  *
  * ```kotlin
  * val safety = AcciDetectMonitor.start(context) { result ->
- *     if (result.level == SafetyLevel.SUSPECTED) askPilotOrInformSomebody(result)
+ *     if (result.level == SafetyLevel.CRITICAL_SUSPECT) askPilotOrInformSomebody(result)
  * }
  * safety.imOk()   // the pilot says that everything is fine
  * safety.stop()
@@ -22,7 +22,7 @@ import org.accidetect.core.simple.SafetyResult
  *
  * The callback runs on the main thread whenever the level or the flying state changes.
  *
- * **This library alerts nobody.** The app decides what happens on [SafetyLevel.SUSPECTED].
+ * **This library alerts nobody.** The app decides what happens on [SafetyLevel.CRITICAL_SUSPECT].
  *
  * The app has to obtain the location permission (precise). Without it the level stays
  * [SafetyLevel.NOT_READY]; it changes by itself once the permission is granted. To keep working with

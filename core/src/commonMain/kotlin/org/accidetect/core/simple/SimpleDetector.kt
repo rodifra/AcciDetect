@@ -17,19 +17,22 @@ import org.accidetect.core.model.SensorKind
 import org.accidetect.core.model.UserAction
 import org.accidetect.core.params.ParameterSet
 
-/** What an app has to know at integration stage 1. */
+/**
+ * What an app has to know at integration stage 1. The names follow the levels of the Paragliding
+ * Safety Framework (I2 `level`: normal, watch, critical_suspect); its level `warning` is not used.
+ */
 enum class SafetyLevel {
-    /** GNSS or motion data is missing: nothing can be detected right now. Not the same as [OK]. */
+    /** GNSS or motion data is missing: nothing can be detected right now. Not the same as [NORMAL]. */
     NOT_READY,
 
-    /** No suspicion. */
-    OK,
+    /** No suspicion (I2 `normal`). */
+    NORMAL,
 
-    /** The flight has ended and the pilot has not walked, run or flown yet. Normal after every landing. */
+    /** The flight has ended and the pilot has not walked, run or flown yet. Normal after every landing (I2 `watch`). */
     WATCH,
 
-    /** An accident is suspected: the pilot has not moved as expected. Somebody has to look at it. */
-    SUSPECTED,
+    /** An accident is suspected: the pilot has not moved as expected. Somebody has to look at it (I2 `critical_suspect`). */
+    CRITICAL_SUSPECT,
 }
 
 /**
@@ -49,7 +52,7 @@ data class SafetyResult(
 
 /**
  * Integration stage 1 ("detect"): the same detection as [AcciDetect], reduced to one result.
- * It asks nobody and alerts nobody; what happens on [SafetyLevel.SUSPECTED] is up to the app.
+ * It asks nobody and alerts nobody; what happens on [SafetyLevel.CRITICAL_SUSPECT] is up to the app.
  *
  * [onResult] is called whenever [SafetyResult.level] or [SafetyResult.flying] changes. Like the core
  * itself, this class needs samples from the app and is not thread-safe. On Android, the library
@@ -113,18 +116,18 @@ class SimpleDetector(
             EscalationState.WARTEN -> SafetyLevel.WATCH
             // Later escalation levels need contacts; for stage 1 the suspicion simply remains.
             EscalationState.RUECKFRAGE, EscalationState.SIRENE, EscalationState.ALARM,
-            EscalationState.ALLE_KONTAKTE, EscalationState.BESTAETIGT -> SafetyLevel.SUSPECTED
+            EscalationState.ALLE_KONTAKTE, EscalationState.BESTAETIGT -> SafetyLevel.CRITICAL_SUSPECT
             EscalationState.INAKTIV, EscalationState.ERLEDIGT ->
-                if (SensorKind.GNSS in s.sensors && SensorKind.BESCHLEUNIGUNG in s.sensors) SafetyLevel.OK
+                if (SensorKind.GNSS in s.sensors && SensorKind.BESCHLEUNIGUNG in s.sensors) SafetyLevel.NORMAL
                 else SafetyLevel.NOT_READY
         }
         val flying = s.phase == FlightPhase.FLUG
         val old = result
         if (old != null && old.level == level && old.flying == flying) return
         val reasons = when (level) {
-            SafetyLevel.WATCH, SafetyLevel.SUSPECTED ->
+            SafetyLevel.WATCH, SafetyLevel.CRITICAL_SUSPECT ->
                 s.reasons.filter { it.effect != Effect.HINWEIS }.map { it.text }
-            SafetyLevel.OK -> if (old != null && old.level >= SafetyLevel.WATCH) listOfNotNull(clearedBy) else emptyList()
+            SafetyLevel.NORMAL -> if (old != null && old.level >= SafetyLevel.WATCH) listOfNotNull(clearedBy) else emptyList()
             SafetyLevel.NOT_READY -> SensorKind.entries
                 .filter { (it == SensorKind.GNSS || it == SensorKind.BESCHLEUNIGUNG) && it !in s.sensors }
                 .map { "No data from: ${it.label}" }

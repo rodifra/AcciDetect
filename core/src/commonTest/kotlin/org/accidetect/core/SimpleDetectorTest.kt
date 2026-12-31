@@ -36,7 +36,7 @@ class SimpleDetectorTest {
     fun crash_endsInOneLastingSuspicion() {
         val results = run(crash)
         assertEquals(
-            listOf(SafetyLevel.NOT_READY, SafetyLevel.OK, SafetyLevel.OK, SafetyLevel.WATCH, SafetyLevel.SUSPECTED),
+            listOf(SafetyLevel.NOT_READY, SafetyLevel.NORMAL, SafetyLevel.NORMAL, SafetyLevel.WATCH, SafetyLevel.CRITICAL_SUSPECT),
             results.map { it.level },
         )
         assertEquals(listOf(false, false, true, false, false), results.map { it.flying })
@@ -51,30 +51,30 @@ class SimpleDetectorTest {
             if (it is DetectionEvent.AskPilot) ask = it.tMs
         }
         crash.forEach(core::onSample)
-        assertEquals(ask, run(crash).single { it.level == SafetyLevel.SUSPECTED }.timeMs)
+        assertEquals(ask, run(crash).single { it.level == SafetyLevel.CRITICAL_SUSPECT }.timeMs)
     }
 
     @Test
     fun normalLanding_isWatchedAndCleared() {
         val results = run(SyntheticFlight().still(10.0).fly(120.0).still(30.0).walk(30.0).still(600.0).samples())
-        assertTrue(results.none { it.level == SafetyLevel.SUSPECTED })
+        assertTrue(results.none { it.level == SafetyLevel.CRITICAL_SUSPECT })
         assertTrue(results.any { it.level == SafetyLevel.WATCH })
-        assertEquals(SafetyLevel.OK, results.last().level)
+        assertEquals(SafetyLevel.NORMAL, results.last().level)
         assertTrue(results.last().reasons.isNotEmpty(), "The all-clear must say why")
     }
 
     @Test
     fun imOk_endsTheSuspicion() {
-        val results = run(crash) { d, r -> if (r.level == SafetyLevel.SUSPECTED) d.imOk() }
-        assertEquals(SafetyLevel.OK, results.last().level)
-        assertEquals(1, results.count { it.level == SafetyLevel.SUSPECTED })
+        val results = run(crash) { d, r -> if (r.level == SafetyLevel.CRITICAL_SUSPECT) d.imOk() }
+        assertEquals(SafetyLevel.NORMAL, results.last().level)
+        assertEquals(1, results.count { it.level == SafetyLevel.CRITICAL_SUSPECT })
     }
 
     @Test
     fun secondFlight_isDetectedAfterASuspicion() {
         val results = run(SyntheticFlight().still(10.0).fly(120.0).impact(8.0).still(300.0)
             .fly(120.0).impact(8.0).still(300.0).samples())
-        assertEquals(2, results.count { it.level == SafetyLevel.SUSPECTED })
+        assertEquals(2, results.count { it.level == SafetyLevel.CRITICAL_SUSPECT })
     }
 
     @Test
