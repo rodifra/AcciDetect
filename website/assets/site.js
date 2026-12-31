@@ -56,34 +56,6 @@
   document.getElementById('steps').innerHTML = T.steps.map(([k, a, b, s, l]) =>
     `<div class="step"><div class="lab"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">${ic[k]}</svg><span>${a}<small class="soft">${b}</small></span></div><div><div class="b" style="width:${Math.max(14, s / 180 * 100)}%">${l}</div></div></div>`).join('');
 
-  // Sensor levels
-  const pic = [
-    '<circle cx="22" cy="18" r="9" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M22 27v12M14 39h16" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><circle cx="22" cy="18" r="3" fill="var(--red)"/><path d="M8 9q-3 9 0 18M36 9q3 9 0 18" fill="none" stroke="var(--red)" stroke-width="2.5" stroke-linecap="round"/>',
-    '<rect x="14" y="4" width="16" height="36" rx="4" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M6 14q-3 8 0 16M38 14q3 8 0 16" fill="none" stroke="var(--red)" stroke-width="2.5" stroke-linecap="round"/><circle cx="22" cy="12" r="3" fill="var(--red)"/>',
-    '<circle cx="22" cy="24" r="17" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M22 24l9-8" stroke="var(--red)" stroke-width="3" stroke-linecap="round"/><path d="M10 30h24" stroke="currentColor" stroke-width="2" opacity=".5"/>',
-    '<path d="M4 10l11-5 14 5 11-5v29l-11 5-14-5-11 5z" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/><path d="M15 5v29M29 10v29" stroke="currentColor" stroke-width="1.5" opacity=".5"/><circle cx="22" cy="21" r="4" fill="var(--red)"/>',
-    '<circle cx="22" cy="22" r="18" fill="none" stroke="currentColor" stroke-width="2" opacity=".5"/><circle cx="22" cy="22" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M22 22L36 10" stroke="var(--red)" stroke-width="2.5"/><circle cx="31" cy="30" r="3" fill="var(--red)"/>',
-  ];
-  document.getElementById('tiers').innerHTML = T.tiers.map(([a, b], i) =>
-    `<div><svg viewBox="0 0 44 44" aria-hidden="true">${pic[i]}</svg><b>${a}</b><span>${b}</span></div>`).join('');
-
-  // Modules per sensor level: 0 = not possible, 1 = limited, 2 = full
-  const levels = {
-    P1: [1, 1, 1, 2, 2], P2: [1, 1, 2, 2, 2], C1: [1, 2, 2, 2, 2], C2: [2, 2, 2, 2, 2], E1: [0, 2, 2, 2, 2], N1: [2, 2, 2, 2, 2],
-    M1: [0, 0, 2, 2, 2], E5: [0, 2, 2, 2, 2], F1: [0, 1, 1, 2, 2], E6: [0, 2, 2, 2, 2], E7: [2, 2, 2, 2, 2],
-    F2: [0, 1, 1, 2, 2], F3: [0, 1, 2, 2, 2], F4: [0, 0, 0, 0, 2],
-    H2: [0, 1, 2, 2, 2], E2: [0, 0, 0, 2, 2], E3: [0, 0, 0, 2, 2], E4: [0, 0, 0, 2, 2], M2: [0, 0, 0, 2, 2], H1: [0, 2, 2, 2, 2],
-  };
-  const done = new Set(['P1', 'P2', 'C1', 'C2', 'E1', 'N1', 'M1', 'E5', 'F1', 'E6', 'E7']);
-  const sym = ['–', '<svg class="dot" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="5.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M7 1a6 6 0 0 0 0 12z" fill="currentColor"/></svg>', '<svg class="dot" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="6" fill="currentColor"/></svg>'], cls = ['no', 'half', 'on'];
-  const rows = T.rows;
-  document.getElementById('matrix').innerHTML =
-    `<thead><tr><th>${T.head}</th>${T.tiers.map(([a]) => `<th>${a}</th>`).join('')}</tr></thead><tbody>` +
-    rows.map(([id, n, k], i) => {
-      const d = done.has(id), nextPlanned = rows[i + 1] && !done.has(rows[i + 1][0]);
-      return `<tr class="${d ? '' : 'plan'}${d && nextPlanned ? ' sep' : ''}"><td>${id} ${n}<span class="kind">${k}${d ? '' : T.planned}</span></td>` +
-        levels[id].map((c) => `<td class="${cls[c]}">${sym[c]}</td>`).join('') + '</tr>';
-    }).join('') + '</tbody>';
   labelCells();
 
 })();

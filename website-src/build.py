@@ -42,8 +42,8 @@ def main():
             continue
         if reference is None:
             reference = acci
-        elif [r[0] for r in acci["rows"]] != [r[0] for r in reference["rows"]] or len(acci["steps"]) != len(reference["steps"]):
-            print(f"[{code}] modules or levels differ from German")
+        elif len(acci["steps"]) != len(reference["steps"]):
+            print(f"[{code}] escalation levels differ from German")
             ok = False
             continue
         links = "".join(

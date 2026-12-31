@@ -11,7 +11,7 @@
 <link rel="alternate" hreflang="x-default" href="https://accidetect.zagboom.ch/">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <link rel="preload" href="../fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../assets/site.css?v=becd539fbc">
+<link rel="stylesheet" href="../assets/site.css?v=9f871525b6">
 </head>
 <body>
 <!-- Generated from website-src/ by build.py. Do not edit directly. -->
@@ -131,16 +131,10 @@
   <div class="wrap">
     <h2>Ton téléphone suffit</h2>
     <p>AcciDetect n'a besoin que du GPS : la version de base se contente de lui et ménage la batterie. Avec le capteur de mouvement, présent dans presque tous les smartphones, il détecte beaucoup plus. Chaque capteur supplémentaire rend la détection plus précise, mais n'est pas nécessaire.</p>
-    <div class="need"><div><span class="tag">Nécessaire, version de base</span><h3>GPS</h3><p>Dans chaque téléphone, ménage la batterie</p><ul><li>vol et atterrissage</li><li>forte descente jusqu'au sol, par exemple en spirale</li><li>aucun mouvement après le vol</li><li>fin d'alerte dès que tu t'éloignes de 40 m du point d'atterrissage ou continues à voler</li></ul></div><div><span class="tag">Recommandé, plus de précision</span><h3>Capteur de mouvement et baromètre</h3><p>Capteur de mouvement dans presque tous les téléphones, baromètre dans certains</p><ul><li>choc violent, culbute au sol</li><li>accident au décollage</li><li>spirale ou vrille, même sans forte descente</li><li>fin d'alerte dès les premiers pas</li><li>détecte la fin du vol de façon plus fiable</li><li>distingue un atterrissage en douceur d'un posé sans freiner</li><li>remarque une spirale juste au-dessus du sol, même si elle est encore stoppée</li></ul></div><div><span class="tag">Prévu, pas encore disponible</span><h3>Cartes et données de trafic</h3><p>Terrain, atterrissages, FLARM, FANET, OGN</p><ul><li>atterrissage dans l'eau, la forêt ou les rochers</li><li>indice d'un atterrissage dans un arbre</li><li>collision avec un autre aéronef</li><li>moins de fausses alertes sur les atterrissages connus</li></ul></div></div>
+    <div class="need"><div><span class="tag">Nécessaire, version de base</span><h3>GPS</h3><p>Dans chaque téléphone, ménage la batterie</p><ul><li>vol et atterrissage</li><li>forte descente jusqu'au sol, par exemple en spirale</li><li>aucun mouvement après le vol</li><li>fin d'alerte dès que tu t'éloignes de 40 m du point d'atterrissage ou continues à voler</li></ul></div><div><span class="tag">Recommandé</span><h3>Capteur de mouvement</h3><p>Intégré dans presque tous les téléphones</p><ul><li>choc violent, culbute au sol</li><li>accident au décollage</li><li>spirale ou vrille, même sans forte descente</li><li>fin d'alerte dès les premiers pas</li></ul></div><div><span class="tag">Plus de précision</span><h3>Baromètre</h3><p>Intégré dans certains téléphones</p><ul><li>détecte la fin du vol de façon plus fiable</li><li>distingue un atterrissage en douceur d'un posé sans freiner</li><li>remarque une spirale juste au-dessus du sol, même si elle est encore stoppée</li></ul></div></div>
     <h3>Et si un capteur tombe en panne ?</h3>
     <p>Le noyau le remarque en quelques secondes et le signale à l'application. Tu sais ainsi toujours où tu en es :</p>
     <ul class="miss"><li><b>Tout est là</b><span>La détection fonctionne avec tous les capteurs utilisés aujourd'hui.</span></li><li><b>Capteur de mouvement ou baromètre absent</b><span>La détection continue, sans capteur de mouvement en version de base : pas de choc, mais fin de vol, forte descente et absence de mouvement.</span></li><li><b>GPS absent</b><span>Pas de détection fiable. Ne t'y fie pas.</span></li></ul>
-    <details>
-      <summary>Pour les développeurs : tous les modules et leurs capteurs</summary>
-      <div class="tiers" id="tiers"></div>
-      <div class="scroll"><table class="stack" id="matrix"></table></div>
-      <p class="soft" style="margin-top:12px"><svg class="dot" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="6" fill="currentColor"/></svg> complet &nbsp; <svg class="dot" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="5.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M7 1a6 6 0 0 0 0 12z" fill="currentColor"/></svg> limité &nbsp; – impossible. Sous le trait : prévu, pas encore réalisé. Chaque niveau inclut le précédent.</p>
-    </details>
   </div>
 </section>
 
@@ -268,7 +262,7 @@
   <span><a href="#hinweise">Avertissement et exclusion de responsabilité</a> · <a href="#datenschutz">Protection des données</a> · <a href="https://github.com/rodifra/AcciDetect">GitHub</a> · <a href="mailto:accidetect@zagboom.ch">Contact</a></span>
 </div></footer>
 
-<script>window.ACCI = {"copy": "Copier", "copied": "Copié", "start": "Décollage 0:15", "tags": [["3:06", "Impact 8 g", 1], ["4:36", "« Tout va bien ? »", 0], ["5:16", "Sirène, plein volume", 1], ["5:36", "Alerte au contact 1", 1], ["8:36", "Alerte au contact 2", 1]], "steps": [["w", "Attendre", "Marche, course, vol ?", 90, "90 s"], ["q", "Confirmation", "« Tout va bien ? » avec vibration", 40, "40 s"], ["s", "Sirène", "plein volume", 20, "20 s"], ["c", "Contact 1", "alerte avec position", 180, "3 min"], ["c", "Contact 2 …", "sans confirmation", 180, "3 min"]], "tiers": [["Base", "GNSS seul"], ["+ Mouvement", "accélération, gyroscope"], ["+ Baromètre", "vario, atterrissage"], ["+ Cartes", "terrain, atterrissages"], ["+ Trafic", "FLARM, FANET, OGN"]], "head": "Module", "planned": ", prévu", "rows": [["P1", "Phase de vol", "fonction de base"], ["P2", "Vario", "fonction de base"], ["C1", "Marche ou course", "levée d'alerte"], ["C2", "Nouveau vol", "levée d'alerte"], ["E1", "Impact violent", "scénario"], ["N1", "Longtemps sans déplacement", "scénario"], ["M1", "Comportement à l'atterrissage", "amplificateur / atténuateur"], ["E5", "Accident au décollage", "scénario"], ["F1", "Spirale, autorotation", "scénario"], ["E6", "Culbute ou chute au sol", "scénario"], ["E7", "Forte descente avant la fin du vol", "scénario"], ["F2", "Fermeture près du sol", "scénario"], ["F3", "Sous le parachute de secours", "scénario"], ["F4", "Collision", "scénario"], ["H2", "Téléphone perdu", "scénario"], ["E2", "Fin de vol au-dessus du sol", "amplificateur seul"], ["E3", "Terrain non atterrissable", "amplificateur"], ["E4", "Eau", "amplificateur"], ["M2", "Atterrissage connu", "atténuateur"], ["H1", "Téléphone posé", "atténuateur"]]};</script>
-<script src="../assets/site.js?v=becd539fbc"></script>
+<script>window.ACCI = {"copy": "Copier", "copied": "Copié", "start": "Décollage 0:15", "tags": [["3:06", "Impact 8 g", 1], ["4:36", "« Tout va bien ? »", 0], ["5:16", "Sirène, plein volume", 1], ["5:36", "Alerte au contact 1", 1], ["8:36", "Alerte au contact 2", 1]], "steps": [["w", "Attendre", "Marche, course, vol ?", 90, "90 s"], ["q", "Confirmation", "« Tout va bien ? » avec vibration", 40, "40 s"], ["s", "Sirène", "plein volume", 20, "20 s"], ["c", "Contact 1", "alerte avec position", 180, "3 min"], ["c", "Contact 2 …", "sans confirmation", 180, "3 min"]]};</script>
+<script src="../assets/site.js?v=9f871525b6"></script>
 </body>
 </html>

@@ -99,12 +99,10 @@ T = {
 
     "sens_h2": "Dein Handy genügt",
     "sens_p": "AcciDetect braucht nur GPS: Die Basisversion kommt damit allein aus und spart Akku. Mit dem Bewegungssensor, der in fast jedem Smartphone steckt, erkennt es deutlich mehr. Jeder weitere Sensor macht die Erkennung genauer, ist aber nicht nötig.",
-    "sens_cards": "<div><span class=\"tag\">Nötig, Basisversion</span><h3>GPS</h3><p>In jedem Handy, spart Akku</p><ul><li>Flug und Landung</li><li>starkes Sinken bis zum Boden, etwa in einer Spirale</li><li>keine Bewegung nach dem Flug</li><li>Entwarnung, sobald du dich 40 m vom Landepunkt entfernst oder weiterfliegst</li></ul></div><div><span class=\"tag\">Empfohlen, macht es genauer</span><h3>Bewegungssensor und Barometer</h3><p>Bewegungssensor in fast jedem Handy, Barometer in manchen</p><ul><li>harter Aufprall, Überschlag am Boden</li><li>Unfall beim Start</li><li>Spirale oder Trudeln, auch ohne starkes Sinken</li><li>Entwarnung schon bei den ersten Schritten</li><li>erkennt das Flugende zuverlässiger</li><li>unterscheidet sanftes und ungebremstes Aufsetzen</li><li>bemerkt eine Spirale knapp über dem Boden, auch wenn sie noch ausgeleitet wird</li></ul></div><div><span class=\"tag\">Geplant, noch nicht verfügbar</span><h3>Karten und Verkehrsdaten</h3><p>Gelände, Landeplätze, FLARM, FANET, OGN</p><ul><li>Landung im Wasser, Wald oder Fels</li><li>Hinweis auf eine Baumlandung</li><li>Zusammenstoss mit einem anderen Fluggerät</li><li>weniger Fehlalarme auf bekannten Landeplätzen</li></ul></div>",
+    "sens_cards": "<div><span class=\"tag\">Nötig, Basisversion</span><h3>GPS</h3><p>In jedem Handy, spart Akku</p><ul><li>Flug und Landung</li><li>starkes Sinken bis zum Boden, etwa in einer Spirale</li><li>keine Bewegung nach dem Flug</li><li>Entwarnung, sobald du dich 40 m vom Landepunkt entfernst oder weiterfliegst</li></ul></div><div><span class=\"tag\">Empfohlen</span><h3>Bewegungssensor</h3><p>In fast jedem Handy eingebaut</p><ul><li>harter Aufprall, Überschlag am Boden</li><li>Unfall beim Start</li><li>Spirale oder Trudeln, auch ohne starkes Sinken</li><li>Entwarnung schon bei den ersten Schritten</li></ul></div><div><span class=\"tag\">Macht es genauer</span><h3>Barometer</h3><p>In manchen Handys eingebaut</p><ul><li>erkennt das Flugende zuverlässiger</li><li>unterscheidet sanftes und ungebremstes Aufsetzen</li><li>bemerkt eine Spirale knapp über dem Boden, auch wenn sie noch ausgeleitet wird</li></ul></div>",
     "miss_h3": "Und wenn ein Sensor ausfällt?",
     "miss_p": "Der Kern merkt es innert Sekunden und meldet es der App. So weisst du immer, woran du bist:",
     "miss_list": "<li><b>Alles da</b><span>Die Erkennung läuft mit allen heute genutzten Sensoren.</span></li><li><b>Bewegungssensor oder Barometer fehlt</b><span>Die Erkennung läuft weiter, ohne Bewegungssensor als Basisversion: kein Aufprall, aber Flugende, starkes Sinken und fehlende Bewegung.</span></li><li><b>GPS fehlt</b><span>Keine zuverlässige Erkennung. Verlass dich nicht darauf.</span></li>",
-    "sens_dev": "Für Entwickler: alle Bausteine und ihre Sensoren",
-    "sens_legend": "<svg class=\"dot\" viewBox=\"0 0 14 14\" aria-hidden=\"true\"><circle cx=\"7\" cy=\"7\" r=\"6\" fill=\"currentColor\"/></svg> voll &nbsp; <svg class=\"dot\" viewBox=\"0 0 14 14\" aria-hidden=\"true\"><circle cx=\"7\" cy=\"7\" r=\"5.25\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\"/><path d=\"M7 1a6 6 0 0 0 0 12z\" fill=\"currentColor\"/></svg> eingeschränkt &nbsp; – nicht möglich. Unter dem Strich: geplant, noch nicht umgesetzt. Jede Stufe enthält die vorherige.",
 
 
     "test_h2": "So testen wir",
@@ -166,18 +164,4 @@ ACCI = {
               ["s", "Sirene", "volle Lautstärke", 20, "20 s"],
               ["c", "Kontakt 1", "Alarm mit Position", 180, "3 min"],
               ["c", "Kontakt 2 …", "falls keine Bestätigung", 180, "3 min"]],
-    "tiers": [["Basis", "nur GNSS"], ["+ Bewegung", "Beschleunigung, Gyroskop"], ["+ Barometer", "Vario, Aufsetzverhalten"],
-              ["+ Karten", "Gelände, Landeplätze"], ["+ Verkehr", "FLARM, FANET, OGN"]],
-    "head": "Baustein",
-    "planned": ", geplant",
-    "rows": [["P1", "Flugphase", "Grundfunktion"], ["P2", "Vario", "Grundfunktion"],
-             ["C1", "Gehen oder Rennen", "Entwarnung"], ["C2", "Erneuter Flug", "Entwarnung"],
-             ["E1", "Harter Aufprall", "Szenario"], ["N1", "Lange keine Fortbewegung", "Szenario"],
-             ["M1", "Aufsetzverhalten", "Verstärker / Abschwächer"], ["E5", "Startunfall", "Szenario"],
-             ["F1", "Spirale, Autorotation", "Szenario"], ["E6", "Überschlag oder Sturz am Boden", "Szenario"],
-             ["E7", "Starkes Sinken vor dem Flugende", "Szenario"], ["F2", "Kollaps in Bodennähe", "Szenario"],
-             ["F3", "Am Rettungsschirm", "Szenario"], ["F4", "Kollision", "Szenario"],
-             ["H2", "Handy verloren", "Szenario"], ["E2", "Flugende über Grund", "nur Verstärker"],
-             ["E3", "Nicht landbares Gelände", "Verstärker"], ["E4", "Wasser", "Verstärker"],
-             ["M2", "Bekannter Landeplatz", "Abschwächer"], ["H1", "Handy abgelegt", "Abschwächer"]],
 }

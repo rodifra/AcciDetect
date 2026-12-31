@@ -99,12 +99,10 @@ T = {
 
     "sens_h2": "Ton téléphone suffit",
     "sens_p": "AcciDetect n'a besoin que du GPS : la version de base se contente de lui et ménage la batterie. Avec le capteur de mouvement, présent dans presque tous les smartphones, il détecte beaucoup plus. Chaque capteur supplémentaire rend la détection plus précise, mais n'est pas nécessaire.",
-    "sens_cards": "<div><span class=\"tag\">Nécessaire, version de base</span><h3>GPS</h3><p>Dans chaque téléphone, ménage la batterie</p><ul><li>vol et atterrissage</li><li>forte descente jusqu'au sol, par exemple en spirale</li><li>aucun mouvement après le vol</li><li>fin d'alerte dès que tu t'éloignes de 40 m du point d'atterrissage ou continues à voler</li></ul></div><div><span class=\"tag\">Recommandé, plus de précision</span><h3>Capteur de mouvement et baromètre</h3><p>Capteur de mouvement dans presque tous les téléphones, baromètre dans certains</p><ul><li>choc violent, culbute au sol</li><li>accident au décollage</li><li>spirale ou vrille, même sans forte descente</li><li>fin d'alerte dès les premiers pas</li><li>détecte la fin du vol de façon plus fiable</li><li>distingue un atterrissage en douceur d'un posé sans freiner</li><li>remarque une spirale juste au-dessus du sol, même si elle est encore stoppée</li></ul></div><div><span class=\"tag\">Prévu, pas encore disponible</span><h3>Cartes et données de trafic</h3><p>Terrain, atterrissages, FLARM, FANET, OGN</p><ul><li>atterrissage dans l'eau, la forêt ou les rochers</li><li>indice d'un atterrissage dans un arbre</li><li>collision avec un autre aéronef</li><li>moins de fausses alertes sur les atterrissages connus</li></ul></div>",
+    "sens_cards": "<div><span class=\"tag\">Nécessaire, version de base</span><h3>GPS</h3><p>Dans chaque téléphone, ménage la batterie</p><ul><li>vol et atterrissage</li><li>forte descente jusqu'au sol, par exemple en spirale</li><li>aucun mouvement après le vol</li><li>fin d'alerte dès que tu t'éloignes de 40 m du point d'atterrissage ou continues à voler</li></ul></div><div><span class=\"tag\">Recommandé</span><h3>Capteur de mouvement</h3><p>Intégré dans presque tous les téléphones</p><ul><li>choc violent, culbute au sol</li><li>accident au décollage</li><li>spirale ou vrille, même sans forte descente</li><li>fin d'alerte dès les premiers pas</li></ul></div><div><span class=\"tag\">Plus de précision</span><h3>Baromètre</h3><p>Intégré dans certains téléphones</p><ul><li>détecte la fin du vol de façon plus fiable</li><li>distingue un atterrissage en douceur d'un posé sans freiner</li><li>remarque une spirale juste au-dessus du sol, même si elle est encore stoppée</li></ul></div>",
     "miss_h3": "Et si un capteur tombe en panne ?",
     "miss_p": "Le noyau le remarque en quelques secondes et le signale à l'application. Tu sais ainsi toujours où tu en es :",
     "miss_list": "<li><b>Tout est là</b><span>La détection fonctionne avec tous les capteurs utilisés aujourd'hui.</span></li><li><b>Capteur de mouvement ou baromètre absent</b><span>La détection continue, sans capteur de mouvement en version de base : pas de choc, mais fin de vol, forte descente et absence de mouvement.</span></li><li><b>GPS absent</b><span>Pas de détection fiable. Ne t'y fie pas.</span></li>",
-    "sens_dev": "Pour les développeurs : tous les modules et leurs capteurs",
-    "sens_legend": "<svg class=\"dot\" viewBox=\"0 0 14 14\" aria-hidden=\"true\"><circle cx=\"7\" cy=\"7\" r=\"6\" fill=\"currentColor\"/></svg> complet &nbsp; <svg class=\"dot\" viewBox=\"0 0 14 14\" aria-hidden=\"true\"><circle cx=\"7\" cy=\"7\" r=\"5.25\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\"/><path d=\"M7 1a6 6 0 0 0 0 12z\" fill=\"currentColor\"/></svg> limité &nbsp; – impossible. Sous le trait : prévu, pas encore réalisé. Chaque niveau inclut le précédent.",
 
 
     "test_h2": "Comment nous testons",
@@ -166,18 +164,4 @@ ACCI = {
               ["s", "Sirène", "plein volume", 20, "20 s"],
               ["c", "Contact 1", "alerte avec position", 180, "3 min"],
               ["c", "Contact 2 …", "sans confirmation", 180, "3 min"]],
-    "tiers": [["Base", "GNSS seul"], ["+ Mouvement", "accélération, gyroscope"], ["+ Baromètre", "vario, atterrissage"],
-              ["+ Cartes", "terrain, atterrissages"], ["+ Trafic", "FLARM, FANET, OGN"]],
-    "head": "Module",
-    "planned": ", prévu",
-    "rows": [["P1", "Phase de vol", "fonction de base"], ["P2", "Vario", "fonction de base"],
-             ["C1", "Marche ou course", "levée d'alerte"], ["C2", "Nouveau vol", "levée d'alerte"],
-             ["E1", "Impact violent", "scénario"], ["N1", "Longtemps sans déplacement", "scénario"],
-             ["M1", "Comportement à l'atterrissage", "amplificateur / atténuateur"], ["E5", "Accident au décollage", "scénario"],
-             ["F1", "Spirale, autorotation", "scénario"], ["E6", "Culbute ou chute au sol", "scénario"],
-             ["E7", "Forte descente avant la fin du vol", "scénario"], ["F2", "Fermeture près du sol", "scénario"],
-             ["F3", "Sous le parachute de secours", "scénario"], ["F4", "Collision", "scénario"],
-             ["H2", "Téléphone perdu", "scénario"], ["E2", "Fin de vol au-dessus du sol", "amplificateur seul"],
-             ["E3", "Terrain non atterrissable", "amplificateur"], ["E4", "Eau", "amplificateur"],
-             ["M2", "Atterrissage connu", "atténuateur"], ["H1", "Téléphone posé", "atténuateur"]],
 }

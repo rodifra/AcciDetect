@@ -99,12 +99,10 @@ T = {
 
     "sens_h2": "Your phone is enough",
     "sens_p": "AcciDetect only needs GPS: the base version gets by with it alone and saves battery. With the motion sensor, which almost every smartphone has, it detects much more. Every further sensor makes the detection more accurate but is not required.",
-    "sens_cards": "<div><span class=\"tag\">Required, base version</span><h3>GPS</h3><p>In every phone, saves battery</p><ul><li>flight and landing</li><li>strong sink down to the ground, for example in a spiral</li><li>no movement after the flight</li><li>all-clear as soon as you move 40 m away from the landing point or fly on</li></ul></div><div><span class=\"tag\">Recommended, makes it more accurate</span><h3>Motion sensor and barometer</h3><p>Motion sensor in almost every phone, barometer in some</p><ul><li>hard impact, tumble on the ground</li><li>accident at launch</li><li>spiral or spin, even without strong sink</li><li>all-clear with the first steps</li><li>detects the end of the flight more reliably</li><li>tells a gentle touchdown from an unbraked one</li><li>notices a spiral just above the ground, even if it is still recovered</li></ul></div><div><span class=\"tag\">Planned, not available yet</span><h3>Maps and traffic data</h3><p>Terrain, landing fields, FLARM, FANET, OGN</p><ul><li>landing in water, forest or rock</li><li>indication of a tree landing</li><li>collision with another aircraft</li><li>fewer false alarms on known landing fields</li></ul></div>",
+    "sens_cards": "<div><span class=\"tag\">Required, base version</span><h3>GPS</h3><p>In every phone, saves battery</p><ul><li>flight and landing</li><li>strong sink down to the ground, for example in a spiral</li><li>no movement after the flight</li><li>all-clear as soon as you move 40 m away from the landing point or fly on</li></ul></div><div><span class=\"tag\">Recommended</span><h3>Motion sensor</h3><p>Built into almost every phone</p><ul><li>hard impact, tumble on the ground</li><li>accident at launch</li><li>spiral or spin, even without strong sink</li><li>all-clear with the first steps</li></ul></div><div><span class=\"tag\">Makes it more accurate</span><h3>Barometer</h3><p>Built into some phones</p><ul><li>detects the end of the flight more reliably</li><li>tells a gentle touchdown from an unbraked one</li><li>notices a spiral just above the ground, even if it is still recovered</li></ul></div>",
     "miss_h3": "And if a sensor fails?",
     "miss_p": "The core notices within seconds and tells the app. So you always know where you stand:",
     "miss_list": "<li><b>Everything there</b><span>Detection runs with all sensors used today.</span></li><li><b>Motion sensor or barometer missing</b><span>Detection continues, without motion sensor as the base version: no impact, but end of flight, strong sink and lack of movement.</span></li><li><b>GPS missing</b><span>No reliable detection. Do not rely on it.</span></li>",
-    "sens_dev": "For developers: all modules and their sensors",
-    "sens_legend": "<svg class=\"dot\" viewBox=\"0 0 14 14\" aria-hidden=\"true\"><circle cx=\"7\" cy=\"7\" r=\"6\" fill=\"currentColor\"/></svg> full &nbsp; <svg class=\"dot\" viewBox=\"0 0 14 14\" aria-hidden=\"true\"><circle cx=\"7\" cy=\"7\" r=\"5.25\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\"/><path d=\"M7 1a6 6 0 0 0 0 12z\" fill=\"currentColor\"/></svg> limited &nbsp; – not possible. Below the line: planned, not yet implemented. Each tier includes the previous one.",
 
 
     "test_h2": "How we test",
@@ -166,18 +164,4 @@ ACCI = {
               ["s", "Siren", "full volume", 20, "20 s"],
               ["c", "Contact 1", "alarm with position", 180, "3 min"],
               ["c", "Contact 2 …", "if not confirmed", 180, "3 min"]],
-    "tiers": [["Base", "GNSS only"], ["+ Motion", "acceleration, gyroscope"], ["+ Barometer", "vario, touchdown behaviour"],
-              ["+ Maps", "terrain, landing fields"], ["+ Traffic", "FLARM, FANET, OGN"]],
-    "head": "Module",
-    "planned": ", planned",
-    "rows": [["P1", "Flight phase", "core function"], ["P2", "Vario", "core function"],
-             ["C1", "Walking or running", "all-clear"], ["C2", "New flight", "all-clear"],
-             ["E1", "Hard impact", "scenario"], ["N1", "No movement for a long time", "scenario"],
-             ["M1", "Touchdown behaviour", "amplifier / attenuator"], ["E5", "Take-off accident", "scenario"],
-             ["F1", "Spiral, autorotation", "scenario"], ["E6", "Tumble or fall on the ground", "scenario"],
-             ["E7", "Strong sink before the end of flight", "scenario"], ["F2", "Collapse near the ground", "scenario"],
-             ["F3", "Under the reserve", "scenario"], ["F4", "Collision", "scenario"],
-             ["H2", "Phone lost", "scenario"], ["E2", "Flight ends above ground", "amplifier only"],
-             ["E3", "Unlandable terrain", "amplifier"], ["E4", "Water", "amplifier"],
-             ["M2", "Known landing field", "attenuator"], ["H1", "Phone put down", "attenuator"]],
 }
