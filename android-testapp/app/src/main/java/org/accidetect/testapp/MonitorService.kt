@@ -129,6 +129,7 @@ class MonitorService : Service() {
     private val mainHandler = Handler(Looper.getMainLooper())
     private var core: AcciDetect? = null
     @Volatile private var uploader: TrackingUploader? = null
+    private var xcTrack: XcTrackEvents? = null
 
     /** Counts the starts and stops; work of an older session recognises itself by it and ends. */
     @Volatile private var session = 0
@@ -164,6 +165,11 @@ class MonitorService : Service() {
         coreThread = HandlerThread("accidetect-core").also { it.start() }
         coreHandler = Handler(coreThread.looper)
         createChannels()
+        // Events XCTrack announces (take-off, landing, ...): only recorded for now, to learn what they carry.
+        xcTrack = XcTrackEvents(this) { name, extras ->
+            igcNote("XCTRACK,$name" + if (extras.isEmpty()) "" else ",$extras")
+            note("XCTrack: $name" + if (extras.isEmpty()) " (no data)" else " {$extras}")
+        }.also { it.start(coreHandler) }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -184,6 +190,7 @@ class MonitorService : Service() {
     }
 
     override fun onDestroy() {
+        xcTrack?.stop()
         stopMonitoring()
         coreThread.quitSafely()
         super.onDestroy()
