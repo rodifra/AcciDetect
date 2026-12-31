@@ -92,7 +92,7 @@ pre.log{background:var(--card);padding:16px 18px;border-radius:8px;font:13.5px/1
 summary{cursor:pointer;font-weight:600;padding:12px 0;border-block:1px solid var(--line)}
 summary:focus-visible{outline:3px solid var(--red);outline-offset:3px}
 @media(max-width:860px){.need,.miss{grid-template-columns:minmax(0,1fr)}}
-.tiers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:28px 0 10px}
+.tiers{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:28px 0 10px}
 .tiers div{background:var(--card);padding:16px;border-radius:10px;display:grid;gap:6px;align-content:start}
 .tiers div:first-child{background:var(--ink);color:var(--bg)}
 .tiers b{font:800 24px "Sofia Sans Condensed",sans-serif}

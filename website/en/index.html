@@ -27,7 +27,7 @@
   <div class="band text"><div class="wrap">
     <div>
       <h1>Using the sensors you already carry for more safety</h1>
-      <p class="lead">AcciDetect is an open core that flight apps can build in, today on Android, later also on the iPhone. It uses GNSS, the motion sensor and, if available, the barometer. After a suspicious end of flight it asks the pilot and raises the alarm if nobody answers. Anyone who walks or runs away is fine.</p>
+      <p class="lead">AcciDetect is an open core that flight apps can build in, today on Android, later also on the iPhone. It uses GNSS, the motion sensor and, if available, the barometer. A base version gets by with GPS alone. After a suspicious end of flight it asks the pilot and raises the alarm if nobody answers. Anyone who walks or runs away is fine.</p>
     </div>
     <p class="note">Status December 2026: draft and test phase. The thresholds are first assumptions, not yet checked against real flights. Not for real emergencies.</p>
   </div></div>
@@ -130,11 +130,11 @@
 <section class="band" id="sensoren">
   <div class="wrap">
     <h2>Your phone is enough</h2>
-    <p>AcciDetect only needs GPS and the motion sensor. Almost every smartphone has both. Every further sensor makes the detection more accurate but is not required.</p>
-    <div class="need"><div><span class="tag">Required</span><h3>GPS and motion sensor</h3><p>Built into almost every phone</p><ul><li>hard impact</li><li>accident at launch</li><li>spiral or spin down to the ground</li><li>no movement after the flight</li><li>all-clear as soon as you walk or fly on</li></ul></div><div><span class="tag">Makes it more accurate</span><h3>Barometer</h3><p>Built into some phones</p><ul><li>detects the end of the flight more reliably</li><li>tells a gentle touchdown from an unbraked one</li><li>notices a spiral just above the ground, even if it is still recovered</li></ul></div><div><span class="tag">Planned, not available yet</span><h3>Maps and traffic data</h3><p>Terrain, landing fields, FLARM, FANET, OGN</p><ul><li>landing in water, forest or rock</li><li>indication of a tree landing</li><li>collision with another aircraft</li><li>fewer false alarms on known landing fields</li></ul></div></div>
+    <p>AcciDetect only needs GPS: the base version gets by with it alone and saves battery. With the motion sensor, which almost every smartphone has, it detects much more. Every further sensor makes the detection more accurate but is not required.</p>
+    <div class="need"><div><span class="tag">Required, base version</span><h3>GPS</h3><p>In every phone, saves battery</p><ul><li>flight and landing</li><li>strong sink down to the ground, for example in a spiral</li><li>no movement after the flight</li><li>all-clear as soon as you move 40 m away from the landing point or fly on</li></ul></div><div><span class="tag">Recommended, makes it more accurate</span><h3>Motion sensor and barometer</h3><p>Motion sensor in almost every phone, barometer in some</p><ul><li>hard impact, tumble on the ground</li><li>accident at launch</li><li>spiral or spin, even without strong sink</li><li>all-clear with the first steps</li><li>detects the end of the flight more reliably</li><li>tells a gentle touchdown from an unbraked one</li><li>notices a spiral just above the ground, even if it is still recovered</li></ul></div><div><span class="tag">Planned, not available yet</span><h3>Maps and traffic data</h3><p>Terrain, landing fields, FLARM, FANET, OGN</p><ul><li>landing in water, forest or rock</li><li>indication of a tree landing</li><li>collision with another aircraft</li><li>fewer false alarms on known landing fields</li></ul></div></div>
     <h3>And if a sensor fails?</h3>
     <p>The core notices within seconds and tells the app. So you always know where you stand:</p>
-    <ul class="miss"><li><b>Everything there</b><span>Detection runs with all sensors used today.</span></li><li><b>Barometer missing</b><span>Detection continues, but is slightly less accurate.</span></li><li><b>GPS or motion sensor missing</b><span>No reliable detection. Do not rely on it.</span></li></ul>
+    <ul class="miss"><li><b>Everything there</b><span>Detection runs with all sensors used today.</span></li><li><b>Motion sensor or barometer missing</b><span>Detection continues, without motion sensor as the base version: no impact, but end of flight, strong sink and lack of movement.</span></li><li><b>GPS missing</b><span>No reliable detection. Do not rely on it.</span></li></ul>
     <details>
       <summary>For developers: all modules and their sensors</summary>
       <div class="tiers" id="tiers"></div>
@@ -171,31 +171,31 @@
         <span class="no">Stage 1</span><h3>Detect</h3>
         <p><b>Library:</b> reads the sensors, detects flight, landing and a suspected accident. Walking, running or flying ends the suspicion.</p>
         <p><b>Your app:</b> asks the pilot itself and informs somebody itself.</p>
-        <div class="code"><code>implementation("io.github.rodifra:accidetect-android:0.1.0-alpha1")</code><button type="button" class="copy">Copy</button></div>
+        <div class="code"><code>implementation("io.github.rodifra:accidetect-android:0.1.0-alpha2")</code><button type="button" class="copy">Copy</button></div>
         <p class="fit">Fits if your app already has its own check-back.</p>
       </div>
       <div class="stage">
         <span class="no">Stage 2</span><h3>Ask</h3>
         <p><b>Library:</b> also shows “Are you OK?” with countdown and siren, also on the lock screen.</p>
         <p><b>Your app:</b> informs somebody if nobody answers.</p>
-        <div class="code"><code>implementation("io.github.rodifra:accidetect-android-ask:0.1.0-alpha1")</code><button type="button" class="copy">Copy</button></div>
+        <div class="code"><code>implementation("io.github.rodifra:accidetect-android-ask:0.1.0-alpha2")</code><button type="button" class="copy">Copy</button></div>
         <p class="fit">Fits if your app has its own emergency channel but does not know emergency contacts.</p>
       </div>
       <div class="stage rec">
         <span class="no">Stage 3 <em>recommended</em></span><h3>Alert</h3>
         <p><b>Library:</b> also alerts the emergency contacts one after another, with ready-made texts in German, French and English, and sends the all-clear.</p>
         <p><b>Your app:</b> sends the ready-made messages, for example by SMS, push or its own server.</p>
-        <div class="code"><code>implementation("io.github.rodifra:accidetect-android-alert:0.1.0-alpha1")</code><button type="button" class="copy">Copy</button></div>
+        <div class="code"><code>implementation("io.github.rodifra:accidetect-android-alert:0.1.0-alpha2")</code><button type="button" class="copy">Copy</button></div>
         <p class="fit">Fits most flight apps.</p>
       </div>
     </div>
     <h3 class="tlh">What happens after landing</h3>
     <ol class="timeline">
-      <li class="s1">Detect flight and landing</li><li class="s1">No walking: suspicion after 20 s to 5 min</li><li class="s2">“Are you OK?” 60 s, siren in the last 20 s</li><li class="s3">Contact 1, then the next every 180 s</li><li class="s3">All-clear to everybody alerted</li>
+      <li class="s1">Detect flight and landing</li><li class="s1">No walking: suspicion after 90 s to 5 min</li><li class="s2">“Are you OK?” 60 s, siren in the last 20 s</li><li class="s3">Contact 1, then the next every 180 s</li><li class="s3">All-clear to everybody alerted</li>
     </ol>
     <p class="legend"><span class="s1">from stage 1</span><span class="s2">from stage 2</span><span class="s3">stage 3</span></p>
     <p class="intlinks"><a class="mapbtn" href="https://github.com/rodifra/AcciDetect/blob/main/docs/Integration.md">Guide with a complete example</a> <a href="https://github.com/rodifra/AcciDetect/tree/main/android-sample">Example app</a> <a href="https://central.sonatype.com/namespace/io.github.rodifra">Maven Central</a></p>
-    <p class="note">Preview 0.1.0-alpha1: tested automatically, but not yet on real phones or in flight.</p>
+    <p class="note">Preview 0.1.0-alpha2: tested automatically, but not yet on real phones or in flight. With <code>gpsOnly = true</code> the base version runs on GPS alone.</p>
   </div>
 </section>
 
@@ -268,7 +268,7 @@
   <span><a href="#hinweise">Notes and disclaimer</a> · <a href="#datenschutz">Privacy</a> · <a href="https://github.com/rodifra/AcciDetect">GitHub</a> · <a href="mailto:accidetect@zagboom.ch">Contact</a></span>
 </div></footer>
 
-<script>window.ACCI = {"copy": "Copy", "copied": "Copied", "start": "Take-off 0:15", "tags": [["3:06", "Impact 8 g", 1], ["3:26", "Check-in “Are you OK?”", 0], ["4:06", "Siren, full volume", 1], ["4:26", "Alarm to contact 1", 1], ["7:26", "Alarm to contact 2", 1]], "steps": [["w", "Wait", "Walking, running, flying?", 20, "20 s"], ["q", "Check-in", "“Are you OK?” with vibration", 40, "40 s"], ["s", "Siren", "full volume", 20, "20 s"], ["c", "Contact 1", "alarm with position", 180, "3 min"], ["c", "Contact 2 …", "if not confirmed", 180, "3 min"]], "tiers": [["Minimum", "GNSS + motion sensor"], ["+ Barometer", "vario, touchdown behaviour"], ["+ Maps", "terrain, landing fields"], ["+ Traffic", "FLARM, FANET, OGN"]], "head": "Module", "planned": ", planned", "rows": [["P1", "Flight phase", "core function"], ["P2", "Vario", "core function"], ["C1", "Walking or running", "all-clear"], ["C2", "New flight", "all-clear"], ["E1", "Hard impact", "scenario"], ["N1", "No movement for a long time", "scenario"], ["M1", "Touchdown behaviour", "amplifier / attenuator"], ["E5", "Take-off accident", "scenario"], ["F1", "Spiral, autorotation", "scenario"], ["F2", "Collapse near the ground", "scenario"], ["F3", "Under the reserve", "scenario"], ["F4", "Collision", "scenario"], ["H2", "Phone lost", "scenario"], ["E2", "Flight ends above ground", "amplifier only"], ["E3", "Unlandable terrain", "amplifier"], ["E4", "Water", "amplifier"], ["M2", "Known landing field", "attenuator"], ["H1", "Phone put down", "attenuator"]]};</script>
+<script>window.ACCI = {"copy": "Copy", "copied": "Copied", "start": "Take-off 0:15", "tags": [["3:06", "Impact 8 g", 1], ["4:36", "Check-in “Are you OK?”", 0], ["5:16", "Siren, full volume", 1], ["5:36", "Alarm to contact 1", 1], ["8:36", "Alarm to contact 2", 1]], "steps": [["w", "Wait", "Walking, running, flying?", 90, "90 s"], ["q", "Check-in", "“Are you OK?” with vibration", 40, "40 s"], ["s", "Siren", "full volume", 20, "20 s"], ["c", "Contact 1", "alarm with position", 180, "3 min"], ["c", "Contact 2 …", "if not confirmed", 180, "3 min"]], "tiers": [["Base", "GNSS only"], ["+ Motion", "acceleration, gyroscope"], ["+ Barometer", "vario, touchdown behaviour"], ["+ Maps", "terrain, landing fields"], ["+ Traffic", "FLARM, FANET, OGN"]], "head": "Module", "planned": ", planned", "rows": [["P1", "Flight phase", "core function"], ["P2", "Vario", "core function"], ["C1", "Walking or running", "all-clear"], ["C2", "New flight", "all-clear"], ["E1", "Hard impact", "scenario"], ["N1", "No movement for a long time", "scenario"], ["M1", "Touchdown behaviour", "amplifier / attenuator"], ["E5", "Take-off accident", "scenario"], ["F1", "Spiral, autorotation", "scenario"], ["E6", "Tumble or fall on the ground", "scenario"], ["E7", "Strong sink before the end of flight", "scenario"], ["F2", "Collapse near the ground", "scenario"], ["F3", "Under the reserve", "scenario"], ["F4", "Collision", "scenario"], ["H2", "Phone lost", "scenario"], ["E2", "Flight ends above ground", "amplifier only"], ["E3", "Unlandable terrain", "amplifier"], ["E4", "Water", "amplifier"], ["M2", "Known landing field", "attenuator"], ["H1", "Phone put down", "attenuator"]]};</script>
 <script src="../assets/site.js?v=becd539fbc"></script>
 </body>
 </html>
